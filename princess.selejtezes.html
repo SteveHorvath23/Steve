@@ -307,6 +307,10 @@
             border-color: var(--accent);
         }
 
+        .bakery-tile.locked {
+            opacity: 0.65;
+        }
+
         .bakery-frame {
             width: 100%;
             height: 140px;
@@ -329,6 +333,13 @@
             line-height: 1.25;
             text-align: center;
             color: var(--text);
+        }
+
+        .bakery-lock-note {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--warning);
+            text-align: center;
         }
 
         .img-edit-btn {
@@ -498,10 +509,13 @@
         }
 
         .log-history {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
             font-size: 12px;
             color: var(--text-secondary);
             padding-left: 64px;
-            line-height: 1.4;
+            line-height: 1.35;
         }
 
         @media (max-width: 640px) {
@@ -552,7 +566,7 @@
                     <a href="index.html" class="btn-secondary">Vissza a főoldalra</a>
                 </div>
                 <p class="princess-subtitle">
-                    Kattints egy pékárura a selejtezett darabszám rögzítéséhez.
+                    Kattints egy pékárura a selejtezett darabszám rögzítéséhez. Ugyanazon pékáruhoz 12 órán belül nem indítható új selejtezés.
                 </p>
 
                 <div class="princess-grid" id="bakeryGrid"></div>
@@ -704,9 +718,11 @@
         applyThemeMode(savedTheme);
         themeButtons.forEach(b => b.addEventListener('click', () => applyThemeMode(b.dataset.theme)));
 
-        const MAX_EDITS_PER_ENTRY = 3;
+        const WASTE_COOLDOWN_MS = 12 * 60 * 60 * 1000;
+        const MAX_EDITS_PER_ENTRY = 5;
         const STORAGE_CUSTOM_IMAGES = 'steve_princess_custom_images_v4';
         const STORAGE_WASTE_LOGS = 'steve_princess_waste_logs_v1';
+        const STORAGE_WASTE_COOLDOWNS = 'steve_princess_waste_cooldowns_v1';
 
         const DEFAULT_BAKERY_ITEMS = [
             { id: 'princess-kifli', name: 'Kifli', defaultImg: 'https://vvpekseg.hu/wp-content/uploads/2023/08/Vajas-kifli-scaled.jpg' },
@@ -739,9 +755,24 @@
 
         let customImages = {};
         let wasteLogs = [];
+        let wasteCooldowns = {};
         let selectedItemId = null;
         let editingLogIndex = null;
         let editingImgItemId = null;
+
+        function formatDateTimeHu(ts) {
+            const d = new Date(ts);
+            const datePart = d.toLocaleDateString('hu-HU', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            });
+            const timePart = d.toLocaleTimeString('hu-HU', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            return `${datePart} ${timePart}`;
+        }
 
         function formatTimeHu(ts) {
             return new Date(ts).toLocaleTimeString('hu-HU', {
@@ -758,9 +789,11 @@
                     editCount: typeof entry.editCount === 'number' ? entry.editCount : 0,
                     editHistory: Array.isArray(entry.editHistory) ? entry.editHistory : []
                 }));
+                wasteCooldowns = JSON.parse(localStorage.getItem(STORAGE_WASTE_COOLDOWNS) || '{}') || {};
             } catch (_) {
                 customImages = {};
                 wasteLogs = [];
+                wasteCooldowns = {};
             }
         }
 
@@ -768,12 +801,29 @@
             try {
                 localStorage.setItem(STORAGE_CUSTOM_IMAGES, JSON.stringify(customImages));
                 localStorage.setItem(STORAGE_WASTE_LOGS, JSON.stringify(wasteLogs));
+                localStorage.setItem(STORAGE_WASTE_COOLDOWNS, JSON.stringify(wasteCooldowns));
             } catch (_) {}
         }
 
         function showStatus(type, message) {
             statusEl.className = `status-banner show ${type}`;
             statusEl.textContent = message;
+        }
+
+        function formatRemainingTime(ms) {
+            const totalMin = Math.max(1, Math.ceil(ms / 60000));
+            const h = Math.floor(totalMin / 60);
+            const m = totalMin % 60;
+            if (h > 0 && m > 0) return `${h} óra ${m} perc`;
+            if (h > 0) return `${h} óra`;
+            return `${m} perc`;
+        }
+
+        function getItemCooldownRemainingMs(itemId) {
+            const lastTs = wasteCooldowns[itemId];
+            if (typeof lastTs !== 'number') return 0;
+            const elapsed = Date.now() - lastTs;
+            return elapsed < WASTE_COOLDOWN_MS ? WASTE_COOLDOWN_MS - elapsed : 0;
         }
 
         function getItemImage(item) {
@@ -790,6 +840,15 @@
         function openWastePanelForItem(itemId) {
             const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === itemId);
             if (!item) return;
+
+            const rem = getItemCooldownRemainingMs(item.id);
+            if (rem > 0) {
+                showStatus('error', `A(z) ${item.name} pékáruhoz 12 órán belül nem indítható új selejtezés. Próbáld újra ${formatRemainingTime(rem)} múlva.`);
+                wastePanelEl.classList.remove('active');
+                selectedItemId = null;
+                editingLogIndex = null;
+                return;
+            }
 
             imgEditPanelEl.classList.remove('active');
             editingImgItemId = null;
@@ -873,15 +932,20 @@
         });
 
         function renderBakeryGrid() {
-            bakeryGridEl.innerHTML = DEFAULT_BAKERY_ITEMS.map((item) => `
-                <div class="bakery-tile" data-item-id="${item.id}">
-                    <div class="bakery-frame">
-                        <img src="${getItemImage(item)}" alt="${item.name}" class="bakery-thumb">
+            bakeryGridEl.innerHTML = DEFAULT_BAKERY_ITEMS.map((item) => {
+                const rem = getItemCooldownRemainingMs(item.id);
+                const locked = rem > 0;
+                return `
+                    <div class="bakery-tile ${locked ? 'locked' : ''}" data-item-id="${item.id}">
+                        <div class="bakery-frame">
+                            <img src="${getItemImage(item)}" alt="${item.name}" class="bakery-thumb">
+                        </div>
+                        <div class="bakery-name">${item.name}</div>
+                        ${locked ? `<div class="bakery-lock-note">${formatRemainingTime(rem)} tiltva</div>` : ''}
+                        <button type="button" class="img-edit-btn" data-edit-img="${item.id}">Kép</button>
                     </div>
-                    <div class="bakery-name">${item.name}</div>
-                    <button type="button" class="img-edit-btn" data-edit-img="${item.id}">Kép</button>
-                </div>
-            `).join('');
+                `;
+            }).join('');
 
             bakeryGridEl.querySelectorAll('.bakery-tile').forEach((tile) => {
                 tile.addEventListener('click', () => {
@@ -907,10 +971,9 @@
                 const editCount = entry.editCount || 0;
                 const exhausted = editCount >= MAX_EDITS_PER_ENTRY;
                 const history = Array.isArray(entry.editHistory) ? entry.editHistory : [];
-                const lastEdit = history.length ? history[history.length - 1] : null;
-                const historyText = history.length
-                    ? `Utolsó javítás: ${formatTimeHu(lastEdit.timestamp)} · Előzmény: ${history.map(h => `${h.fromQty} → ${h.toQty} db (${formatTimeHu(h.timestamp)})`).join(', ')}`
-                    : '';
+                const historyLines = history.map((h, hIdx) =>
+                    `<div class="log-history-line">${hIdx + 1}. javítás: ${formatDateTimeHu(h.timestamp)} · ${h.fromQty} → ${h.toQty} db</div>`
+                ).join('');
 
                 return `
                     <div class="log-row">
@@ -926,7 +989,7 @@
                                 </button>
                             </div>
                         </div>
-                        ${historyText ? `<div class="log-history">${historyText}</div>` : ''}
+                        ${historyLines ? `<div class="log-history">${historyLines}</div>` : ''}
                     </div>
                 `;
             }).join('');
@@ -972,7 +1035,7 @@
                 qtyInputEl.value = '';
                 wastePanelEl.classList.remove('active');
                 renderWasteLogs();
-                showStatus('success', `${updatedName} darabszáma javítva (${prevQty} → ${qty} db · ${newEditCount}/${MAX_EDITS_PER_ENTRY} javítás · ${formatTimeHu(now)}).`);
+                showStatus('success', `${updatedName} darabszáma javítva (${prevQty} → ${qty} db · ${newEditCount}/${MAX_EDITS_PER_ENTRY} javítás · ${formatDateTimeHu(now)}).`);
                 return;
             }
 
@@ -980,7 +1043,14 @@
             const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === selectedItemId);
             if (!item) return;
 
+            const rem = getItemCooldownRemainingMs(item.id);
+            if (rem > 0) {
+                showStatus('error', `A(z) ${item.name} pékáruhoz 12 órán belül nem indítható új selejtezés. Próbáld újra ${formatRemainingTime(rem)} múlva.`);
+                return;
+            }
+
             const now = Date.now();
+            wasteCooldowns[item.id] = now;
             wasteLogs.unshift({
                 itemId: item.id,
                 name: item.name,
@@ -995,8 +1065,9 @@
             selectedItemId = null;
             qtyInputEl.value = '';
             wastePanelEl.classList.remove('active');
+            renderBakeryGrid();
             renderWasteLogs();
-            showStatus('success', `${item.name} (${qty} db) selejtezése elmentve.`);
+            showStatus('success', `${item.name} (${qty} db) selejtezése elmentve. Új selejtezés ehhez a pékáruhoz 12 óra múlva indítható.`);
         });
 
         qtyInputEl.addEventListener('keydown', (e) => {
@@ -1012,6 +1083,8 @@
             qtyInputEl.value = '';
             wastePanelEl.classList.remove('active');
         });
+
+        setInterval(renderBakeryGrid, 30000);
 
         loadState();
         renderBakeryGrid();
