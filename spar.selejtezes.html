@@ -715,13 +715,14 @@
         applyThemeMode(savedTheme);
         themeButtons.forEach(b => b.addEventListener('click', () => applyThemeMode(b.dataset.theme)));
 
+        const SPAR_SOURCE_FILE = 'spar.html';
         const WASTE_COOLDOWN_MS = 12 * 60 * 60 * 1000;
         const MAX_EDITS_PER_ENTRY = 5;
         const STORAGE_CUSTOM_IMAGES = 'steve_spar_custom_images_v4';
         const STORAGE_WASTE_LOGS = 'steve_spar_waste_logs_v1';
         const STORAGE_WASTE_COOLDOWNS = 'steve_spar_waste_cooldowns_v1';
 
-        const DEFAULT_BAKERY_ITEMS = [
+        const FALLBACK_BAKERY_ITEMS = [
             { id: 'spar-csaszar', name: 'Spár császár', defaultImg: 'kepek/01-spar-csaszar.jpg' },
             { id: 'tk-csaszar', name: 'TK császár', defaultImg: 'kepek/02-tk-csaszar.jpg' },
             { id: 'vagott-suli', name: 'Vágott suli', defaultImg: 'kepek/03-vagott-suli.jpg' },
@@ -760,12 +761,124 @@
         const cancelWasteBtn = document.getElementById('cancelWasteBtn');
         const wasteLogListEl = document.getElementById('wasteLogList');
 
+        let bakeryItems = [...FALLBACK_BAKERY_ITEMS];
         let customImages = {};
         let wasteLogs = [];
         let wasteCooldowns = {};
         let selectedItemId = null;
         let editingLogIndex = null;
         let editingImgItemId = null;
+
+        function slugifyItemId(text) {
+            return String(text || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '') || 'termek';
+        }
+
+        function extractItemsFromSparHtml(htmlText) {
+            const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+            const extracted = [];
+            const seenIds = new Set();
+
+            // 1. Kártyás / elemes elrendezések keresése a spar.html-ben
+            const candidates = doc.querySelectorAll(
+                '[data-item-id], [data-product-id], .bakery-tile, .product-card, .product-item, .spar-item, .termek-kartya, article'
+            );
+
+            candidates.forEach((el) => {
+                const imgEl = el.querySelector('img');
+                const nameEl = el.querySelector(
+                    '.bakery-name, .product-name, .item-name, .termek-nev, .title, h2, h3, h4, strong, span, p'
+                );
+                const rawName = (
+                    el.dataset.itemName ||
+                    el.dataset.productName ||
+                    el.dataset.name ||
+                    (nameEl ? nameEl.textContent : '') ||
+                    (imgEl ? imgEl.alt : '') ||
+                    ''
+                ).trim();
+                const rawImg = (
+                    el.dataset.img ||
+                    el.dataset.image ||
+                    (imgEl ? (imgEl.getAttribute('src') || imgEl.dataset.src || '') : '') ||
+                    ''
+                ).trim();
+
+                if (!rawName && !rawImg) return;
+                const cleanName = rawName || 'Névtelen termék';
+                let id = (el.dataset.itemId || el.dataset.productId || el.id || slugifyItemId(cleanName)).trim();
+                if (!id) id = slugifyItemId(cleanName);
+                while (seenIds.has(id)) {
+                    id = `${id}-${seenIds.size + 1}`;
+                }
+                seenIds.add(id);
+                extracted.push({ id, name: cleanName, defaultImg: rawImg });
+            });
+
+            // 2. Ha nem kártyákban van, de a <script> blokkokban van DEFAULT_BAKERY_ITEMS vagy hasonló tömb
+            if (!extracted.length) {
+                const scripts = Array.from(doc.querySelectorAll('script')).map((s) => s.textContent || '').join('\n');
+                const arrayMatch = scripts.match(/(?:DEFAULT_BAKERY_ITEMS|BAKERY_ITEMS|SPAR_ITEMS|PRODUCTS)\s*=\s*(\[[\s\S]*?\]);/);
+                if (arrayMatch && arrayMatch[1]) {
+                    try {
+                        const parsedList = Function(`"use strict"; return (${arrayMatch[1]});`)();
+                        if (Array.isArray(parsedList) && parsedList.length) {
+                            parsedList.forEach((entry, idx) => {
+                                if (!entry || typeof entry !== 'object') return;
+                                const cleanName = String(entry.name || entry.title || `Termék ${idx + 1}`).trim();
+                                let id = String(entry.id || slugifyItemId(cleanName)).trim();
+                                while (seenIds.has(id)) {
+                                    id = `${id}-${seenIds.size + 1}`;
+                                }
+                                seenIds.add(id);
+                                const defaultImg = String(entry.defaultImg || entry.img || entry.image || '').trim();
+                                extracted.push({ id, name: cleanName, defaultImg });
+                            });
+                        }
+                    } catch (_) {}
+                }
+            }
+
+            // 3. Végső tartalék: önálló <img> elemek a dokumentumban
+            if (!extracted.length) {
+                doc.querySelectorAll('img').forEach((imgEl, idx) => {
+                    const src = (imgEl.getAttribute('src') || imgEl.dataset.src || '').trim();
+                    if (!src) return;
+                    const alt = (imgEl.alt || '').trim();
+                    const cleanName = alt || `Termék ${idx + 1}`;
+                    let id = slugifyItemId(cleanName);
+                    while (seenIds.has(id)) {
+                        id = `${id}-${seenIds.size + 1}`;
+                    }
+                    seenIds.add(id);
+                    extracted.push({ id, name: cleanName, defaultImg: src });
+                });
+            }
+
+            return extracted;
+        }
+
+        async function loadSparProductsFromFile() {
+            try {
+                const resp = await fetch(`${SPAR_SOURCE_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const htmlText = await resp.text();
+                const parsed = extractItemsFromSparHtml(htmlText);
+                if (parsed.length) {
+                    bakeryItems = parsed;
+                    renderBakeryGrid();
+                    renderWasteLogs();
+                } else {
+                    showStatus('warning', `A(z) ${SPAR_SOURCE_FILE} fájl be lett töltve, de nem találtam benne felismerhető termékeket; a tartalék lista aktív.`);
+                }
+            } catch (_) {
+                showStatus('warning', `A(z) ${SPAR_SOURCE_FILE} fájl automatikus beolvasása nem sikerült (helyi megnyitásnál előfordulhat); a tartalék lista aktív.`);
+            }
+        }
 
         function formatDateTimeHu(ts) {
             const d = new Date(ts);
@@ -839,13 +952,13 @@
         }
 
         function getLogEntryImage(entry) {
-            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === entry.itemId);
+            const item = bakeryItems.find(i => i.id === entry.itemId) || bakeryItems.find(i => i.name === entry.name);
             if (item) return getItemImage(item);
             return entry.imgUrl || '';
         }
 
         function openWastePanelForItem(itemId) {
-            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === itemId);
+            const item = bakeryItems.find(i => i.id === itemId);
             if (!item) return;
 
             const rem = getItemCooldownRemainingMs(item.id);
@@ -899,7 +1012,7 @@
 
         saveImgUrlBtn.addEventListener('click', () => {
             if (!editingImgItemId) return;
-            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === editingImgItemId);
+            const item = bakeryItems.find(i => i.id === editingImgItemId);
             if (!item) return;
 
             const trimmed = (imgUrlInputEl.value || '').trim();
@@ -923,7 +1036,7 @@
         });
 
         function renderBakeryGrid() {
-            bakeryGridEl.innerHTML = DEFAULT_BAKERY_ITEMS.map((item) => {
+            bakeryGridEl.innerHTML = bakeryItems.map((item) => {
                 const rem = getItemCooldownRemainingMs(item.id);
                 const locked = rem > 0;
                 return `
@@ -1026,7 +1139,7 @@
             }
 
             if (!selectedItemId) return;
-            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === selectedItemId);
+            const item = bakeryItems.find(i => i.id === selectedItemId);
             if (!item) return;
 
             const rem = getItemCooldownRemainingMs(item.id);
@@ -1075,6 +1188,7 @@
         loadState();
         renderBakeryGrid();
         renderWasteLogs();
+        loadSparProductsFromFile();
     </script>
 </body>
 </html>
