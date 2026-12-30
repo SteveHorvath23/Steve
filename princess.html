@@ -458,11 +458,28 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
-            padding: 12px 14px;
+            gap: 12px;
+            padding: 10px 14px;
             border-radius: 12px;
             background: var(--input-bg);
             font-size: 14px;
+        }
+
+        .log-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .log-thumb {
+            width: 52px;
+            height: 52px;
+            border-radius: 10px;
+            object-fit: cover;
+            flex-shrink: 0;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
         }
 
         .log-title {
@@ -473,6 +490,7 @@
             font-size: 13px;
             color: var(--text-secondary);
             text-align: right;
+            flex-shrink: 0;
         }
 
         .badge-ok {
@@ -742,6 +760,12 @@
             return customUrl || item.defaultImg;
         }
 
+        function getLogEntryImage(entry) {
+            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === entry.itemId);
+            if (item) return getItemImage(item);
+            return entry.imgUrl || '';
+        }
+
         function openBakePanelForItem(itemId) {
             const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === itemId);
             if (!item) return;
@@ -794,6 +818,7 @@
             }
             savePrincessState();
             renderBakeryGrid();
+            renderBakeLogs();
             imgEditPanelEl.classList.remove('active');
             editingImgItemId = null;
             showStatus('success', `${item.name} képlinkje frissítve.`);
@@ -844,9 +869,13 @@
                     hour: '2-digit',
                     minute: '2-digit'
                 });
+                const imgSrc = getLogEntryImage(entry);
                 return `
                     <div class="log-row">
-                        <span class="log-title">${entry.name} · ${entry.qty} db</span>
+                        <div class="log-left">
+                            <img src="${imgSrc}" alt="${entry.name}" class="log-thumb">
+                            <span class="log-title">${entry.name} · ${entry.qty} db</span>
+                        </div>
                         <span class="log-meta"><span class="badge-ok">Mentve</span> · ${timeStr}</span>
                     </div>
                 `;
@@ -877,6 +906,7 @@
                 itemId: item.id,
                 name: item.name,
                 qty,
+                imgUrl: getItemImage(item),
                 timestamp: now
             });
             savePrincessState();
