@@ -369,22 +369,29 @@
             position: relative;
             width: 100%;
             max-width: 520px;
+            height: 170px;
             border-radius: 16px;
             overflow: hidden;
             background: #000;
             border: 1px solid var(--card-border);
         }
 
+        @media (max-width: 640px) {
+            .video-wrap {
+                height: 145px;
+            }
+        }
+
         #hccpVideo {
             width: 100%;
-            max-height: 340px;
+            height: 100%;
             display: block;
             object-fit: cover;
         }
 
         .scan-reticle {
             position: absolute;
-            inset: 18% 12%;
+            inset: 14% 12%;
             border: 2px solid rgba(255, 255, 255, 0.85);
             border-radius: 12px;
             box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.28);
