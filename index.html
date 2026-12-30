@@ -4,19 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Steve</title>
-    <script>
-        (() => {
-            const path = (window.location.pathname || '').toLowerCase();
-            if (!path.endsWith('/fooldal.html') && path !== 'fooldal.html') {
-                const target = 'fooldal.html' + window.location.search + window.location.hash;
-                try {
-                    window.location.replace(target);
-                } catch (_) {
-                    window.location.href = target;
-                }
-            }
-        })();
-    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -208,7 +195,7 @@
 </head>
 <body class="device-pc is-loading">
     <header id="steveHeader" data-lock-guard="header">
-        <a href="fooldal.html" class="logo" id="headerLogo" aria-label="Steve főoldal">
+        <a href="index.html" class="logo" id="headerLogo" aria-label="Steve főoldal">
             <span class="logo-handwriting">Steve</span>
         </a>
         <div class="theme-segmented" role="group" aria-label="Téma választása">
