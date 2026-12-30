@@ -78,13 +78,14 @@
             -webkit-user-select: text;
             user-select: text;
             -webkit-touch-callout: default;
+            touch-action: manipulation;
         }
 
         html, body {
             min-height: 100%;
             height: auto;
             overflow-x: clip;
-            touch-action: pan-x pan-y;
+            touch-action: manipulation;
         }
 
         img, video {
@@ -93,6 +94,7 @@
             -webkit-touch-callout: none;
             -webkit-user-drag: none;
             pointer-events: none;
+            touch-action: none;
         }
 
         body {
@@ -318,6 +320,11 @@
             text-decoration: none;
         }
 
+        .btn-secondary:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
         .status-banner {
             padding: 14px 16px;
             border-radius: 16px;
@@ -524,7 +531,7 @@
                     <span class="hccp-counter" id="hccpCounter">0 / 10 hűtő</span>
                 </div>
                 <p class="hccp-subtitle">
-                    Legfeljebb 10 különböző hűtő vonalkódja olvasható be a telefon kamerájával. Minden kód után válaszd ki a hűtő típusát, és csak a határértéken belüli hőmérséklet menthető el.
+                    Legfeljebb 10 különböző hűtő vonalkódja olvasható be a telefon normál kamerájával. Minden kód után válaszd ki a hűtő típusát, és csak a határértéken belüli hőmérséklet menthető el.
                 </p>
 
                 <div class="limits-pills">
@@ -603,7 +610,7 @@
     <script src="index/steve.footer.js"></script>
 
     <script>
-        // Nagyítás, másolás és média mentésének tiltása
+        // Nagyítás (különösen dupla koppintás), másolás és média mentésének tiltása
         document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
         document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
         document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
@@ -611,10 +618,14 @@
         let lastTouchEnd = 0;
         document.addEventListener('touchend', (e) => {
             const now = Date.now();
-            if (now - lastTouchEnd <= 300) {
+            if (now - lastTouchEnd <= 350) {
                 e.preventDefault();
             }
             lastTouchEnd = now;
+        }, { passive: false });
+
+        document.addEventListener('dblclick', (e) => {
+            e.preventDefault();
         }, { passive: false });
 
         document.addEventListener('wheel', (e) => {
@@ -692,15 +703,17 @@
         applyThemeMode(savedTheme);
         themeButtons.forEach(b => b.addEventListener('click', () => applyThemeMode(b.dataset.theme)));
 
-        // --- HCC hűtők kamerás beolvasása és szigorú határérték-ellenőrzés ---
+        // --- HCC hűtők kamerás beolvasása, határértékek és 1 órás új-ciklus tiltás ---
         const MAX_COOLERS = 10;
         const COOLDOWN_MS = 60 * 60 * 1000;
+        const CYCLE_COOLDOWN_MS = 60 * 60 * 1000;
         const COOLER_LIMITS = {
             fridge: { label: 'Hűtő', min: 2, max: 5, hint: 'Elfogadott hőmérséklet Hűtő esetén: +2 °C és +5 °C között.' },
             freezer: { label: 'Fagyasztó', min: -20, max: -15, hint: 'Elfogadott hőmérséklet Fagyasztó esetén: -20 °C és -15 °C között.' }
         };
-        const STORAGE_KEY_RECORDS = 'steve_hccp_records_v3';
-        const STORAGE_KEY_COOLDOWNS = 'steve_hccp_cooldowns_v3';
+        const STORAGE_KEY_RECORDS = 'steve_hccp_records_v4';
+        const STORAGE_KEY_COOLDOWNS = 'steve_hccp_cooldowns_v4';
+        const STORAGE_KEY_CYCLE_LOCK = 'steve_hccp_cycle_lock_v4';
 
         const startScanBtn = document.getElementById('startScanBtn');
         const stopScanBtn = document.getElementById('stopScanBtn');
@@ -722,6 +735,7 @@
 
         let hccpRecords = [];
         let hccpCooldowns = {};
+        let lastCycleActionTime = 0;
         let pendingCode = null;
         let selectedCoolerType = 'fridge';
         let isScanningActive = false;
@@ -752,11 +766,14 @@
             try {
                 const rawRec = localStorage.getItem(STORAGE_KEY_RECORDS);
                 const rawCool = localStorage.getItem(STORAGE_KEY_COOLDOWNS);
+                const rawCycle = localStorage.getItem(STORAGE_KEY_CYCLE_LOCK);
                 hccpRecords = rawRec ? JSON.parse(rawRec) : [];
                 hccpCooldowns = rawCool ? JSON.parse(rawCool) : {};
+                lastCycleActionTime = rawCycle ? Number(rawCycle) || 0 : 0;
             } catch (_) {
                 hccpRecords = [];
                 hccpCooldowns = {};
+                lastCycleActionTime = 0;
             }
         }
 
@@ -764,6 +781,7 @@
             try {
                 localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(hccpRecords));
                 localStorage.setItem(STORAGE_KEY_COOLDOWNS, JSON.stringify(hccpCooldowns));
+                localStorage.setItem(STORAGE_KEY_CYCLE_LOCK, String(lastCycleActionTime));
             } catch (_) {}
         }
 
@@ -811,6 +829,23 @@
             return `${totalMin} perc`;
         }
 
+        function getCycleCooldownRemainingMs() {
+            if (!lastCycleActionTime) return 0;
+            const elapsed = Date.now() - lastCycleActionTime;
+            return elapsed < CYCLE_COOLDOWN_MS ? CYCLE_COOLDOWN_MS - elapsed : 0;
+        }
+
+        function updateResetButtonState() {
+            const rem = getCycleCooldownRemainingMs();
+            if (rem > 0) {
+                resetCycleBtn.disabled = true;
+                resetCycleBtn.textContent = `Új ciklus (${formatRemainingMinutes(rem)} múlva)`;
+            } else {
+                resetCycleBtn.disabled = false;
+                resetCycleBtn.textContent = 'Új ciklus indítása';
+            }
+        }
+
         function renderLog() {
             hccpCounter.textContent = `${hccpRecords.length} / ${MAX_COOLERS} hűtő`;
             if (!hccpRecords.length) {
@@ -839,6 +874,40 @@
                 zxingReader = new window.ZXing.BrowserMultiFormatReader();
             }
             return zxingReader;
+        }
+
+        async function getNormalRearCameraDeviceId() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+                return null;
+            }
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoDevices = devices.filter(d => d.kind === 'videoinput');
+                if (!videoDevices.length) return null;
+
+                const rearCandidates = videoDevices.filter(d => {
+                    const label = (d.label || '').toLowerCase();
+                    return label.includes('back') || label.includes('rear') || label.includes('environment') || label.includes('hátsó');
+                });
+
+                const pool = rearCandidates.length ? rearCandidates : videoDevices;
+                const normalCamera = pool.find(d => {
+                    const label = (d.label || '').toLowerCase();
+                    const isUltraWide =
+                        label.includes('ultra') ||
+                        label.includes('wide-angle') ||
+                        label.includes('wide angle') ||
+                        label.includes('0.5') ||
+                        label.includes('0,5') ||
+                        label.includes('macro') ||
+                        label.includes('tele');
+                    return !isUltraWide;
+                });
+
+                return (normalCamera || pool[0]).deviceId || null;
+            } catch (_) {
+                return null;
+            }
         }
 
         async function detectBarcodeFromVideoFrame() {
@@ -893,18 +962,38 @@
                 }
                 ensureZxingReader();
 
-                mediaStream = await navigator.mediaDevices.getUserMedia({
-                    video: {
-                        facingMode: { ideal: 'environment' },
+                const normalDeviceId = await getNormalRearCameraDeviceId();
+                const videoConstraints = normalDeviceId
+                    ? {
+                        deviceId: { exact: normalDeviceId },
                         width: { ideal: 1280 },
                         height: { ideal: 720 }
-                    },
-                    audio: false
-                });
+                    }
+                    : {
+                        facingMode: { exact: 'environment' },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    };
+
+                try {
+                    mediaStream = await navigator.mediaDevices.getUserMedia({
+                        video: videoConstraints,
+                        audio: false
+                    });
+                } catch (_) {
+                    mediaStream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            facingMode: { ideal: 'environment' },
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        },
+                        audio: false
+                    });
+                }
 
                 videoEl.srcObject = mediaStream;
                 await videoEl.play();
-                cameraStatusText.textContent = 'Kamera aktív – tartsd a vonalkódot a keretbe';
+                cameraStatusText.textContent = 'Normál kamera aktív – tartsd a vonalkódot a keretbe';
                 detectLoop();
             } catch (_) {
                 cameraStatusText.textContent = 'Kamera-hozzáférés megtagadva vagy nem elérhető';
@@ -972,7 +1061,11 @@
             playScannerBeep();
             pendingCode = code;
             hccpCooldowns[code] = now;
+            if (!lastCycleActionTime) {
+                lastCycleActionTime = now;
+            }
             saveState();
+            updateResetButtonState();
 
             stopCameraScanner();
             isScanningActive = false;
@@ -1043,6 +1136,11 @@
                 showStatus('success', 'Sikeresen beolvasta az összes hűtőt');
                 return;
             }
+            if (!lastCycleActionTime) {
+                lastCycleActionTime = Date.now();
+                saveState();
+                updateResetButtonState();
+            }
             clearStatus();
             isScanningActive = true;
             scannerBox.classList.add('active');
@@ -1066,24 +1164,36 @@
         });
 
         resetCycleBtn.addEventListener('click', () => {
+            const rem = getCycleCooldownRemainingMs();
+            if (rem > 0) {
+                showStatus('error', `Egy órán belül nem indítható új ciklus. Próbáld újra ${formatRemainingMinutes(rem)} múlva.`);
+                updateResetButtonState();
+                return;
+            }
+
             stopCameraScanner();
             isScanningActive = false;
             pendingCode = null;
             hccpRecords = [];
+            lastCycleActionTime = Date.now();
             saveState();
             renderLog();
+            updateResetButtonState();
+
             tempBox.classList.remove('active');
             completeBox.classList.remove('active');
             scannerBox.classList.remove('active');
             startScanBtn.style.display = 'inline-flex';
             stopScanBtn.style.display = 'none';
-            clearStatus();
+            showStatus('success', 'Új ciklus elindítva. Következő új ciklus 1 óra múlva indítható.');
         });
 
+        setInterval(updateResetButtonState, 30000);
         window.addEventListener('beforeunload', stopCameraScanner);
 
         loadState();
         renderLog();
+        updateResetButtonState();
         if (hccpRecords.length >= MAX_COOLERS) {
             completeBox.classList.add('active');
             startScanBtn.style.display = 'none';
