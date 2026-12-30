@@ -70,7 +70,7 @@
             transform: translateX(-50%);
             width: min(980px, calc(100% - 24px));
             height: 54px;
-            padding: 0 12px 0 18px;
+            padding: 0 12px 0 16px;
             border-radius: 999px;
             background: var(--liquid-bg);
             backdrop-filter: blur(28px) saturate(200%);
@@ -80,8 +80,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            overflow: hidden;
+            overflow: visible;
             z-index: 1000;
         }
 
@@ -92,8 +91,9 @@
             display: inline-flex;
             align-items: center;
             justify-content: flex-start;
-            flex-shrink: 0;
-            height: 100%;
+            margin-right: auto;
+            position: relative;
+            z-index: 1;
         }
 
         .logo-handwriting {
@@ -106,8 +106,8 @@
         }
 
         .logo-img {
-            max-height: 44px;
-            max-width: 190px;
+            max-height: 162px;
+            max-width: 820px;
             width: auto;
             height: auto;
             display: block;
@@ -125,7 +125,10 @@
             border-radius: 999px;
             border: 1.5px solid var(--accent);
             background: var(--liquid-bg);
+            margin-left: auto;
             flex-shrink: 0;
+            position: relative;
+            z-index: 2;
         }
 
         .theme-seg-btn {
