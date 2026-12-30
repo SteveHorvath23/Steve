@@ -718,9 +718,9 @@
             fridge: { label: 'Hűtő', min: 2, max: 5, hint: 'Elfogadott hőmérséklet Hűtő esetén: +2 °C és +5 °C között.' },
             freezer: { label: 'Fagyasztó', min: -20, max: -15, hint: 'Elfogadott hőmérséklet Fagyasztó esetén: -20 °C és -15 °C között.' }
         };
-        const STORAGE_KEY_RECORDS = 'steve_hccp_records_v4';
-        const STORAGE_KEY_COOLDOWNS = 'steve_hccp_cooldowns_v4';
-        const STORAGE_KEY_CYCLE_LOCK = 'steve_hccp_cycle_lock_v4';
+        const STORAGE_KEY_RECORDS = 'steve_hccp_records_v5';
+        const STORAGE_KEY_COOLDOWNS = 'steve_hccp_cooldowns_v5';
+        const STORAGE_KEY_CYCLE_LOCK = 'steve_hccp_cycle_lock_v5';
 
         const startScanBtn = document.getElementById('startScanBtn');
         const stopScanBtn = document.getElementById('stopScanBtn');
@@ -752,6 +752,14 @@
         let zxingReader = null;
         let captureCanvas = null;
         let audioCtx = null;
+
+        function updateScanButtonLabel() {
+            if (hccpRecords.length >= 1) {
+                startScanBtn.textContent = 'Új hűtő fagyaszo beolvasas';
+            } else {
+                startScanBtn.textContent = 'Beolvasás indítása';
+            }
+        }
 
         function setCoolerType(type) {
             selectedCoolerType = type === 'freezer' ? 'freezer' : 'fridge';
@@ -855,6 +863,7 @@
 
         function renderLog() {
             hccpCounter.textContent = `${hccpRecords.length} / ${MAX_COOLERS} hűtő`;
+            updateScanButtonLabel();
             if (!hccpRecords.length) {
                 scannedLogList.innerHTML = '<p class="hccp-subtitle">Még nincs beolvasott hűtő.</p>';
                 return;
@@ -1066,6 +1075,12 @@
             }
 
             playScannerBeep();
+            stopCameraScanner();
+            isScanningActive = false;
+            scannerBox.classList.remove('active');
+            startScanBtn.style.display = 'none';
+            stopScanBtn.style.display = 'none';
+
             pendingCode = code;
             hccpCooldowns[code] = now;
             if (!lastCycleActionTime) {
@@ -1073,12 +1088,6 @@
             }
             saveState();
             updateResetButtonState();
-
-            stopCameraScanner();
-            isScanningActive = false;
-            scannerBox.classList.remove('active');
-            startScanBtn.style.display = 'none';
-            stopScanBtn.style.display = 'none';
 
             pendingCodeLabel.textContent = `Vonalkód: ${code}`;
             setCoolerType('fridge');
@@ -1124,12 +1133,12 @@
                 return;
             }
 
+            isScanningActive = false;
+            stopCameraScanner();
+            scannerBox.classList.remove('active');
+            stopScanBtn.style.display = 'none';
             startScanBtn.style.display = 'inline-flex';
-            isScanningActive = true;
-            scannerBox.classList.add('active');
-            stopScanBtn.style.display = 'inline-flex';
-            showStatus('success', `${cfg.label} hőmérséklete (${tempValue} °C) mentve. Következhet a következő hűtő beolvasása.`);
-            startCameraScanner();
+            showStatus('success', `${cfg.label} hőmérséklete (${tempValue} °C) mentve. Nyomd meg az „Új hűtő fagyaszo beolvasas” gombot a következő beolvasáshoz.`);
         }
 
         startScanBtn.addEventListener('click', () => {
