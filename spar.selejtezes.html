@@ -725,16 +725,26 @@
         const STORAGE_WASTE_COOLDOWNS = 'steve_spar_waste_cooldowns_v1';
 
         const DEFAULT_BAKERY_ITEMS = [
-            { id: 'croissant', name: 'Croissant', defaultImg: 'https://m.blog.hu/ma/maradokapenzemnel/image/tastino_kak_croi.JPG' },
-            { id: 'kakaos-csiga', name: 'Kakaós csiga', defaultImg: 'https://lipotipekseg.hu/uploads/products/small-dsc117520251115-3-1773818005.webp' },
-            { id: 'turos-batyu', name: 'Túróstáska', defaultImg: 'https://sutnijo.hu/storage/recipes/31568/turos-batyu-15145.jpg' },
-            { id: 'sajtos-kifli', name: 'Sajtos kifli', defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/bB/JD/sajtos-vajas-kifli.jpeg?w=1200&fit=crop&s=461e5bc3d1e40507466a37d9ad5b146a' },
-            { id: 'sajtos-pogacsa', name: 'Sajtos pogácsa', defaultImg: 'https://gaborahazipek.hu/users/default/gaborahazipek/uploads//sajtos-pogacsa.jpg' },
-            { id: 'brios', name: 'Briós', defaultImg: 'https://www.fornetti.hu/files/2/d/brios_fornetti.jpg' },
-            { id: 'bagett', name: 'Francia bagett', defaultImg: 'https://www.kifli.hu/cdn-cgi/image/f=auto,onerror=redirect,w=800,h=600,fit=cover/https://cdn.kifli.hu/images/meals/large/recipe_12311_1777208456478_rustic-french-baguette_715b900d.jpg' },
-            { id: 'fonott-kalacs', name: 'Fonott kalács', defaultImg: 'https://www.felegyhazipekseg.com/wp-content/uploads/2022/08/felegyhazipekseg_fonott_250g_kalacs.jpg' },
-            { id: 'vajas-kifli', name: 'Vajas kifli', defaultImg: 'https://vvpekseg.hu/wp-content/uploads/2023/08/Vajas-kifli-scaled.jpg' },
-            { id: 'almas-papucs', name: 'Almás papucs', defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/ou/iV/almas-papucsok.jpeg?w=1200&fit=crop&s=b7b3ee6dc27e7fef94e905ddc521018a' }
+            { id: 'spar-csaszar', name: 'Spár császár', defaultImg: 'kepek/01-spar-csaszar.jpg' },
+            { id: 'tk-csaszar', name: 'TK császár', defaultImg: 'kepek/02-tk-csaszar.jpg' },
+            { id: 'vagott-suli', name: 'Vágott suli', defaultImg: 'kepek/03-vagott-suli.jpg' },
+            { id: 'kovaszos-cipo', name: 'Kovászos cipó', defaultImg: 'kepek/04-kovaszos-cipo.jpg' },
+            { id: 'retro-kifli', name: 'Retró kifli', defaultImg: 'kepek/05-retro-kifli.jpg' },
+            { id: 'fokhagymas-bagett', name: 'Fokhagymás bagett', defaultImg: 'kepek/06-fokhagymas-bagett.jpg' },
+            { id: 'bolognai-rombusz', name: 'Bolognai rombusz', defaultImg: 'kepek/07-bolognai-rombusz.jpg' },
+            { id: 'pizzas-csiga', name: 'Pizzás csiga', defaultImg: 'kepek/08-pizzas-csiga.jpg' },
+            { id: 'sajttal-szort-pogacsa', name: 'Sajttal szort pogácsa', defaultImg: 'kepek/09-sajttal-szort-pogacsa.jpg' },
+            { id: 'tepertos-hatszog', name: 'Tepertös hatszög', defaultImg: 'kepek/10-tepertos-hatszog.jpg' },
+            { id: 'kolbaszos-rud', name: 'Kolbászos rúd', defaultImg: 'https://www.fornetti.hu/files/2/d/brios_fornetti.jpg' },
+            { id: 'sonkas-sajtos-croi', name: 'Sonkás-sajtos croi.', defaultImg: 'https://www.kifli.hu/cdn-cgi/image/f=auto,onerror=redirect,w=800,h=600,fit=cover/https://cdn.kifli.hu/images/meals/large/recipe_12311_1777208456478_rustic-french-baguette_715b900d.jpg' },
+            { id: 'csokis-mogyoros-croissant', name: 'Csokis-mogyoros croissant', defaultImg: 'https://www.felegyhazipekseg.com/wp-content/uploads/2022/08/felegyhazipekseg_fonott_250g_kalacs.jpg' },
+            { id: 'kakaos-csiga', name: 'Kakaós csiga', defaultImg: 'https://vvpekseg.hu/wp-content/uploads/2023/08/Vajas-kifli-scaled.jpg' },
+            { id: 'fahejas-csiga', name: 'Fahéjas csiga', defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/ou/iV/almas-papucsok.jpeg?w=1200&fit=crop&s=b7b3ee6dc27e7fef94e905ddc521018a' },
+            { id: 'turos-taska', name: 'Túrós táska', defaultImg: 'https://sutnijo.hu/storage/recipes/31568/turos-batyu-15145.jpg' },
+            { id: 'malnas-kremes', name: 'Málnás krémes', defaultImg: 'https://lipotipekseg.hu/uploads/products/small-dsc117520251115-3-1773818005.webp' },
+            { id: 'csokis-fank', name: 'Csokis fank', defaultImg: 'https://m.blog.hu/ma/maradokapenzemnel/image/tastino_kak_croi.JPG' },
+            { id: 'bismarck-fank', name: 'Bismarck fank', defaultImg: 'https://gaborahazipek.hu/users/default/gaborahazipek/uploads//sajtos-pogacsa.jpg' },
+            { id: 'barackos-fank', name: 'Barackos fank', defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/bB/JD/sajtos-vajas-kifli.jpeg?w=1200&fit=crop&s=461e5bc3d1e40507466a37d9ad5b146a' }
         ];
 
         const bakeryGridEl = document.getElementById('bakeryGrid');
