@@ -448,6 +448,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
+            flex-wrap: wrap;
             padding: 10px 14px;
             border-radius: 12px;
             background: var(--input-bg);
@@ -475,11 +476,35 @@
             font-weight: 700;
         }
 
+        .log-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-left: auto;
+        }
+
         .log-meta {
             font-size: 13px;
             color: var(--text-secondary);
             text-align: right;
             flex-shrink: 0;
+        }
+
+        .edit-qty-btn {
+            border: 1px solid var(--line-color);
+            background: var(--card-bg);
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 11px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .edit-qty-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
         }
 
         .badge-waste {
@@ -535,7 +560,7 @@
                     <img src="" alt="" class="waste-selected-thumb" id="selectedBakeryImg">
                     <div>
                         <strong id="selectedBakeryName">Válassz pékárut</strong>
-                        <div class="spar-subtitle">Add meg a selejtezett darabszámot, majd nyomd meg a Mentés gombot.</div>
+                        <div class="spar-subtitle" id="wastePanelHint">Add meg a selejtezett darabszámot, majd nyomd meg a Mentés gombot.</div>
                     </div>
                 </div>
 
@@ -660,6 +685,7 @@
         applyThemeMode(savedTheme);
         themeButtons.forEach(b => b.addEventListener('click', () => applyThemeMode(b.dataset.theme)));
 
+        const MAX_EDITS_PER_ENTRY = 3;
         const STORAGE_CUSTOM_IMAGES = 'steve_spar_custom_images_v4';
         const STORAGE_WASTE_LOGS = 'steve_spar_waste_logs_v1';
 
@@ -686,6 +712,7 @@
         const wastePanelEl = document.getElementById('wastePanel');
         const selectedBakeryImgEl = document.getElementById('selectedBakeryImg');
         const selectedBakeryNameEl = document.getElementById('selectedBakeryName');
+        const wastePanelHintEl = document.getElementById('wastePanelHint');
         const qtyInputEl = document.getElementById('qtyInput');
         const saveWasteBtn = document.getElementById('saveWasteBtn');
         const cancelWasteBtn = document.getElementById('cancelWasteBtn');
@@ -694,12 +721,16 @@
         let customImages = {};
         let wasteLogs = [];
         let selectedItemId = null;
+        let editingLogIndex = null;
         let editingImgItemId = null;
 
         function loadState() {
             try {
                 customImages = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_IMAGES) || '{}') || {};
-                wasteLogs = JSON.parse(localStorage.getItem(STORAGE_WASTE_LOGS) || '[]') || [];
+                wasteLogs = (JSON.parse(localStorage.getItem(STORAGE_WASTE_LOGS) || '[]') || []).map((entry) => ({
+                    ...entry,
+                    editCount: typeof entry.editCount === 'number' ? entry.editCount : 0
+                }));
             } catch (_) {
                 customImages = {};
                 wasteLogs = [];
@@ -735,13 +766,41 @@
 
             imgEditPanelEl.classList.remove('active');
             editingImgItemId = null;
+            editingLogIndex = null;
 
             selectedItemId = item.id;
             selectedBakeryImgEl.src = getItemImage(item);
             selectedBakeryImgEl.alt = item.name;
             selectedBakeryNameEl.textContent = item.name;
+            wastePanelHintEl.textContent = 'Add meg a selejtezett darabszámot, majd nyomd meg a Mentés gombot.';
+            saveWasteBtn.textContent = 'Mentés';
             qtyInputEl.value = '';
             wastePanelEl.classList.add('active');
+            qtyInputEl.focus();
+        }
+
+        function openEditLogEntry(index) {
+            const entry = wasteLogs[index];
+            if (!entry) return;
+            const currentEdits = entry.editCount || 0;
+            if (currentEdits >= MAX_EDITS_PER_ENTRY) {
+                showStatus('error', `A(z) ${entry.name} bejegyzés már elérte a maximális ${MAX_EDITS_PER_ENTRY} javítási alkalmat.`);
+                return;
+            }
+
+            imgEditPanelEl.classList.remove('active');
+            editingImgItemId = null;
+            selectedItemId = null;
+            editingLogIndex = index;
+
+            selectedBakeryImgEl.src = getLogEntryImage(entry);
+            selectedBakeryImgEl.alt = entry.name;
+            selectedBakeryNameEl.textContent = `${entry.name} – javítás (${currentEdits}/${MAX_EDITS_PER_ENTRY})`;
+            wastePanelHintEl.textContent = `Jelenlegi darabszám: ${entry.qty} db. Adj meg új darabszámot.`;
+            saveWasteBtn.textContent = 'Javítás mentése';
+            qtyInputEl.value = String(entry.qty);
+            wastePanelEl.classList.add('active');
+            wastePanelEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             qtyInputEl.focus();
         }
 
@@ -752,6 +811,7 @@
 
             wastePanelEl.classList.remove('active');
             selectedItemId = null;
+            editingLogIndex = null;
 
             editingImgItemId = item.id;
             imgEditTitleEl.textContent = `${item.name} – kép linkjének módosítása`;
@@ -814,29 +874,38 @@
                 wasteLogListEl.innerHTML = '<p class="spar-subtitle">Még nincs elmentett selejtezés.</p>';
                 return;
             }
-            wasteLogListEl.innerHTML = wasteLogs.map((entry) => {
+            wasteLogListEl.innerHTML = wasteLogs.map((entry, idx) => {
                 const timeStr = new Date(entry.timestamp).toLocaleTimeString('hu-HU', {
                     hour: '2-digit',
                     minute: '2-digit'
                 });
                 const imgSrc = getLogEntryImage(entry);
+                const editCount = entry.editCount || 0;
+                const exhausted = editCount >= MAX_EDITS_PER_ENTRY;
                 return `
                     <div class="log-row">
                         <div class="log-left">
                             <img src="${imgSrc}" alt="${entry.name}" class="log-thumb">
                             <span class="log-title">${entry.name} · ${entry.qty} db</span>
                         </div>
-                        <span class="log-meta"><span class="badge-waste">Selejtezve</span> · ${timeStr}</span>
+                        <div class="log-right">
+                            <span class="log-meta"><span class="badge-waste">Selejtezve</span> · ${editCount}/${MAX_EDITS_PER_ENTRY} javítás · ${timeStr}</span>
+                            <button type="button" class="edit-qty-btn" data-edit-log="${idx}" ${exhausted ? 'disabled' : ''}>
+                                ${exhausted ? 'Javítás elfogyott' : 'Javítás'}
+                            </button>
+                        </div>
                     </div>
                 `;
             }).join('');
+
+            wasteLogListEl.querySelectorAll('button[data-edit-log]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    openEditLogEntry(Number(btn.dataset.editLog));
+                });
+            });
         }
 
         saveWasteBtn.addEventListener('click', () => {
-            if (!selectedItemId) return;
-            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === selectedItemId);
-            if (!item) return;
-
             const qty = Math.floor(Number(qtyInputEl.value));
             if (!qty || qty < 1) {
                 showStatus('error', 'Add meg a selejtezett darabszámot (legalább 1 db).');
@@ -844,11 +913,38 @@
                 return;
             }
 
+            if (editingLogIndex !== null) {
+                const entry = wasteLogs[editingLogIndex];
+                if (!entry) return;
+                const currentEdits = entry.editCount || 0;
+                if (currentEdits >= MAX_EDITS_PER_ENTRY) {
+                    showStatus('error', `A(z) ${entry.name} bejegyzés már elérte a maximális ${MAX_EDITS_PER_ENTRY} javítási alkalmat.`);
+                    return;
+                }
+                entry.qty = qty;
+                entry.editCount = currentEdits + 1;
+                saveState();
+
+                const updatedName = entry.name;
+                const newEditCount = entry.editCount;
+                editingLogIndex = null;
+                qtyInputEl.value = '';
+                wastePanelEl.classList.remove('active');
+                renderWasteLogs();
+                showStatus('success', `${updatedName} darabszáma javítva (${qty} db · ${newEditCount}/${MAX_EDITS_PER_ENTRY} javítás).`);
+                return;
+            }
+
+            if (!selectedItemId) return;
+            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === selectedItemId);
+            if (!item) return;
+
             const now = Date.now();
             wasteLogs.unshift({
                 itemId: item.id,
                 name: item.name,
                 qty,
+                editCount: 0,
                 imgUrl: getItemImage(item),
                 timestamp: now
             });
@@ -870,6 +966,7 @@
 
         cancelWasteBtn.addEventListener('click', () => {
             selectedItemId = null;
+            editingLogIndex = null;
             qtyInputEl.value = '';
             wastePanelEl.classList.remove('active');
         });
