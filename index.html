@@ -126,6 +126,9 @@
         body > footer.steve-footer--flow {
             margin-top: auto !important;
             width: 100%;
+            display: block !important;
+            opacity: 1 !important;
+            visibility: visible !important;
         }
 
         body.device-webapp header {
@@ -183,7 +186,7 @@
         })();
     </script>
 </head>
-<body class="device-pc is-loading">
+<body class="device-pc">
     <header id="steveHeader" data-lock-guard="header">
         <a href="index.html" class="logo" id="headerLogo" aria-label="Steve főoldal">
             <span class="logo-handwriting">Steve</span>
@@ -289,6 +292,7 @@
         }
 
         async function initApp() {
+            bodyEl.classList.remove('is-loading');
             syncHeaderLockState(false);
             syncFooter();
 
