@@ -717,21 +717,134 @@
 
         const BAKE_COOLDOWN_MS = 60 * 60 * 1000;
         const MAX_EDITS_PER_ENTRY = 5;
-        const STORAGE_CUSTOM_IMAGES = 'steve_princess_custom_images_v4';
-        const STORAGE_BAKE_LOGS = 'steve_princess_bake_logs_v4';
-        const STORAGE_BAKE_COOLDOWNS = 'steve_princess_bake_cooldowns_v4';
+        const STORAGE_CUSTOM_IMAGES = 'steve_princess_custom_images_v5';
+        const STORAGE_BAKE_LOGS = 'steve_princess_bake_logs_v5';
+        const STORAGE_BAKE_COOLDOWNS = 'steve_princess_bake_cooldowns_v5';
+
+        const resolvedImageCache = new Map();
+
+        function createFallbackSvg(label) {
+            const safeText = String(label || 'Termék').replace(/[<>&"]/g, '');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="#eef0f4"/><text x="160" y="126" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="600" fill="#1d1d1f" text-anchor="middle">${safeText}</text></svg>`;
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        function buildCandidateUrls(rawUrl) {
+            const url = String(rawUrl || '').trim();
+            if (!url) return [];
+            const candidates = [url];
+
+            const flowMatch = url.match(/^https?:\/\/flow\.google\.com\/shared\/image\/([^/?#]+)/i);
+            if (flowMatch && flowMatch[1]) {
+                const id = flowMatch[1];
+                candidates.push(`https://flow.google.com/shared/image/${id}?raw=1`);
+                candidates.push(`https://flow.google.com/shared/image/${id}?format=image`);
+            }
+
+            return [...new Set(candidates)];
+        }
+
+        async function tryExtractImageFromHtml(pageUrl) {
+            try {
+                const res = await fetch(pageUrl, { mode: 'cors', credentials: 'omit' });
+                if (!res.ok) return null;
+                const contentType = (res.headers.get('content-type') || '').toLowerCase();
+                if (contentType.startsWith('image/')) {
+                    const blob = await res.blob();
+                    return URL.createObjectURL(blob);
+                }
+                const html = await res.text();
+                const ogMatch = html.match(/<meta[^>]+(?:property=["']og:image(?::secure_url)?["']|name=["']twitter:image(?::src)?["'])[^>]+content=["']([^"']+)["']/i)
+                    || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property=["']og:image(?::secure_url)?["']|name=["']twitter:image(?::src)?["'])/i);
+                if (ogMatch && ogMatch[1]) {
+                    return ogMatch[1].replace(/&amp;/g, '&');
+                }
+            } catch (_) {}
+            return null;
+        }
+
+        function probeImageLoad(src) {
+            return new Promise((resolve) => {
+                const probe = new Image();
+                probe.onload = () => resolve(src);
+                probe.onerror = () => resolve(null);
+                probe.src = src;
+            });
+        }
+
+        async function resolveDisplayableImage(rawUrl, fallbackLabel) {
+            const clean = String(rawUrl || '').trim();
+            if (!clean) return createFallbackSvg(fallbackLabel);
+            if (resolvedImageCache.has(clean)) {
+                return resolvedImageCache.get(clean);
+            }
+
+            const candidates = buildCandidateUrls(clean);
+            for (const cand of candidates) {
+                const loaded = await probeImageLoad(cand);
+                if (loaded) {
+                    resolvedImageCache.set(clean, loaded);
+                    return loaded;
+                }
+            }
+
+            const extracted = await tryExtractImageFromHtml(clean);
+            if (extracted) {
+                const loadedExtracted = await probeImageLoad(extracted);
+                if (loadedExtracted) {
+                    resolvedImageCache.set(clean, loadedExtracted);
+                    return loadedExtracted;
+                }
+            }
+
+            const fallback = createFallbackSvg(fallbackLabel);
+            resolvedImageCache.set(clean, fallback);
+            return fallback;
+        }
+
+        function bindSmartImage(imgEl, rawUrl, fallbackLabel) {
+            const fallback = createFallbackSvg(fallbackLabel);
+            const clean = String(rawUrl || '').trim();
+            imgEl.dataset.rawSrc = clean;
+            imgEl.onerror = () => {
+                imgEl.onerror = null;
+                imgEl.src = fallback;
+            };
+
+            if (!clean) {
+                imgEl.src = fallback;
+                return;
+            }
+
+            if (resolvedImageCache.has(clean)) {
+                imgEl.src = resolvedImageCache.get(clean);
+                return;
+            }
+
+            imgEl.src = clean;
+            resolveDisplayableImage(clean, fallbackLabel).then((resolved) => {
+                if (imgEl.dataset.rawSrc === clean && imgEl.src !== resolved) {
+                    imgEl.src = resolved;
+                }
+            });
+        }
 
         const DEFAULT_BAKERY_ITEMS = [
-            { id: 'princess-kifli', name: 'Kifli', defaultImg: 'https://vvpekseg.hu/wp-content/uploads/2023/08/Vajas-kifli-scaled.jpg' },
-            { id: 'princess-zsemle', name: 'Zsemle', defaultImg: 'https://gaborahazipek.hu/users/default/gaborahazipek/uploads//sajtos-pogacsa.jpg' },
-            { id: 'princess-parnacska', name: 'Párnácska', defaultImg: 'https://sutnijo.hu/storage/recipes/31568/turos-batyu-15145.jpg' },
-            { id: 'princess-fank', name: 'Fánk', defaultImg: 'https://www.fornetti.hu/files/2/d/brios_fornetti.jpg' },
-            { id: 'princess-bejgli', name: 'Bejgli', defaultImg: 'https://www.felegyhazipekseg.com/wp-content/uploads/2022/08/felegyhazipekseg_fonott_250g_kalacs.jpg' },
-            { id: 'princess-pozsonyi', name: 'Pozsonyi kifli', defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/bB/JD/sajtos-vajas-kifli.jpeg?w=1200&fit=crop&s=461e5bc3d1e40507466a37d9ad5b146a' },
-            { id: 'princess-stangli', name: 'Sós stangli', defaultImg: 'https://www.kifli.hu/cdn-cgi/image/f=auto,onerror=redirect,w=800,h=600,fit=cover/https://cdn.kifli.hu/images/meals/large/recipe_12311_1777208456478_rustic-french-baguette_715b900d.jpg' },
-            { id: 'princess-retes', name: 'Túrós rétes', defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/ou/iV/almas-papucsok.jpeg?w=1200&fit=crop&s=b7b3ee6dc27e7fef94e905ddc521018a' },
-            { id: 'princess-meggyes', name: 'Meggyes papucs', defaultImg: 'https://m.blog.hu/ma/maradokapenzemnel/image/tastino_kak_croi.JPG' },
-            { id: 'princess-csokis', name: 'Csokis tekercs', defaultImg: 'https://lipotipekseg.hu/uploads/products/small-dsc117520251115-3-1773818005.webp' }
+            { id: 'princess-marhahusos-burek', name: 'Marhahúsos burek', defaultImg: '' },
+            { id: 'princess-csirkemajas-burek', name: 'Csirkemájas burek', defaultImg: '' },
+            { id: 'princess-csokis-tekercs', name: 'Csokis tekercs', defaultImg: '' },
+            { id: 'princess-nagy-fahejas-tekercs', name: 'Nagy fahéjas tekercs', defaultImg: '' },
+            { id: 'princess-baconos-burgonyas', name: 'Baconos-burgonyas', defaultImg: '' },
+            { id: 'princess-sajtkremes-pogi', name: 'Sajtkrémes pogi', defaultImg: '' },
+            { id: 'princess-sajtos-leveles-pogi', name: 'Sajtos leveles pogi', defaultImg: '' },
+            { id: 'princess-teljes-kiorlesu-magos-rud', name: 'Teljes Kiörlésü Magos rúd', defaultImg: '' },
+            { id: 'princess-malnas-croi', name: 'Málnás croi.', defaultImg: '' },
+            { id: 'princess-dupla-csokis-muffin', name: 'Dupla csokis muffin', defaultImg: '' },
+            { id: 'princess-tripla-fehercsokis-muffin', name: 'Tripla fehércsokis muffin', defaultImg: '' },
+            { id: 'princess-sargabarackos-muffin', name: 'Sargabarackos muffin', defaultImg: '' },
+            { id: 'princess-pisztacias-tekercs', name: 'Pisztáciás tekercs', defaultImg: '' },
+            { id: 'princess-mini-malnas-croissant', name: 'Mini málnás croissant', defaultImg: '' },
+            { id: 'princess-tejkaramellas-spandauer', name: 'Tejkaramellás Spandauer', defaultImg: '' }
         ];
 
         const bakeryGridEl = document.getElementById('bakeryGrid');
@@ -853,8 +966,8 @@
             editingLogIndex = null;
 
             selectedItemId = item.id;
-            selectedBakeryImgEl.src = getItemImage(item);
             selectedBakeryImgEl.alt = item.name;
+            bindSmartImage(selectedBakeryImgEl, getItemImage(item), item.name);
             selectedBakeryNameEl.textContent = item.name;
             bakePanelHintEl.textContent = 'Add meg a darabszámot, majd nyomd meg a Mentés gombot.';
             saveBakeBtn.textContent = 'Mentés';
@@ -877,8 +990,8 @@
             selectedItemId = null;
             editingLogIndex = index;
 
-            selectedBakeryImgEl.src = getLogEntryImage(entry);
             selectedBakeryImgEl.alt = entry.name;
+            bindSmartImage(selectedBakeryImgEl, getLogEntryImage(entry), entry.name);
             selectedBakeryNameEl.textContent = `${entry.name} – javítás (${currentEdits}/${MAX_EDITS_PER_ENTRY})`;
             bakePanelHintEl.textContent = `Jelenlegi darabszám: ${entry.qty} db. Adj meg új darabszámot.`;
             saveBakeBtn.textContent = 'Javítás mentése';
@@ -895,6 +1008,7 @@
 
             const trimmed = (imgUrlInputEl.value || '').trim();
             if (trimmed) {
+                resolvedImageCache.delete(trimmed);
                 customImages[item.id] = trimmed;
             } else {
                 delete customImages[item.id];
@@ -920,7 +1034,7 @@
                 return `
                     <div class="bakery-tile ${locked ? 'locked' : ''}" data-item-id="${item.id}">
                         <div class="bakery-frame">
-                            <img src="${getItemImage(item)}" alt="${item.name}" class="bakery-thumb">
+                            <img src="" alt="${item.name}" class="bakery-thumb" data-item-thumb="${item.id}">
                         </div>
                         <div class="bakery-footer">
                             <div class="bakery-name">${item.name}</div>
@@ -929,6 +1043,13 @@
                     </div>
                 `;
             }).join('');
+
+            bakeryGridEl.querySelectorAll('img[data-item-thumb]').forEach((imgEl) => {
+                const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === imgEl.dataset.itemThumb);
+                if (item) {
+                    bindSmartImage(imgEl, getItemImage(item), item.name);
+                }
+            });
 
             bakeryGridEl.querySelectorAll('.bakery-tile').forEach((tile) => {
                 tile.addEventListener('click', () => {
@@ -944,7 +1065,6 @@
             }
             bakeLogListEl.innerHTML = bakeLogs.map((entry, idx) => {
                 const timeStr = formatTimeHu(entry.timestamp);
-                const imgSrc = getLogEntryImage(entry);
                 const editCount = entry.editCount || 0;
                 const exhausted = editCount >= MAX_EDITS_PER_ENTRY;
                 const history = Array.isArray(entry.editHistory) ? entry.editHistory : [];
@@ -956,7 +1076,7 @@
                     <div class="log-row">
                         <div class="log-main-line">
                             <div class="log-left">
-                                <img src="${imgSrc}" alt="${entry.name}" class="log-thumb">
+                                <img src="" alt="${entry.name}" class="log-thumb" data-log-thumb="${idx}">
                                 <span class="log-title">${entry.name} · ${entry.qty} db</span>
                             </div>
                             <div class="log-right">
@@ -970,6 +1090,13 @@
                     </div>
                 `;
             }).join('');
+
+            bakeLogListEl.querySelectorAll('img[data-log-thumb]').forEach((imgEl) => {
+                const entry = bakeLogs[Number(imgEl.dataset.logThumb)];
+                if (entry) {
+                    bindSmartImage(imgEl, getLogEntryImage(entry), entry.name);
+                }
+            });
 
             bakeLogListEl.querySelectorAll('button[data-edit-log]').forEach((btn) => {
                 btn.addEventListener('click', () => {
