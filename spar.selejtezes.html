@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Spár termékek selejtezése – Steve</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" type="image/png" href="https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig">
+    <link rel="shortcut icon" href="https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig">
+    <link rel="apple-touch-icon" sizes="180x180" href="https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig">
+    <link rel="apple-touch-icon" href="https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig">
+
+    <link rel="manifest" href="manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Steve">
+    <meta name="theme-color" content="#f5f5f7">
+
+    <style>
+        :root {
+            --bg: #f5f5f7;
+            --surface: transparent;
+            --card-bg: #ffffff;
+            --card-border: rgba(0, 0, 0, 0.08);
+            --input-bg: #f5f5f7;
+            --text: #1d1d1f;
+            --text-secondary: #6e6e73;
+            --accent: #0071e3;
+            --success: #1a8917;
+            --danger: #d92d20;
+            --warning: #b54708;
+            --liquid-bg: rgba(255, 255, 255, 0.84);
+            --liquid-border: rgba(255, 255, 255, 0.94);
+            --liquid-ring: rgba(0, 0, 0, 0.06);
+            --line-color: rgba(0, 0, 0, 0.12);
+        }
+
+        body.theme-dark {
+            --bg: #07070a;
+            --surface: transparent;
+            --card-bg: #141418;
+            --card-border: rgba(255, 255, 255, 0.1);
+            --input-bg: #1c1c22;
+            --text: #f5f5f7;
+            --text-secondary: #a1a1a6;
+            --accent: #2997ff;
+            --success: #32d74b;
+            --danger: #ff453a;
+            --warning: #ff9f0a;
+            --liquid-bg: rgba(28, 28, 32, 0.86);
+            --liquid-border: rgba(255, 255, 255, 0.18);
+            --liquid-ring: rgba(255, 255, 255, 0.06);
+            --line-color: rgba(255, 255, 255, 0.14);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+        }
+
+        input, textarea {
+            -webkit-user-select: text;
+            user-select: text;
+            -webkit-touch-callout: default;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            min-height: 100%;
+            height: auto;
+            overflow-x: clip;
+            touch-action: manipulation;
+        }
+
+        img, video {
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-user-drag: none;
+            pointer-events: none;
+            touch-action: none;
+        }
+
+        body {
+            min-height: 100dvh;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            padding-top: calc(76px + env(safe-area-inset-top));
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        header {
+            position: fixed;
+            top: calc(12px + env(safe-area-inset-top));
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(980px, calc(100% - 24px));
+            height: 54px;
+            padding: 0 12px 0 16px;
+            border-radius: 999px;
+            background: var(--liquid-bg);
+            backdrop-filter: blur(28px) saturate(200%);
+            -webkit-backdrop-filter: blur(28px) saturate(200%);
+            border: 1px solid var(--liquid-border);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.07), 0 0 0 0.5px var(--liquid-ring);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            overflow: visible;
+            z-index: 1000;
+        }
+
+        .logo {
+            text-decoration: none;
+            color: var(--text);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-start;
+            margin-right: auto;
+            position: relative;
+            z-index: 1;
+            min-width: 0;
+        }
+
+        .logo-handwriting {
+            font-family: 'Caveat', cursive;
+            font-size: 34px;
+            font-weight: 600;
+            transform: rotate(-2.5deg) translateY(1px);
+            line-height: 1;
+            display: inline-block;
+        }
+
+        .logo-img {
+            max-height: 162px;
+            max-width: 820px;
+            width: auto;
+            height: auto;
+            display: block;
+            object-fit: contain;
+            object-position: left center;
+        }
+
+        @media (max-width: 640px) {
+            header {
+                padding: 0 8px 0 12px;
+                width: calc(100% - 16px);
+                overflow: visible;
+            }
+            .logo-img {
+                max-height: 104px;
+                max-width: 290px;
+            }
+            .theme-seg-btn {
+                font-size: 11px;
+                padding: 5px 8px;
+            }
+        }
+
+        body.theme-dark .logo-img {
+            filter: invert(1);
+        }
+
+        .theme-segmented {
+            display: inline-flex;
+            padding: 2px;
+            border-radius: 999px;
+            border: 1.5px solid var(--accent);
+            background: var(--liquid-bg);
+            margin-left: auto;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 2;
+        }
+
+        .theme-seg-btn {
+            border: none;
+            background: transparent;
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 11px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .theme-seg-btn.active {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .page-content {
+            flex: 1 0 auto;
+            width: min(980px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 20px 0 40px;
+        }
+
+        #sparSelejtezesContent {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .spar-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+        }
+
+        .spar-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .spar-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .spar-subtitle {
+            margin-top: 6px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .status-banner {
+            padding: 14px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .status-banner.show {
+            display: block;
+        }
+
+        .status-banner.error {
+            background: rgba(217, 45, 32, 0.12);
+            color: var(--danger);
+            border: 1px solid rgba(217, 45, 32, 0.28);
+        }
+
+        .status-banner.warning {
+            background: rgba(181, 71, 8, 0.12);
+            color: var(--warning);
+            border: 1px solid rgba(181, 71, 8, 0.28);
+        }
+
+        .status-banner.success {
+            background: rgba(26, 137, 23, 0.12);
+            color: var(--success);
+            border: 1px solid rgba(26, 137, 23, 0.28);
+        }
+
+        .spar-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+            margin-top: 14px;
+        }
+
+        @media (min-width: 720px) {
+            .spar-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
+        .bakery-tile {
+            background: var(--input-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+
+        .bakery-tile:hover {
+            border-color: var(--accent);
+        }
+
+        .bakery-frame {
+            width: 100%;
+            height: 140px;
+            border-radius: 12px;
+            overflow: hidden;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+        }
+
+        .bakery-thumb {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+        }
+
+        .bakery-name {
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.25;
+            text-align: center;
+            color: var(--text);
+        }
+
+        .img-edit-btn {
+            align-self: center;
+            border: 1px solid var(--line-color);
+            background: var(--card-bg);
+            color: var(--text);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .img-edit-panel {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            border-left: 4px solid var(--accent);
+        }
+
+        .img-edit-panel.active {
+            display: flex;
+        }
+
+        .waste-panel {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            border-left: 4px solid var(--danger);
+        }
+
+        .waste-panel.active {
+            display: flex;
+        }
+
+        .waste-selected-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .waste-selected-thumb {
+            width: 72px;
+            height: 72px;
+            border-radius: 12px;
+            object-fit: cover;
+            border: 1px solid var(--card-border);
+        }
+
+        .waste-form-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            max-width: 520px;
+        }
+
+        .spar-input {
+            flex: 1 1 180px;
+            width: 100%;
+            max-width: 520px;
+            background: var(--input-bg);
+            color: var(--text);
+            border: 1px solid var(--line-color);
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .spar-input:focus {
+            border-color: var(--accent);
+        }
+
+        .btn-primary {
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 12px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-decoration: none;
+        }
+
+        .btn-secondary {
+            border: 1px solid var(--card-border);
+            background: var(--input-bg);
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            padding: 11px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-decoration: none;
+        }
+
+        .log-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .log-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: var(--input-bg);
+            font-size: 14px;
+        }
+
+        .log-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .log-thumb {
+            width: 52px;
+            height: 52px;
+            border-radius: 10px;
+            object-fit: cover;
+            flex-shrink: 0;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+        }
+
+        .log-title {
+            font-weight: 700;
+        }
+
+        .log-meta {
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .badge-waste {
+            color: var(--danger);
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <header id="steveHeader">
+        <a href="index.html" class="logo" id="headerLogo" aria-label="Steve főoldal">
+            <span class="logo-handwriting">Steve</span>
+        </a>
+        <div class="theme-segmented" role="group" aria-label="Téma választása">
+            <button type="button" class="theme-seg-btn" data-theme="light">Világos</button>
+            <button type="button" class="theme-seg-btn" data-theme="dark">Sötét</button>
+            <button type="button" class="theme-seg-btn active" data-theme="auto">Auto</button>
+        </div>
+    </header>
+
+    <main class="page-content" id="pageContent">
+        <section id="sparSelejtezesContent">
+            <div class="spar-card">
+                <div class="spar-top-row">
+                    <h1 class="spar-title">Spár termékek selejtezése</h1>
+                    <a href="index.html" class="btn-secondary">Vissza a főoldalra</a>
+                </div>
+                <p class="spar-subtitle">
+                    Kattints egy pékárura a selejtezett darabszám rögzítéséhez.
+                </p>
+
+                <div class="spar-grid" id="bakeryGrid"></div>
+            </div>
+
+            <div class="status-banner" id="sparStatus" role="alert"></div>
+
+            <div class="spar-card img-edit-panel" id="imgEditPanel">
+                <strong id="imgEditTitle">Képlink módosítása</strong>
+                <input
+                    type="url"
+                    id="imgUrlInput"
+                    class="spar-input"
+                    placeholder="Add meg a kép URL-jét (üres = alapértelmezett kép)"
+                >
+                <div class="spar-top-row" style="justify-content:flex-start;">
+                    <button type="button" class="btn-primary" id="saveImgUrlBtn">Kép mentése</button>
+                    <button type="button" class="btn-secondary" id="cancelImgUrlBtn">Mégse</button>
+                </div>
+            </div>
+
+            <div class="spar-card waste-panel" id="wastePanel">
+                <div class="waste-selected-head">
+                    <img src="" alt="" class="waste-selected-thumb" id="selectedBakeryImg">
+                    <div>
+                        <strong id="selectedBakeryName">Válassz pékárut</strong>
+                        <div class="spar-subtitle">Add meg a selejtezett darabszámot, majd nyomd meg a Mentés gombot.</div>
+                    </div>
+                </div>
+
+                <div class="waste-form-row">
+                    <input
+                        type="number"
+                        inputmode="numeric"
+                        min="1"
+                        step="1"
+                        id="qtyInput"
+                        class="spar-input"
+                        placeholder="Selejtezett darabszám"
+                    >
+                    <button type="button" class="btn-primary" id="saveWasteBtn">Mentés</button>
+                    <button type="button" class="btn-secondary" id="cancelWasteBtn">Mégse</button>
+                </div>
+            </div>
+
+            <div class="spar-card">
+                <strong>Elmentett selejtezések</strong>
+                <div class="log-list" id="wasteLogList">
+                    <p class="spar-subtitle">Még nincs elmentett selejtezés.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="lock-schedule.js"></script>
+    <script src="steve-splash.js"></script>
+    <script src="steve-lock.js"></script>
+    <script src="index/steve.footer.js"></script>
+
+    <script>
+        document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+        document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+        document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 350) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, { passive: false });
+
+        document.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+        }, { passive: false });
+
+        document.addEventListener('wheel', (e) => {
+            if (e.ctrlKey || e.metaKey) e.preventDefault();
+        }, { passive: false });
+
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+
+        document.addEventListener('copy', (e) => {
+            const target = e.target;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+            e.preventDefault();
+        });
+
+        document.addEventListener('cut', (e) => {
+            const target = e.target;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+            e.preventDefault();
+        });
+
+        document.addEventListener('dragstart', (e) => {
+            e.preventDefault();
+        });
+
+        const HEADER_LOGO_URL = 'https://download.logo.wine/logo/SPAR_(retailer)/SPAR_(retailer)-Logo.wine.png';
+        const FAVICON_AND_APP_ICON_URL = 'https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig';
+
+        const bodyEl = document.body;
+        const headerLogo = document.getElementById('headerLogo');
+        const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+        const themeButtons = document.querySelectorAll('.theme-seg-btn');
+        const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function applyIcons(url) {
+            const cleanUrl = (url || '').trim();
+            if (!cleanUrl) return;
+            document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach((el) => {
+                el.setAttribute('href', cleanUrl);
+            });
+        }
+        applyIcons(FAVICON_AND_APP_ICON_URL);
+
+        function restoreHandwritingLogo() {
+            if (!headerLogo) return;
+            headerLogo.innerHTML = '<span class="logo-handwriting">Steve</span>';
+        }
+
+        if (headerLogo && HEADER_LOGO_URL.trim() !== '') {
+            const img = document.createElement('img');
+            img.src = HEADER_LOGO_URL.trim();
+            img.alt = 'Steve';
+            img.className = 'logo-img';
+            img.onerror = restoreHandwritingLogo;
+            headerLogo.innerHTML = '';
+            headerLogo.appendChild(img);
+        }
+
+        function applyThemeMode(mode) {
+            const valid = ['light', 'dark', 'auto'].includes(mode) ? mode : 'auto';
+            const isDark = valid === 'dark' || (valid === 'auto' && systemDarkQuery.matches);
+            bodyEl.classList.toggle('theme-dark', isDark);
+            if (metaThemeColor) metaThemeColor.setAttribute('content', isDark ? '#07070a' : '#f5f5f7');
+            themeButtons.forEach(b => b.classList.toggle('active', b.dataset.theme === valid));
+            try { localStorage.setItem('steve_theme_mode', valid); } catch (_) {}
+            if (window.SteveLockScreen && typeof window.SteveLockScreen.applyTheme === 'function') {
+                window.SteveLockScreen.applyTheme(valid);
+            }
+        }
+
+        let savedTheme = 'auto';
+        try { savedTheme = localStorage.getItem('steve_theme_mode') || 'auto'; } catch (_) {}
+        applyThemeMode(savedTheme);
+        themeButtons.forEach(b => b.addEventListener('click', () => applyThemeMode(b.dataset.theme)));
+
+        const STORAGE_CUSTOM_IMAGES = 'steve_spar_custom_images_v4';
+        const STORAGE_WASTE_LOGS = 'steve_spar_waste_logs_v1';
+
+        const DEFAULT_BAKERY_ITEMS = [
+            { id: 'croissant', name: 'Croissant', defaultImg: 'https://m.blog.hu/ma/maradokapenzemnel/image/tastino_kak_croi.JPG' },
+            { id: 'kakaos-csiga', name: 'Kakaós csiga', defaultImg: 'https://lipotipekseg.hu/uploads/products/small-dsc117520251115-3-1773818005.webp' },
+            { id: 'turos-batyu', name: 'Túróstáska', defaultImg: 'https://sutnijo.hu/storage/recipes/31568/turos-batyu-15145.jpg' },
+            { id: 'sajtos-kifli', name: 'Sajtos kifli', defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/bB/JD/sajtos-vajas-kifli.jpeg?w=1200&fit=crop&s=461e5bc3d1e40507466a37d9ad5b146a' },
+            { id: 'sajtos-pogacsa', name: 'Sajtos pogácsa', defaultImg: 'https://gaborahazipek.hu/users/default/gaborahazipek/uploads//sajtos-pogacsa.jpg' },
+            { id: 'brios', name: 'Briós', defaultImg: 'https://www.fornetti.hu/files/2/d/brios_fornetti.jpg' },
+            { id: 'bagett', name: 'Francia bagett', defaultImg: 'https://www.kifli.hu/cdn-cgi/image/f=auto,onerror=redirect,w=800,h=600,fit=cover/https://cdn.kifli.hu/images/meals/large/recipe_12311_1777208456478_rustic-french-baguette_715b900d.jpg' },
+            { id: 'fonott-kalacs', name: 'Fonott kalács', defaultImg: 'https://www.felegyhazipekseg.com/wp-content/uploads/2022/08/felegyhazipekseg_fonott_250g_kalacs.jpg' },
+            { id: 'vajas-kifli', name: 'Vajas kifli', defaultImg: 'https://vvpekseg.hu/wp-content/uploads/2023/08/Vajas-kifli-scaled.jpg' },
+            { id: 'almas-papucs', name: 'Almás papucs', defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/ou/iV/almas-papucsok.jpeg?w=1200&fit=crop&s=b7b3ee6dc27e7fef94e905ddc521018a' }
+        ];
+
+        const bakeryGridEl = document.getElementById('bakeryGrid');
+        const statusEl = document.getElementById('sparStatus');
+        const imgEditPanelEl = document.getElementById('imgEditPanel');
+        const imgEditTitleEl = document.getElementById('imgEditTitle');
+        const imgUrlInputEl = document.getElementById('imgUrlInput');
+        const saveImgUrlBtn = document.getElementById('saveImgUrlBtn');
+        const cancelImgUrlBtn = document.getElementById('cancelImgUrlBtn');
+        const wastePanelEl = document.getElementById('wastePanel');
+        const selectedBakeryImgEl = document.getElementById('selectedBakeryImg');
+        const selectedBakeryNameEl = document.getElementById('selectedBakeryName');
+        const qtyInputEl = document.getElementById('qtyInput');
+        const saveWasteBtn = document.getElementById('saveWasteBtn');
+        const cancelWasteBtn = document.getElementById('cancelWasteBtn');
+        const wasteLogListEl = document.getElementById('wasteLogList');
+
+        let customImages = {};
+        let wasteLogs = [];
+        let selectedItemId = null;
+        let editingImgItemId = null;
+
+        function loadState() {
+            try {
+                customImages = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_IMAGES) || '{}') || {};
+                wasteLogs = JSON.parse(localStorage.getItem(STORAGE_WASTE_LOGS) || '[]') || [];
+            } catch (_) {
+                customImages = {};
+                wasteLogs = [];
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_CUSTOM_IMAGES, JSON.stringify(customImages));
+                localStorage.setItem(STORAGE_WASTE_LOGS, JSON.stringify(wasteLogs));
+            } catch (_) {}
+        }
+
+        function showStatus(type, message) {
+            statusEl.className = `status-banner show ${type}`;
+            statusEl.textContent = message;
+        }
+
+        function getItemImage(item) {
+            const customUrl = (customImages[item.id] || '').trim();
+            return customUrl || item.defaultImg;
+        }
+
+        function getLogEntryImage(entry) {
+            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === entry.itemId);
+            if (item) return getItemImage(item);
+            return entry.imgUrl || '';
+        }
+
+        function openWastePanelForItem(itemId) {
+            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === itemId);
+            if (!item) return;
+
+            imgEditPanelEl.classList.remove('active');
+            editingImgItemId = null;
+
+            selectedItemId = item.id;
+            selectedBakeryImgEl.src = getItemImage(item);
+            selectedBakeryImgEl.alt = item.name;
+            selectedBakeryNameEl.textContent = item.name;
+            qtyInputEl.value = '';
+            wastePanelEl.classList.add('active');
+            qtyInputEl.focus();
+        }
+
+        function openImageEditor(itemId, event) {
+            event.stopPropagation();
+            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === itemId);
+            if (!item) return;
+
+            wastePanelEl.classList.remove('active');
+            selectedItemId = null;
+
+            editingImgItemId = item.id;
+            imgEditTitleEl.textContent = `${item.name} – kép linkjének módosítása`;
+            imgUrlInputEl.value = customImages[item.id] || '';
+            imgEditPanelEl.classList.add('active');
+            imgUrlInputEl.focus();
+        }
+
+        saveImgUrlBtn.addEventListener('click', () => {
+            if (!editingImgItemId) return;
+            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === editingImgItemId);
+            if (!item) return;
+
+            const trimmed = (imgUrlInputEl.value || '').trim();
+            if (trimmed) {
+                customImages[item.id] = trimmed;
+            } else {
+                delete customImages[item.id];
+            }
+            saveState();
+            renderBakeryGrid();
+            renderWasteLogs();
+            imgEditPanelEl.classList.remove('active');
+            editingImgItemId = null;
+            showStatus('success', `${item.name} képlinkje frissítve.`);
+        });
+
+        cancelImgUrlBtn.addEventListener('click', () => {
+            editingImgItemId = null;
+            imgUrlInputEl.value = '';
+            imgEditPanelEl.classList.remove('active');
+        });
+
+        function renderBakeryGrid() {
+            bakeryGridEl.innerHTML = DEFAULT_BAKERY_ITEMS.map((item) => `
+                <div class="bakery-tile" data-item-id="${item.id}">
+                    <div class="bakery-frame">
+                        <img src="${getItemImage(item)}" alt="${item.name}" class="bakery-thumb">
+                    </div>
+                    <div class="bakery-name">${item.name}</div>
+                    <button type="button" class="img-edit-btn" data-edit-img="${item.id}">Kép</button>
+                </div>
+            `).join('');
+
+            bakeryGridEl.querySelectorAll('.bakery-tile').forEach((tile) => {
+                tile.addEventListener('click', () => {
+                    openWastePanelForItem(tile.dataset.itemId);
+                });
+            });
+
+            bakeryGridEl.querySelectorAll('button[data-edit-img]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    openImageEditor(btn.dataset.editImg, e);
+                });
+            });
+        }
+
+        function renderWasteLogs() {
+            if (!wasteLogs.length) {
+                wasteLogListEl.innerHTML = '<p class="spar-subtitle">Még nincs elmentett selejtezés.</p>';
+                return;
+            }
+            wasteLogListEl.innerHTML = wasteLogs.map((entry) => {
+                const timeStr = new Date(entry.timestamp).toLocaleTimeString('hu-HU', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                const imgSrc = getLogEntryImage(entry);
+                return `
+                    <div class="log-row">
+                        <div class="log-left">
+                            <img src="${imgSrc}" alt="${entry.name}" class="log-thumb">
+                            <span class="log-title">${entry.name} · ${entry.qty} db</span>
+                        </div>
+                        <span class="log-meta"><span class="badge-waste">Selejtezve</span> · ${timeStr}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        saveWasteBtn.addEventListener('click', () => {
+            if (!selectedItemId) return;
+            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === selectedItemId);
+            if (!item) return;
+
+            const qty = Math.floor(Number(qtyInputEl.value));
+            if (!qty || qty < 1) {
+                showStatus('error', 'Add meg a selejtezett darabszámot (legalább 1 db).');
+                qtyInputEl.focus();
+                return;
+            }
+
+            const now = Date.now();
+            wasteLogs.unshift({
+                itemId: item.id,
+                name: item.name,
+                qty,
+                imgUrl: getItemImage(item),
+                timestamp: now
+            });
+            saveState();
+
+            selectedItemId = null;
+            qtyInputEl.value = '';
+            wastePanelEl.classList.remove('active');
+            renderWasteLogs();
+            showStatus('success', `${item.name} (${qty} db) selejtezése elmentve.`);
+        });
+
+        qtyInputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveWasteBtn.click();
+            }
+        });
+
+        cancelWasteBtn.addEventListener('click', () => {
+            selectedItemId = null;
+            qtyInputEl.value = '';
+            wastePanelEl.classList.remove('active');
+        });
+
+        loadState();
+        renderBakeryGrid();
+        renderWasteLogs();
+    </script>
+</body>
+</html>
