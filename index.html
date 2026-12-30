@@ -208,6 +208,12 @@
             padding: 20px 0 40px;
         }
 
+        .home-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
         .home-card {
             background: var(--card-bg);
             border: 1px solid var(--card-border);
@@ -228,11 +234,19 @@
             color: var(--text-secondary);
         }
 
+        .category-label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
         .menu-list {
             display: flex;
             flex-direction: column;
             gap: 12px;
-            margin-top: 18px;
         }
 
         .task-item {
@@ -285,36 +299,62 @@
     </header>
 
     <main class="page-content" id="pageContent">
-        <section class="home-card">
-            <h1 class="home-title">Főoldal</h1>
-            <p class="home-subtitle">Válassz a rendelkezésre álló munkafolyamatok közül.</p>
+        <div class="home-stack">
+            <section class="home-card">
+                <h1 class="home-title">Főoldal</h1>
+                <p class="home-subtitle">Válassz a rendelkezésre álló munkafolyamatok közül.</p>
 
-            <nav class="menu-list" aria-label="Főmenü">
-                <a href="hccp.html" class="task-item">
-                    <div>
-                        <div class="task-title">HCC hűtők beolvasása</div>
-                        <div class="task-desc">Vonalkód-beolvasás normál kamerával és hőmérséklet-ellenőrzés (max. 10 hűtő)</div>
-                    </div>
-                    <span class="task-arrow">›</span>
-                </a>
+                <div style="margin-top: 18px;">
+                    <div class="category-label">Sütés és ellenőrzés</div>
+                    <nav class="menu-list" aria-label="Sütés és ellenőrzés">
+                        <a href="hccp.html" class="task-item">
+                            <div>
+                                <div class="task-title">HCC hűtők beolvasása</div>
+                                <div class="task-desc">Vonalkód-beolvasás normál kamerával és hőmérséklet-ellenőrzés (max. 10 hűtő)</div>
+                            </div>
+                            <span class="task-arrow">›</span>
+                        </a>
 
-                <a href="spar.html" class="task-item">
-                    <div>
-                        <div class="task-title">Spár termékek sütése</div>
-                        <div class="task-desc">Spár pékáruk sütési darabszámának rögzítése külön képekkel és 1 órás tiltással</div>
-                    </div>
-                    <span class="task-arrow">›</span>
-                </a>
+                        <a href="spar.html" class="task-item">
+                            <div>
+                                <div class="task-title">Spár termékek sütése</div>
+                                <div class="task-desc">Spár pékáruk sütési darabszámának rögzítése külön képekkel és 1 órás tiltással</div>
+                            </div>
+                            <span class="task-arrow">›</span>
+                        </a>
 
-                <a href="princess.html" class="task-item">
-                    <div>
-                        <div class="task-title">Princess termékek sütése</div>
-                        <div class="task-desc">Princess pékáruk sütési darabszámának rögzítése külön képekkel és 1 órás tiltással</div>
-                    </div>
-                    <span class="task-arrow">›</span>
-                </a>
-            </nav>
-        </section>
+                        <a href="princess.html" class="task-item">
+                            <div>
+                                <div class="task-title">Princess termékek sütése</div>
+                                <div class="task-desc">Princess pékáruk sütési darabszámának rögzítése külön képekkel és 1 órás tiltással</div>
+                            </div>
+                            <span class="task-arrow">›</span>
+                        </a>
+                    </nav>
+                </div>
+            </section>
+
+            <section class="home-card" aria-labelledby="selejtezesHeading">
+                <div class="category-label" id="selejtezesHeading">Selejtezés</div>
+                <nav class="menu-list" aria-label="Selejtezés">
+                    <a href="spar.selejtezes.html" class="task-item">
+                        <div>
+                            <div class="task-title">Spár termékek selejtezése</div>
+                            <div class="task-desc">Spár pékáruk selejtezett darabszámának rögzítése külön képekkel</div>
+                        </div>
+                        <span class="task-arrow">›</span>
+                    </a>
+
+                    <a href="princess.selejtezes.html" class="task-item">
+                        <div>
+                            <div class="task-title">Princess termékek selejtezése</div>
+                            <div class="task-desc">Princess pékáruk selejtezett darabszámának rögzítése külön képekkel</div>
+                        </div>
+                        <span class="task-arrow">›</span>
+                    </a>
+                </nav>
+            </section>
+        </div>
     </main>
 
     <script src="lock-schedule.js"></script>
