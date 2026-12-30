@@ -2,8 +2,9 @@
     const FOOTER_ID = 'steveFooter';
     const STYLE_ID = 'steveSharedFooterStyles';
     const SCROLL_RESTORE_KEY = 'steve_feed_restore_scroll_v1';
-    const RENDER_VERSION = '8';
+    const RENDER_VERSION = '9';
     const WATCH_INTERVAL_MS = 1000;
+    const INDEX_DIR = 'index/';
 
     let attachedTarget = null;
     let sentinel = null;
@@ -11,8 +12,20 @@
     let footerObserver = null;
     let expectedMarkup = '';
 
-    // Automatikusan betölti a lock-schedule.js-t minden olyan oldalon,
-    // ahol a lábléc fut, de a lock-schedule.js még nincs bekötve.
+    function getBasePrefix() {
+        const path = (window.location.pathname || '').replace(/\\/g, '/');
+        if (path.includes('/index/')) {
+            return '';
+        }
+        return INDEX_DIR;
+    }
+
+    function resolveIndexAsset(fileName) {
+        return `${getBasePrefix()}${fileName}`;
+    }
+
+    // Automatikusan betölti a lock-schedule.js-t az index mappából vagy a gyökérből,
+    // ha még nincs bekötve.
     function ensureLockScheduleLoaded() {
         const path = (window.location.pathname || '').toLowerCase();
         if (path.endsWith('/login.html') || path === 'login.html') return;
@@ -21,25 +34,28 @@
         if (alreadyLoaded) return;
 
         const script = document.createElement('script');
-        script.src = 'lock-schedule.js';
+        script.src = resolveIndexAsset('lock-schedule.js');
         script.defer = true;
         document.head.appendChild(script);
     }
 
     function getCopyrightText() {
-        const year = new Date().getFullYear();
+        const year = Math.max(2026, new Date().getFullYear());
         return `Copyright © ${year} Steve Store. Minden jog fenntartva.`;
     }
 
     function getExpectedInnerHtml() {
         const copyText = getCopyrightText();
+        const statusHref = resolveIndexAsset('status.html');
+        const loginHref = resolveIndexAsset('login.html');
+
         return `
             <div class="steve-footer-inner">
                 <div class="steve-footer-bottom">
                     <nav class="steve-footer-legal" aria-label="Oldal navigáció">
-                        <a href="status.html" data-footer-nav="status">Rendszerállapot</a>
+                        <a href="${statusHref}" data-footer-nav="status">Rendszerállapot</a>
                         <span class="steve-legal-sep" aria-hidden="true">|</span>
-                        <a href="login.html" data-footer-nav="articles">Apple Beta Software program</a>
+                        <a href="${loginHref}" data-footer-nav="articles">Apple Beta Software program</a>
                     </nav>
                     <span class="steve-footer-copy">${copyText}</span>
                 </div>
@@ -175,7 +191,7 @@
 
     function renderFooterContent(footer) {
         const copyText = getCopyrightText();
-        const renderKey = `${RENDER_VERSION}:${copyText}`;
+        const renderKey = `${RENDER_VERSION}:${getBasePrefix()}:${copyText}`;
         const freshHtml = getExpectedInnerHtml();
 
         if (footer.dataset.steveRendered === renderKey && footer.innerHTML.trim() === freshHtml) {
@@ -279,7 +295,6 @@
         syncPlacement();
         window.addEventListener('resize', syncPlacement, { passive: true });
         window.addEventListener('pageshow', syncPlacement, { passive: true });
-        document.addEventListener('steve:news-synced', syncPlacement);
         setInterval(syncPlacement, WATCH_INTERVAL_MS);
 
         const observer = new MutationObserver(() => syncPlacement());
