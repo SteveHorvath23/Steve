@@ -70,7 +70,7 @@
             transform: translateX(-50%);
             width: min(980px, calc(100% - 24px));
             height: 54px;
-            padding: 0 12px 0 16px;
+            padding: 0 12px 0 18px;
             border-radius: 999px;
             background: var(--liquid-bg);
             backdrop-filter: blur(28px) saturate(200%);
@@ -80,7 +80,8 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            overflow: visible;
+            gap: 12px;
+            overflow: hidden;
             z-index: 1000;
         }
 
@@ -91,7 +92,8 @@
             display: inline-flex;
             align-items: center;
             justify-content: flex-start;
-            margin-right: auto;
+            flex-shrink: 0;
+            height: 100%;
         }
 
         .logo-handwriting {
@@ -104,9 +106,10 @@
         }
 
         .logo-img {
-            max-height: 162px;
-            max-width: 820px;
+            max-height: 44px;
+            max-width: 190px;
             width: auto;
+            height: auto;
             display: block;
             object-fit: contain;
             object-position: left center;
