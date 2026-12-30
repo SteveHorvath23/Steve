@@ -9,6 +9,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
 
+    <link rel="icon" type="image/png" href="https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig">
+    <link rel="shortcut icon" href="https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig">
+    <link rel="apple-touch-icon" sizes="180x180" href="https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig">
+    <link rel="apple-touch-icon" href="https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig">
+
     <link rel="manifest" href="manifest.json">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -199,11 +204,23 @@
         // Ide írd az SVG vagy kép linkjét; ha üres (''), marad a kézírásos "Steve" logó.
         const HEADER_LOGO_URL = 'https://download.logo.wine/logo/SPAR_(retailer)/SPAR_(retailer)-Logo.wine.png';
 
+        // Favicon és kezdőképernyős WebApp ikon linkje.
+        const FAVICON_AND_APP_ICON_URL = 'https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig';
+
         const bodyEl = document.body;
         const headerLogo = document.getElementById('headerLogo');
         const metaThemeColor = document.querySelector('meta[name="theme-color"]');
         const themeButtons = document.querySelectorAll('.theme-seg-btn');
         const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function applyIcons(url) {
+            const cleanUrl = (url || '').trim();
+            if (!cleanUrl) return;
+            document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach((el) => {
+                el.setAttribute('href', cleanUrl);
+            });
+        }
+        applyIcons(FAVICON_AND_APP_ICON_URL);
 
         function restoreHandwritingLogo() {
             if (!headerLogo) return;
