@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>HCC hűtők beolvasása – Steve</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,6 +20,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Steve">
     <meta name="theme-color" content="#f5f5f7">
+
+    <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" crossorigin="anonymous"></script>
 
     <style>
         :root {
@@ -64,17 +66,37 @@
             box-sizing: border-box;
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             -webkit-font-smoothing: antialiased;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
         }
 
-        html {
+        input, textarea {
+            -webkit-user-select: text;
+            user-select: text;
+            -webkit-touch-callout: default;
+        }
+
+        html, body {
             min-height: 100%;
+            height: auto;
             overflow-x: clip;
+            touch-action: pan-x pan-y;
+        }
+
+        img, video {
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-user-drag: none;
+            pointer-events: none;
         }
 
         body {
             min-height: 100dvh;
-            height: auto;
-            overflow-x: clip;
             background: var(--bg);
             color: var(--text);
             display: flex;
@@ -239,6 +261,23 @@
             color: var(--text-secondary);
         }
 
+        .limits-pills {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .limit-pill {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: var(--input-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text);
+        }
+
         .hccp-actions {
             margin-top: 16px;
             display: flex;
@@ -261,11 +300,6 @@
             justify-content: center;
             gap: 8px;
             text-decoration: none;
-        }
-
-        .btn-primary:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
         }
 
         .btn-secondary {
@@ -336,12 +370,44 @@
 
         #hccpVideo {
             width: 100%;
-            max-height: 300px;
+            max-height: 340px;
             display: block;
             object-fit: cover;
         }
 
-        .manual-scan-row {
+        .scan-reticle {
+            position: absolute;
+            inset: 18% 12%;
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            border-radius: 12px;
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.28);
+            pointer-events: none;
+        }
+
+        .type-selector {
+            display: inline-flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .type-btn {
+            border: 1px solid var(--line-color);
+            background: var(--input-bg);
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            padding: 10px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .type-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .temp-row {
             display: flex;
             gap: 10px;
             flex-wrap: wrap;
@@ -431,6 +497,11 @@
             font-size: 13px;
             text-align: right;
         }
+
+        .badge-ok {
+            color: var(--success);
+            font-weight: 700;
+        }
     </style>
 </head>
 <body>
@@ -453,12 +524,17 @@
                     <span class="hccp-counter" id="hccpCounter">0 / 10 hűtő</span>
                 </div>
                 <p class="hccp-subtitle">
-                    Legfeljebb 10 különböző hűtő vonalkódja olvasható be. Minden kód után add meg a hőmérsékletet, és ugyanaz a kód 1 órán belül nem olvasható be újra.
+                    Legfeljebb 10 különböző hűtő vonalkódja olvasható be a telefon kamerájával. Minden kód után válaszd ki a hűtő típusát, és csak a határértéken belüli hőmérséklet menthető el.
                 </p>
+
+                <div class="limits-pills">
+                    <span class="limit-pill">Hűtő határérték: +2 °C – +5 °C</span>
+                    <span class="limit-pill">Fagyasztó határérték: -20 °C – -15 °C</span>
+                </div>
 
                 <div class="hccp-actions">
                     <button type="button" class="btn-primary" id="startScanBtn">Beolvasás indítása</button>
-                    <button type="button" class="btn-secondary" id="stopScanBtn" style="display:none;">Beolvasás leállítása</button>
+                    <button type="button" class="btn-secondary" id="stopScanBtn" style="display:none;">Kamera leállítása</button>
                     <button type="button" class="btn-secondary" id="resetCycleBtn">Új ciklus indítása</button>
                 </div>
             </div>
@@ -467,41 +543,38 @@
 
             <div class="hccp-card scanner-box" id="scannerBox">
                 <div class="hccp-top-row">
-                    <strong>Vonalkód beolvasása</strong>
+                    <strong>Kamerás vonalkód-beolvasás</strong>
                     <span class="hccp-subtitle" id="cameraStatusText">Kamera indítása...</span>
                 </div>
 
-                <div class="video-wrap" id="videoWrap" style="display:none;">
-                    <video id="hccpVideo" playsinline muted autoplay></video>
-                </div>
-
-                <div class="manual-scan-row">
-                    <input
-                        type="text"
-                        id="barcodeManualInput"
-                        class="hccp-input"
-                        placeholder="Vonalkód beolvasása vagy beírása..."
-                        autocomplete="off"
-                    >
-                    <button type="button" class="btn-primary" id="submitBarcodeBtn">Kód rögzítése</button>
+                <div class="video-wrap" id="videoWrap">
+                    <video id="hccpVideo" playsinline muted autoplay disablepictureinpicture controlslist="nodownload noplaybackrate"></video>
+                    <div class="scan-reticle" aria-hidden="true"></div>
                 </div>
             </div>
 
             <div class="hccp-card temp-box" id="tempBox">
                 <div class="hccp-top-row">
-                    <strong>Hűtő hőmérsékletének megadása</strong>
+                    <strong>Hűtő típusa és hőmérsékletének megadása</strong>
                     <span class="scanned-code-pill" id="pendingCodeLabel"></span>
                 </div>
-                <p class="hccp-subtitle">
-                    A következő hűtő vonalkódjának beolvasásához először add meg ennek a hűtőnek a hőmérsékletét (°C).
+
+                <div class="type-selector" role="group" aria-label="Hűtő típusa">
+                    <button type="button" class="type-btn active" id="typeFridgeBtn" data-type="fridge">Hűtő (+2 / +5 °C)</button>
+                    <button type="button" class="type-btn" id="typeFreezerBtn" data-type="freezer">Fagyasztó (-20 / -15 °C)</button>
+                </div>
+
+                <p class="hccp-subtitle" id="rangeHintText">
+                    Elfogadott hőmérséklet Hűtő esetén: +2 °C és +5 °C között.
                 </p>
-                <div class="manual-scan-row">
+
+                <div class="temp-row">
                     <input
                         type="number"
                         step="0.1"
                         id="tempInput"
                         class="hccp-input"
-                        placeholder="Pl. 3.5 vagy -18.0"
+                        placeholder="Hőmérséklet (°C), pl. 3.5"
                     >
                     <button type="button" class="btn-primary" id="saveTempBtn">Hőmérséklet mentése</button>
                 </div>
@@ -530,6 +603,45 @@
     <script src="index/steve.footer.js"></script>
 
     <script>
+        // Nagyítás, másolás és média mentésének tiltása
+        document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+        document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+        document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, { passive: false });
+
+        document.addEventListener('wheel', (e) => {
+            if (e.ctrlKey || e.metaKey) e.preventDefault();
+        }, { passive: false });
+
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+
+        document.addEventListener('copy', (e) => {
+            const target = e.target;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+            e.preventDefault();
+        });
+
+        document.addEventListener('cut', (e) => {
+            const target = e.target;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+            e.preventDefault();
+        });
+
+        document.addEventListener('dragstart', (e) => {
+            e.preventDefault();
+        });
+
+        // Fejléc, ikonok és téma
         const HEADER_LOGO_URL = 'https://download.logo.wine/logo/SPAR_(retailer)/SPAR_(retailer)-Logo.wine.png';
         const FAVICON_AND_APP_ICON_URL = 'https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig';
 
@@ -580,23 +692,27 @@
         applyThemeMode(savedTheme);
         themeButtons.forEach(b => b.addEventListener('click', () => applyThemeMode(b.dataset.theme)));
 
-        // --- HCC hűtők beolvasása logika ---
+        // --- HCC hűtők kamerás beolvasása és szigorú határérték-ellenőrzés ---
         const MAX_COOLERS = 10;
-        const COOLDOWN_MS = 60 * 60 * 1000; // 1 óra
-        const STORAGE_KEY_RECORDS = 'steve_hccp_records_v1';
-        const STORAGE_KEY_COOLDOWNS = 'steve_hccp_cooldowns_v1';
+        const COOLDOWN_MS = 60 * 60 * 1000;
+        const COOLER_LIMITS = {
+            fridge: { label: 'Hűtő', min: 2, max: 5, hint: 'Elfogadott hőmérséklet Hűtő esetén: +2 °C és +5 °C között.' },
+            freezer: { label: 'Fagyasztó', min: -20, max: -15, hint: 'Elfogadott hőmérséklet Fagyasztó esetén: -20 °C és -15 °C között.' }
+        };
+        const STORAGE_KEY_RECORDS = 'steve_hccp_records_v3';
+        const STORAGE_KEY_COOLDOWNS = 'steve_hccp_cooldowns_v3';
 
         const startScanBtn = document.getElementById('startScanBtn');
         const stopScanBtn = document.getElementById('stopScanBtn');
         const resetCycleBtn = document.getElementById('resetCycleBtn');
         const scannerBox = document.getElementById('scannerBox');
-        const videoWrap = document.getElementById('videoWrap');
         const videoEl = document.getElementById('hccpVideo');
         const cameraStatusText = document.getElementById('cameraStatusText');
-        const barcodeManualInput = document.getElementById('barcodeManualInput');
-        const submitBarcodeBtn = document.getElementById('submitBarcodeBtn');
         const tempBox = document.getElementById('tempBox');
         const pendingCodeLabel = document.getElementById('pendingCodeLabel');
+        const typeFridgeBtn = document.getElementById('typeFridgeBtn');
+        const typeFreezerBtn = document.getElementById('typeFreezerBtn');
+        const rangeHintText = document.getElementById('rangeHintText');
         const tempInput = document.getElementById('tempInput');
         const saveTempBtn = document.getElementById('saveTempBtn');
         const completeBox = document.getElementById('completeBox');
@@ -607,11 +723,30 @@
         let hccpRecords = [];
         let hccpCooldowns = {};
         let pendingCode = null;
+        let selectedCoolerType = 'fridge';
         let isScanningActive = false;
         let mediaStream = null;
         let scanFrameId = null;
         let barcodeDetector = null;
+        let zxingReader = null;
+        let captureCanvas = null;
         let audioCtx = null;
+
+        function setCoolerType(type) {
+            selectedCoolerType = type === 'freezer' ? 'freezer' : 'fridge';
+            typeFridgeBtn.classList.toggle('active', selectedCoolerType === 'fridge');
+            typeFreezerBtn.classList.toggle('active', selectedCoolerType === 'freezer');
+            rangeHintText.textContent = COOLER_LIMITS[selectedCoolerType].hint;
+            tempInput.placeholder = selectedCoolerType === 'fridge' ? 'Pl. 3.5 (+2 / +5 °C)' : 'Pl. -18.0 (-20 / -15 °C)';
+        }
+
+        typeFridgeBtn.addEventListener('click', () => setCoolerType('fridge'));
+        typeFreezerBtn.addEventListener('click', () => setCoolerType('freezer'));
+
+        function isTempInRange(type, tempValue) {
+            const cfg = COOLER_LIMITS[type] || COOLER_LIMITS.fridge;
+            return tempValue >= cfg.min && tempValue <= cfg.max;
+        }
 
         function loadState() {
             try {
@@ -688,39 +823,92 @@
                         hour: '2-digit',
                         minute: '2-digit'
                     });
+                    const typeLabel = item.coolerType === 'freezer' ? 'Fagyasztó' : 'Hűtő';
                     return `
                         <div class="log-row">
-                            <span class="log-code">#${idx + 1} · ${item.code}</span>
-                            <span class="log-meta">${item.temp} °C · ${timeStr}</span>
+                            <span class="log-code">#${idx + 1} · ${typeLabel} · ${item.code}</span>
+                            <span class="log-meta">${item.temp} °C · <span class="badge-ok">OK</span> · ${timeStr}</span>
                         </div>
                     `;
                 })
                 .join('');
         }
 
+        function ensureZxingReader() {
+            if (!zxingReader && window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+                zxingReader = new window.ZXing.BrowserMultiFormatReader();
+            }
+            return zxingReader;
+        }
+
+        async function detectBarcodeFromVideoFrame() {
+            if (!videoEl || videoEl.readyState < 2 || videoEl.videoWidth === 0 || videoEl.videoHeight === 0) {
+                return null;
+            }
+
+            if (barcodeDetector) {
+                try {
+                    const codes = await barcodeDetector.detect(videoEl);
+                    if (codes && codes.length > 0 && codes[0].rawValue) {
+                        return String(codes[0].rawValue).trim();
+                    }
+                } catch (_) {}
+            }
+
+            const reader = ensureZxingReader();
+            if (reader && window.ZXing) {
+                try {
+                    if (!captureCanvas) captureCanvas = document.createElement('canvas');
+                    const w = videoEl.videoWidth;
+                    const h = videoEl.videoHeight;
+                    captureCanvas.width = w;
+                    captureCanvas.height = h;
+                    const ctx = captureCanvas.getContext('2d', { willReadFrequently: true });
+                    ctx.drawImage(videoEl, 0, 0, w, h);
+
+                    const luminanceSource = new window.ZXing.HTMLCanvasElementLuminanceSource(captureCanvas);
+                    const binaryBitmap = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(luminanceSource));
+                    const result = reader.decodeBitmap(binaryBitmap);
+                    if (result && result.getText) {
+                        return String(result.getText()).trim();
+                    }
+                } catch (_) {}
+            }
+
+            return null;
+        }
+
         async function startCameraScanner() {
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !('BarcodeDetector' in window)) {
-                videoWrap.style.display = 'none';
-                cameraStatusText.textContent = 'Kézi / vonalkód-olvasó mód aktív';
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                cameraStatusText.textContent = 'A kamera nem érhető el ezen az eszközön vagy HTTPS kapcsolat szükséges.';
+                showStatus('error', 'A telefon kamerája nem érhető el. Ellenőrizd, hogy HTTPS-en nyitottad-e meg az oldalt és engedélyezve van-e a kamera.');
                 return;
             }
+
             try {
-                if (!barcodeDetector) {
+                if ('BarcodeDetector' in window && !barcodeDetector) {
                     barcodeDetector = new BarcodeDetector({
-                        formats: ['code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code', 'data_matrix']
+                        formats: ['code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code', 'data_matrix', 'itf', 'codabar']
                     });
                 }
+                ensureZxingReader();
+
                 mediaStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: { ideal: 'environment' } },
+                    video: {
+                        facingMode: { ideal: 'environment' },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    },
                     audio: false
                 });
+
                 videoEl.srcObject = mediaStream;
-                videoWrap.style.display = 'block';
-                cameraStatusText.textContent = 'Kamera aktív – irányítsd a vonalkódra';
+                await videoEl.play();
+                cameraStatusText.textContent = 'Kamera aktív – tartsd a vonalkódot a keretbe';
                 detectLoop();
             } catch (_) {
-                videoWrap.style.display = 'none';
-                cameraStatusText.textContent = 'Kamera nem elérhető – használhatod a vonalkód-bevitelt';
+                cameraStatusText.textContent = 'Kamera-hozzáférés megtagadva vagy nem elérhető';
+                showStatus('error', 'Nem sikerült elindítani a telefon kameráját. Engedélyezd a kamera használatát a böngészőben.');
             }
         }
 
@@ -733,33 +921,27 @@
                 mediaStream.getTracks().forEach(t => t.stop());
                 mediaStream = null;
             }
-            videoEl.srcObject = null;
-            videoWrap.style.display = 'none';
+            if (videoEl) {
+                videoEl.pause();
+                videoEl.srcObject = null;
+            }
         }
 
         async function detectLoop() {
-            if (!isScanningActive || pendingCode || !barcodeDetector || !videoEl || videoEl.readyState < 2) {
-                if (isScanningActive && !pendingCode) {
-                    scanFrameId = requestAnimationFrame(detectLoop);
-                }
+            if (!isScanningActive || pendingCode) {
                 return;
             }
-            try {
-                const barcodes = await barcodeDetector.detect(videoEl);
-                if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-                    handleBarcodeScanned(barcodes[0].rawValue);
-                    return;
-                }
-            } catch (_) {}
+            const detected = await detectBarcodeFromVideoFrame();
+            if (detected) {
+                handleBarcodeScanned(detected);
+                return;
+            }
             scanFrameId = requestAnimationFrame(detectLoop);
         }
 
         function handleBarcodeScanned(rawValue) {
             const code = String(rawValue || '').trim();
-            if (!code) {
-                showStatus('error', 'Adj meg vagy olvass be egy érvényes vonalkódot.');
-                return;
-            }
+            if (!code) return;
 
             if (hccpRecords.length >= MAX_COOLERS) {
                 stopCameraScanner();
@@ -781,7 +963,9 @@
             if (typeof lastScanTime === 'number' && now - lastScanTime < COOLDOWN_MS) {
                 const remaining = formatRemainingMinutes(COOLDOWN_MS - (now - lastScanTime));
                 showStatus('error', `Ez a vonalkód (${code}) 1 órán belül már be lett olvasva. Próbáld újra ${remaining} múlva.`);
-                barcodeManualInput.value = '';
+                if (isScanningActive && !pendingCode) {
+                    scanFrameId = requestAnimationFrame(detectLoop);
+                }
                 return;
             }
 
@@ -797,6 +981,7 @@
             stopScanBtn.style.display = 'none';
 
             pendingCodeLabel.textContent = `Vonalkód: ${code}`;
+            setCoolerType('fridge');
             tempInput.value = '';
             tempBox.classList.add('active');
             clearStatus();
@@ -813,9 +998,18 @@
             }
 
             const tempValue = Number(rawTemp);
+            const cfg = COOLER_LIMITS[selectedCoolerType];
+            if (!isTempInRange(selectedCoolerType, tempValue)) {
+                showStatus('error', `Nem menthető: ${cfg.label} esetén a hőmérsékletnek ${cfg.min} °C és ${cfg.max} °C között kell lennie. Adj meg érvényes értéket a továbblépéshez!`);
+                tempInput.focus();
+                return;
+            }
+
             hccpRecords.push({
                 code: pendingCode,
+                coolerType: selectedCoolerType,
                 temp: tempValue,
+                inRange: true,
                 timestamp: Date.now()
             });
             pendingCode = null;
@@ -823,7 +1017,6 @@
             renderLog();
 
             tempBox.classList.remove('active');
-            barcodeManualInput.value = '';
 
             if (hccpRecords.length >= MAX_COOLERS) {
                 completeBox.classList.add('active');
@@ -835,9 +1028,8 @@
             isScanningActive = true;
             scannerBox.classList.add('active');
             stopScanBtn.style.display = 'inline-flex';
-            showStatus('success', `Hőmérséklet (${tempValue} °C) mentve. Következhet a következő hűtő beolvasása.`);
+            showStatus('success', `${cfg.label} hőmérséklete (${tempValue} °C) mentve. Következhet a következő hűtő beolvasása.`);
             startCameraScanner();
-            barcodeManualInput.focus();
         }
 
         startScanBtn.addEventListener('click', () => {
@@ -856,7 +1048,6 @@
             scannerBox.classList.add('active');
             stopScanBtn.style.display = 'inline-flex';
             startCameraScanner();
-            barcodeManualInput.focus();
         });
 
         stopScanBtn.addEventListener('click', () => {
@@ -864,17 +1055,6 @@
             stopCameraScanner();
             scannerBox.classList.remove('active');
             stopScanBtn.style.display = 'none';
-        });
-
-        submitBarcodeBtn.addEventListener('click', () => {
-            handleBarcodeScanned(barcodeManualInput.value);
-        });
-
-        barcodeManualInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                handleBarcodeScanned(barcodeManualInput.value);
-            }
         });
 
         saveTempBtn.addEventListener('click', handleSaveTemperature);
@@ -897,9 +1077,10 @@
             scannerBox.classList.remove('active');
             startScanBtn.style.display = 'inline-flex';
             stopScanBtn.style.display = 'none';
-            barcodeManualInput.value = '';
             clearStatus();
         });
+
+        window.addEventListener('beforeunload', stopCameraScanner);
 
         loadState();
         renderLog();
