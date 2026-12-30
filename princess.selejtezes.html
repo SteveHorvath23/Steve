@@ -445,14 +445,20 @@
 
         .log-row {
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
+            flex-direction: column;
+            gap: 8px;
             padding: 10px 14px;
             border-radius: 12px;
             background: var(--input-bg);
             font-size: 14px;
+        }
+
+        .log-main-line {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
         .log-left {
@@ -489,6 +495,19 @@
             color: var(--text-secondary);
             text-align: right;
             flex-shrink: 0;
+        }
+
+        .log-history {
+            font-size: 12px;
+            color: var(--text-secondary);
+            padding-left: 64px;
+            line-height: 1.4;
+        }
+
+        @media (max-width: 640px) {
+            .log-history {
+                padding-left: 0;
+            }
         }
 
         .edit-qty-btn {
@@ -724,12 +743,20 @@
         let editingLogIndex = null;
         let editingImgItemId = null;
 
+        function formatTimeHu(ts) {
+            return new Date(ts).toLocaleTimeString('hu-HU', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
         function loadState() {
             try {
                 customImages = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_IMAGES) || '{}') || {};
                 wasteLogs = (JSON.parse(localStorage.getItem(STORAGE_WASTE_LOGS) || '[]') || []).map((entry) => ({
                     ...entry,
-                    editCount: typeof entry.editCount === 'number' ? entry.editCount : 0
+                    editCount: typeof entry.editCount === 'number' ? entry.editCount : 0,
+                    editHistory: Array.isArray(entry.editHistory) ? entry.editHistory : []
                 }));
             } catch (_) {
                 customImages = {};
@@ -875,25 +902,31 @@
                 return;
             }
             wasteLogListEl.innerHTML = wasteLogs.map((entry, idx) => {
-                const timeStr = new Date(entry.timestamp).toLocaleTimeString('hu-HU', {
-                    hour: '2-digit',
-                    minute: '2-digit'
-                });
+                const timeStr = formatTimeHu(entry.timestamp);
                 const imgSrc = getLogEntryImage(entry);
                 const editCount = entry.editCount || 0;
                 const exhausted = editCount >= MAX_EDITS_PER_ENTRY;
+                const history = Array.isArray(entry.editHistory) ? entry.editHistory : [];
+                const lastEdit = history.length ? history[history.length - 1] : null;
+                const historyText = history.length
+                    ? `Utolsó javítás: ${formatTimeHu(lastEdit.timestamp)} · Előzmény: ${history.map(h => `${h.fromQty} → ${h.toQty} db (${formatTimeHu(h.timestamp)})`).join(', ')}`
+                    : '';
+
                 return `
                     <div class="log-row">
-                        <div class="log-left">
-                            <img src="${imgSrc}" alt="${entry.name}" class="log-thumb">
-                            <span class="log-title">${entry.name} · ${entry.qty} db</span>
+                        <div class="log-main-line">
+                            <div class="log-left">
+                                <img src="${imgSrc}" alt="${entry.name}" class="log-thumb">
+                                <span class="log-title">${entry.name} · ${entry.qty} db</span>
+                            </div>
+                            <div class="log-right">
+                                <span class="log-meta"><span class="badge-waste">Selejtezve</span> · ${editCount}/${MAX_EDITS_PER_ENTRY} javítás · ${timeStr}</span>
+                                <button type="button" class="edit-qty-btn" data-edit-log="${idx}" ${exhausted ? 'disabled' : ''}>
+                                    ${exhausted ? 'Javítás elfogyott' : 'Javítás'}
+                                </button>
+                            </div>
                         </div>
-                        <div class="log-right">
-                            <span class="log-meta"><span class="badge-waste">Selejtezve</span> · ${editCount}/${MAX_EDITS_PER_ENTRY} javítás · ${timeStr}</span>
-                            <button type="button" class="edit-qty-btn" data-edit-log="${idx}" ${exhausted ? 'disabled' : ''}>
-                                ${exhausted ? 'Javítás elfogyott' : 'Javítás'}
-                            </button>
-                        </div>
+                        ${historyText ? `<div class="log-history">${historyText}</div>` : ''}
                     </div>
                 `;
             }).join('');
@@ -921,6 +954,14 @@
                     showStatus('error', `A(z) ${entry.name} bejegyzés már elérte a maximális ${MAX_EDITS_PER_ENTRY} javítási alkalmat.`);
                     return;
                 }
+                const now = Date.now();
+                const prevQty = entry.qty;
+                entry.editHistory = Array.isArray(entry.editHistory) ? entry.editHistory : [];
+                entry.editHistory.push({
+                    fromQty: prevQty,
+                    toQty: qty,
+                    timestamp: now
+                });
                 entry.qty = qty;
                 entry.editCount = currentEdits + 1;
                 saveState();
@@ -931,7 +972,7 @@
                 qtyInputEl.value = '';
                 wastePanelEl.classList.remove('active');
                 renderWasteLogs();
-                showStatus('success', `${updatedName} darabszáma javítva (${qty} db · ${newEditCount}/${MAX_EDITS_PER_ENTRY} javítás).`);
+                showStatus('success', `${updatedName} darabszáma javítva (${prevQty} → ${qty} db · ${newEditCount}/${MAX_EDITS_PER_ENTRY} javítás · ${formatTimeHu(now)}).`);
                 return;
             }
 
@@ -945,6 +986,7 @@
                 name: item.name,
                 qty,
                 editCount: 0,
+                editHistory: [],
                 imgUrl: getItemImage(item),
                 timestamp: now
             });
