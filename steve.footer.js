@@ -2,7 +2,7 @@
     const FOOTER_ID = 'steveFooter';
     const STYLE_ID = 'steveSharedFooterStyles';
     const SCROLL_RESTORE_KEY = 'steve_feed_restore_scroll_v1';
-    const RENDER_VERSION = '9';
+    const RENDER_VERSION = '10';
     const WATCH_INTERVAL_MS = 1000;
     const INDEX_DIR = 'index/';
 
@@ -24,8 +24,6 @@
         return `${getBasePrefix()}${fileName}`;
     }
 
-    // Automatikusan betölti a lock-schedule.js-t az index mappából vagy a gyökérből,
-    // ha még nincs bekötve.
     function ensureLockScheduleLoaded() {
         const path = (window.location.pathname || '').toLowerCase();
         if (path.endsWith('/login.html') || path === 'login.html') return;
@@ -69,13 +67,13 @@
             footer.steve-footer--flow {
                 position: relative;
                 width: 100%;
-                margin: 28px auto 0;
+                margin: auto auto 0;
                 max-width: 980px;
                 background: transparent;
                 color: var(--text-secondary, #6e6e73);
                 border-top: 1px solid var(--line-color, rgba(128, 128, 128, 0.25));
-                opacity: 1;
-                visibility: visible;
+                opacity: 1 !important;
+                visibility: visible !important;
                 transform: translateY(0);
                 transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
                 clear: both;
@@ -229,6 +227,13 @@
         footer.classList.add('is-visible');
     }
 
+    function isSplashVisible(splashScreen) {
+        if (!splashScreen) return false;
+        if (splashScreen.classList.contains('hidden')) return false;
+        const style = window.getComputedStyle(splashScreen);
+        return style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0.05;
+    }
+
     function syncPlacement() {
         if (syncing) return;
         syncing = true;
@@ -248,7 +253,7 @@
 
             const isFixedScreen =
                 (lockScreen && lockScreen.classList.contains('active')) ||
-                (splashScreen && !splashScreen.classList.contains('hidden'));
+                isSplashVisible(splashScreen);
 
             if (isFixedScreen) {
                 footer.classList.remove('steve-footer--flow', 'is-visible');
@@ -272,7 +277,7 @@
                 if (footer.parentNode !== scrollEl || footer.previousElementSibling !== sentinel) {
                     scrollEl.appendChild(footer);
                 }
-            } else if (footer.parentNode !== document.body) {
+            } else if (document.body && footer.parentNode !== document.body) {
                 document.body.appendChild(footer);
             }
 
@@ -297,12 +302,14 @@
         window.addEventListener('pageshow', syncPlacement, { passive: true });
         setInterval(syncPlacement, WATCH_INTERVAL_MS);
 
-        const observer = new MutationObserver(() => syncPlacement());
-        observer.observe(document.body, {
-            attributes: true,
-            attributeFilter: ['class'],
-            childList: false
-        });
+        if (document.body) {
+            const observer = new MutationObserver(() => syncPlacement());
+            observer.observe(document.body, {
+                attributes: true,
+                attributeFilter: ['class'],
+                childList: false
+            });
+        }
     }
 
     if (document.readyState === 'loading') {
