@@ -10,8 +10,16 @@
         style.id = 'steve-lock-style';
         style.textContent = `
             .lock-screen {
-                position: fixed;
-                inset: 0;
+                position: fixed !important;
+                top: calc(-1 * env(safe-area-inset-top, 0px)) !important;
+                right: calc(-1 * env(safe-area-inset-right, 0px)) !important;
+                bottom: calc(-1 * env(safe-area-inset-bottom, 0px)) !important;
+                left: calc(-1 * env(safe-area-inset-left, 0px)) !important;
+                width: auto !important;
+                min-width: 100vw !important;
+                height: auto !important;
+                min-height: 100vh !important;
+                min-height: 100dvh !important;
                 z-index: 10000;
                 background: #eef2f8;
                 color: #1d1d1f;
@@ -20,7 +28,11 @@
                 align-items: center;
                 justify-content: center;
                 gap: 16px;
-                padding: 72px 24px 56px;
+                padding:
+                    calc(72px + env(safe-area-inset-top, 0px))
+                    calc(24px + env(safe-area-inset-right, 0px))
+                    calc(56px + env(safe-area-inset-bottom, 0px))
+                    calc(24px + env(safe-area-inset-left, 0px));
                 text-align: center;
                 isolation: isolate;
                 overflow: hidden;
@@ -42,10 +54,13 @@
                 color: #f5f5f7;
             }
             .lock-screen.active {
-                display: flex;
+                display: flex !important;
             }
             body.steve-locked,
             body.steve-locked html {
+                width: 100% !important;
+                height: 100% !important;
+                min-height: 100dvh !important;
                 overflow: hidden !important;
                 overscroll-behavior: none !important;
             }
@@ -57,7 +72,7 @@
             }
             .lock-event-bg {
                 position: absolute;
-                inset: -16%;
+                inset: -20%;
                 z-index: 0;
                 pointer-events: none;
                 overflow: hidden;
@@ -132,8 +147,8 @@
             }
             .lock-screen > .lock-theme-toggle {
                 position: fixed !important;
-                top: calc(16px + env(safe-area-inset-top)) !important;
-                right: calc(16px + env(safe-area-inset-right)) !important;
+                top: calc(16px + env(safe-area-inset-top, 0px)) !important;
+                right: calc(16px + env(safe-area-inset-right, 0px)) !important;
                 left: auto !important;
                 bottom: auto !important;
                 z-index: 3 !important;
@@ -201,7 +216,7 @@
                 position: fixed !important;
                 left: 16px !important;
                 right: 16px !important;
-                bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+                bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
                 top: auto !important;
                 z-index: 3 !important;
                 text-align: center !important;
@@ -348,6 +363,13 @@
         });
     }
 
+    function requestLockFullscreen(el) {
+        if (!el || document.fullscreenElement) return;
+        if (typeof el.requestFullscreen === 'function') {
+            el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+        }
+    }
+
     function applyState(res) {
         const locked = Boolean(res && res.locked);
         const el = ensureDom();
@@ -356,6 +378,7 @@
         const clockEl = el.querySelector('#lockClock');
 
         if (document.body) document.body.classList.toggle('steve-locked', locked);
+        if (document.documentElement) document.documentElement.classList.toggle('steve-locked', locked);
 
         if (locked) {
             if (window.SteveSplash && typeof window.SteveSplash.hide === 'function') {
@@ -367,6 +390,7 @@
             if (clockEl) clockEl.textContent = res.clockText || '';
             el.classList.add('active');
             el.setAttribute('aria-hidden', 'false');
+            el.addEventListener('pointerdown', () => requestLockFullscreen(el), { once: true, passive: true });
             wasLocked = true;
         } else {
             el.classList.remove('active');
