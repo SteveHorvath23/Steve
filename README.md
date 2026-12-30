@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Steve — Újdonságok</title>
+    <title>Steve</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,26 +23,10 @@
             --text: #1d1d1f;
             --text-secondary: #6e6e73;
             --accent: #0071e3;
-            --track-bg: rgba(0, 0, 0, 0.08);
             --liquid-bg: rgba(255, 255, 255, 0.84);
-            --liquid-bg-strong: rgba(255, 255, 255, 0.96);
             --liquid-border: rgba(255, 255, 255, 0.94);
             --liquid-ring: rgba(0, 0, 0, 0.06);
-            --entry-glass-border: rgba(255, 255, 255, 0.96);
-            --entry-glass-rim: rgba(15, 23, 42, 0.14);
-            --entry-glass-gradient: linear-gradient(
-                145deg,
-                rgba(255, 255, 255, 0.98) 0%,
-                rgba(255, 255, 255, 0.42) 32%,
-                rgba(255, 255, 255, 0.18) 62%,
-                rgba(255, 255, 255, 0.88) 100%
-            );
-            --entry-glass-opacity: 0.95;
-            --card-glass-bg: rgba(255, 255, 255, 0.68);
-            --glass-surface-strong: rgba(255, 255, 255, 0.92);
             --line-color: rgba(0, 0, 0, 0.12);
-            --archive-btn-bg: #ececef;
-            --liquid-shadow: none;
             --lock-lead-size: 22px;
             --lock-body-size: 14px;
             --splash-duration: 1s;
@@ -55,26 +39,10 @@
             --text: #f5f5f7;
             --text-secondary: #a1a1a6;
             --accent: #2997ff;
-            --track-bg: rgba(255, 255, 255, 0.14);
             --liquid-bg: rgba(28, 28, 32, 0.86);
-            --liquid-bg-strong: rgba(24, 24, 28, 0.96);
             --liquid-border: rgba(255, 255, 255, 0.18);
             --liquid-ring: rgba(255, 255, 255, 0.06);
-            --entry-glass-border: rgba(255, 255, 255, 0.28);
-            --entry-glass-rim: rgba(255, 255, 255, 0.12);
-            --entry-glass-gradient: linear-gradient(
-                145deg,
-                rgba(255, 255, 255, 0.42) 0%,
-                rgba(255, 255, 255, 0.12) 36%,
-                rgba(255, 255, 255, 0.06) 68%,
-                rgba(255, 255, 255, 0.28) 100%
-            );
-            --entry-glass-opacity: 0.85;
-            --card-glass-bg: rgba(255, 255, 255, 0.04);
-            --glass-surface-strong: rgba(245, 245, 247, 0.95);
             --line-color: rgba(255, 255, 255, 0.14);
-            --archive-btn-bg: #242429;
-            --liquid-shadow: none;
         }
 
         * {
@@ -144,218 +112,17 @@
         .theme-seg-btn { border: none; background: transparent; color: var(--accent); font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
         .theme-seg-btn.active { background: var(--accent); color: #fff; }
 
-        .viewport-shell { position: fixed; inset: 0; width: 100%; height: 100dvh; overflow: hidden; z-index: 1; }
-        main#tartalom, #hirek-tartalom, .news-section { width: 100%; height: 100%; overflow: hidden; background: transparent; }
-        .news-header { display: none !important; }
-
-        .news-scroll {
-            --scroll-px: 16px;
+        .viewport-shell {
+            position: fixed;
+            inset: 0;
             width: 100%;
-            height: 100%;
+            height: 100dvh;
             overflow-y: auto;
             overflow-x: hidden;
             -webkit-overflow-scrolling: touch;
             touch-action: pan-y;
-            padding: calc(84px + env(safe-area-inset-top)) var(--scroll-px) calc(32px + env(safe-area-inset-bottom));
-            background: transparent;
-        }
-
-        #steve-feed3-slot {
-            width: calc(100% + (var(--scroll-px) * 2));
-            max-width: none;
-            margin: 0 calc(var(--scroll-px) * -1);
-            position: relative;
-            border-radius: 0 !important;
-            overflow: hidden;
-        }
-
-        .steve-hero-carousel {
-            width: calc(100% + 32px);
-            max-width: none;
-            margin: 0 -16px 28px;
-            position: relative;
-            overflow: hidden;
-            background: transparent;
-        }
-        .sc-track {
-            display: flex;
-            gap: 18px;
-            overflow-x: auto;
-            overscroll-behavior-x: contain;
-            scroll-snap-type: x mandatory;
-            scroll-behavior: smooth;
-            scrollbar-width: none;
-            padding: 2px calc(50% - 460px);
-            touch-action: pan-x pan-y;
-            -webkit-overflow-scrolling: touch;
-            background: transparent;
-        }
-        .sc-track::-webkit-scrollbar { display: none; }
-        .sc-track.dragging,
-        .sc-track.no-snap { scroll-behavior: auto; scroll-snap-type: none; }
-        .sc-track.dragging { cursor: grabbing; }
-        .sc-slide {
-            flex: 0 0 920px;
-            height: 500px;
-            padding: 2px;
-            border-radius: 30px;
-            position: relative;
-            overflow: hidden;
-            scroll-snap-align: center;
-            scroll-snap-stop: always;
-            text-decoration: none;
-            color: #fff;
-            background: transparent;
-            border: 1px solid var(--entry-glass-border);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 0 0 0.5px var(--entry-glass-rim);
-            cursor: pointer;
-        }
-        .sc-slide::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            border-radius: inherit;
-            padding: 1px;
-            background: var(--entry-glass-gradient);
-            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-            -webkit-mask-composite: xor;
-            mask-composite: exclude;
-            pointer-events: none;
-            z-index: 3;
-            opacity: var(--entry-glass-opacity);
-        }
-        .sc-slide img, .sc-slide video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-            pointer-events: none;
-            background: transparent;
-            border-radius: 28px;
-        }
-        .sc-scrim {
-            position: absolute;
-            left: 2px;
-            right: 2px;
-            bottom: 2px;
-            height: 46%;
-            border-radius: 0 0 28px 28px;
-            background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.42) 52%, rgba(0, 0, 0, 0.78) 100%);
-            pointer-events: none;
+            padding: calc(84px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
             z-index: 1;
-        }
-        .sc-overlay {
-            position: absolute;
-            left: 32px;
-            right: 32px;
-            bottom: 28px;
-            display: flex;
-            align-items: center;
-            gap: 18px;
-            z-index: 2;
-        }
-        .sc-cta {
-            flex: 0 0 auto;
-            background: var(--glass-surface-strong);
-            color: #111113;
-            border: 1px solid rgba(255, 255, 255, 0.85);
-            font-size: 15px;
-            font-weight: 600;
-            padding: 11px 22px;
-            border-radius: 999px;
-            white-space: nowrap;
-            box-shadow: none;
-        }
-        .sc-copy { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85); }
-        .sc-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-        .sc-sep { opacity: 0.75; }
-        .sc-subtitle { font-size: 18px; font-weight: 500; opacity: 0.96; }
-
-        .sc-controls { margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 12px; background: transparent; }
-        .sc-dots {
-            display: inline-flex;
-            align-items: center;
-            gap: 9px;
-            height: 44px;
-            padding: 0 18px;
-            border-radius: 999px;
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.24) 100%);
-            border: 1px solid rgba(255, 255, 255, 0.78);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(15, 23, 42, 0.08);
-            backdrop-filter: blur(24px) saturate(190%);
-            -webkit-backdrop-filter: blur(24px) saturate(190%);
-        }
-        body.theme-dark .sc-dots {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(28, 28, 34, 0.55) 100%);
-            border-color: rgba(255, 255, 255, 0.26);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.25);
-        }
-        .sc-dot { position: relative; width: 9px; height: 9px; padding: 0; border: 0; border-radius: 999px; background: rgba(128, 128, 136, 0.45); cursor: pointer; overflow: hidden; transition: width 0.28s ease, background-color 0.2s ease; }
-        .sc-dot.is-active { width: 54px; background: rgba(128, 128, 136, 0.32); }
-        .sc-dot-fill { position: absolute; inset: 0 auto 0 0; width: 0%; background: var(--text); border-radius: 999px; }
-        .sc-toggle {
-            width: 44px;
-            height: 44px;
-            border: 1px solid rgba(255, 255, 255, 0.78);
-            border-radius: 999px;
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.24) 100%);
-            color: var(--text);
-            display: grid;
-            place-items: center;
-            cursor: pointer;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(15, 23, 42, 0.08);
-            backdrop-filter: blur(24px) saturate(190%);
-            -webkit-backdrop-filter: blur(24px) saturate(190%);
-        }
-        body.theme-dark .sc-toggle {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(28, 28, 34, 0.55) 100%);
-            border-color: rgba(255, 255, 255, 0.26);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.25);
-        }
-
-        body.device-phone .sc-track, body.device-webapp .sc-track {
-            gap: 10px;
-            padding: 2px calc(50% - min(196px, calc(50vw - 18px)));
-        }
-        body.device-phone .sc-slide, body.device-webapp .sc-slide {
-            flex: 0 0 min(392px, calc(100vw - 36px));
-            height: min(620px, 74dvh);
-            padding: 2px;
-            border-radius: 30px;
-            border: 1px solid var(--entry-glass-border);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 0 0 0.5px var(--entry-glass-rim);
-        }
-        body.device-phone .sc-slide::before, body.device-webapp .sc-slide::before { display: block; }
-        body.device-phone .sc-slide img, body.device-phone .sc-slide video,
-        body.device-webapp .sc-slide img, body.device-webapp .sc-slide video { border-radius: 28px; }
-        body.device-phone .sc-scrim, body.device-webapp .sc-scrim { left: 2px; right: 2px; bottom: 2px; height: 48%; border-radius: 0 0 28px 28px; }
-        body.device-phone .sc-overlay, body.device-webapp .sc-overlay { left: 22px; right: 22px; bottom: 28px; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
-        body.device-phone .sc-copy, body.device-webapp .sc-copy { flex-direction: column; align-items: center; gap: 4px; }
-        body.device-phone .sc-sep, body.device-webapp .sc-sep { display: none; }
-        body.device-phone .sc-title, body.device-webapp .sc-title { font-size: 21px; }
-        body.device-phone .sc-subtitle, body.device-webapp .sc-subtitle { font-size: 17px; }
-
-        @media (max-width: 820px) {
-            .sc-track {
-                gap: 10px;
-                padding: 2px calc(50% - min(196px, calc(50vw - 18px)));
-            }
-            .sc-slide {
-                flex: 0 0 min(392px, calc(100vw - 36px));
-                height: min(620px, 74dvh);
-                padding: 2px;
-                border-radius: 30px;
-                border: 1px solid var(--entry-glass-border);
-                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 0 0 0.5px var(--entry-glass-rim);
-            }
-            .sc-slide::before { display: block; }
-            .sc-slide img, .sc-slide video { border-radius: 28px; }
-            .sc-scrim { left: 2px; right: 2px; bottom: 2px; height: 48%; border-radius: 0 0 28px 28px; }
-            .sc-overlay { left: 22px; right: 22px; bottom: 28px; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
-            .sc-copy { flex-direction: column; align-items: center; gap: 4px; }
-            .sc-sep { display: none; }
-            .sc-title { font-size: 21px; }
-            .sc-subtitle { font-size: 17px; }
         }
 
         body.device-webapp,
@@ -375,22 +142,6 @@
             top: calc(8px + env(safe-area-inset-top));
             width: min(980px, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
         }
-        body.device-webapp .news-scroll {
-            --scroll-px: 12px;
-            padding-top: calc(78px + env(safe-area-inset-top));
-            padding-left: calc(var(--scroll-px) + env(safe-area-inset-left));
-            padding-right: calc(var(--scroll-px) + env(safe-area-inset-right));
-            padding-bottom: calc(20px + env(safe-area-inset-bottom));
-        }
-
-        .newsroom-archive-section,
-        #steveNewsJsonSection {
-            display: none !important;
-        }
-
-        .news-empty { max-width: 620px; margin: 24px auto; padding: 20px; border-radius: 20px; border: 1px solid var(--line-color); text-align: center; }
-        .news-empty-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
-        .news-empty-sub { font-size: 13.5px; color: var(--text-secondary); }
     </style>
 
     <style id="steve-guard-style">
@@ -454,47 +205,25 @@
         </div>
     </header>
 
-    <div class="viewport-shell">
-        <main id="tartalom">
-            <div id="hirek-tartalom">
-                <div class="news-section">
-                    <div class="news-scroll" id="newsScroll">
-                        <div id="steve-carousel-slot"></div>
-                        <div id="steve-feed3-slot"></div>
-                        <div id="steve-feed-body"></div>
-                    </div>
-                </div>
-            </div>
-        </main>
-    </div>
+    <div class="viewport-shell" id="viewportShell"></div>
 
     <script src="lock-schedule.js"></script>
     <script src="steve-splash.js"></script>
     <script src="steve-lock.js"></script>
-    <script src="news-feed.js?v=20261225-2"></script>
-    <script src="news-feed3.js?v=20261226-3"></script>
-    <script src="news-feed2.js?v=20261225-2"></script>
     <script src="steve.footer.js?v=20261225-6"></script>
 
     <script>
-        const FAST_SPLASH_MS = 1000;
         const LOGO_SPLASH_MS = 3000;
-        const CAROUSEL_JSON_URL = 'news1.json';
-        const NEWS1_JSON_URL = 'news1.json';
-        const CAROUSEL_INTERVAL_MS = 5000;
 
         const bodyEl = document.body;
         const headerEl = document.querySelector('header');
         const headerLogo = document.getElementById('headerLogo');
+        const shellEl = document.getElementById('viewportShell');
         const metaThemeColor = document.querySelector('meta[name="theme-color"]');
         const themeButtons = document.querySelectorAll('.theme-seg-btn');
         const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
-        const hirekHost = document.getElementById('hirek-tartalom');
 
         let currentDeviceMode = null;
-        let archiveLoading = false;
-        let carouselRafId = null;
-        let carouselState = { itemsSignature: '', activeIndex: 0, isPaused: false, elapsed: 0 };
 
         function isLoginPage() {
             const p = (window.location.pathname || '').toLowerCase();
@@ -517,530 +246,9 @@
             }
         }
 
-        function syncDynamicCopyright() {
-            const text = `Copyright © ${Math.max(2026, new Date().getFullYear())} Steve Store. Minden jog fenntartva.`;
-            document.querySelectorAll('[data-dynamic-copyright]').forEach(el => {
-                if (el.textContent !== text) el.textContent = text;
-            });
-        }
-
         function syncFooter() {
-            syncDynamicCopyright();
             if (window.SteveFooter && typeof window.SteveFooter.sync === 'function') {
                 window.SteveFooter.sync();
-            }
-        }
-
-        function escapeHtml(v) {
-            return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-        }
-
-        function isCompactMediaMode() {
-            return bodyEl.classList.contains('device-phone') || bodyEl.classList.contains('device-webapp');
-        }
-
-        function isVideoUrl(url) {
-            const raw = String(url || '').trim();
-            if (!raw) return false;
-            if (/\.(mp4|webm|mov|m4v|ogv|m3u8)(\?|#|$)/i.test(raw)) return true;
-            if (/dropbox\.com/i.test(raw) && /[?&]dl=1(&|$)/i.test(raw) && !/\.(jpe?g|png|gif|webp|avif)(\?|#|$)/i.test(raw)) {
-                return true;
-            }
-            return false;
-        }
-
-        function firstNonEmpty(arr) {
-            for (let i = 0; i < arr.length; i++) {
-                const s = String(arr[i] || '').trim();
-                if (s) return s;
-            }
-            return '';
-        }
-
-        function resolveSlideMedia(item) {
-            if (!item) return { image: '', video: '', useVideo: false };
-
-            if (isCompactMediaMode()) {
-                const mobilePrimary = firstNonEmpty([
-                    item.mobileVideo,
-                    item.mobileImage,
-                    item.mobileSrc,
-                    item.video,
-                    item.image,
-                    item.src,
-                    item.pcVideo,
-                    item.pcImage,
-                    item.pcSrc
-                ]);
-                const poster = firstNonEmpty([item.mobileImage, item.mobileSrc, item.image, item.pcImage]);
-                const isVid = Boolean(String(item.mobileVideo || '').trim()) || isVideoUrl(mobilePrimary);
-                return {
-                    image: isVid ? poster : mobilePrimary,
-                    video: isVid ? mobilePrimary : '',
-                    useVideo: isVid
-                };
-            }
-
-            const explicitPcVideo = String(item.pcVideo || '').trim();
-            const explicitPcImage = String(item.pcImage || item.pcSrc || '').trim();
-            const fallbackVideo = String(item.video || '').trim();
-            const fallbackImage = String(item.image || item.src || '').trim();
-            const urlIsVideo = isVideoUrl(item.url) ? String(item.url || '').trim() : '';
-
-            const chosenVideo = explicitPcVideo || fallbackVideo || (isVideoUrl(explicitPcImage) ? explicitPcImage : '') || urlIsVideo;
-            const chosenImage = explicitPcImage || fallbackImage || firstNonEmpty([item.mobileImage, item.mobileSrc]);
-
-            if (chosenVideo && (!explicitPcImage || isVideoUrl(explicitPcImage))) {
-                return { image: fallbackImage || '', video: chosenVideo, useVideo: true };
-            }
-            if (explicitPcImage && !explicitPcVideo && !fallbackVideo) {
-                return { image: explicitPcImage, video: '', useVideo: false };
-            }
-            if (chosenVideo && !chosenImage) {
-                return { image: '', video: chosenVideo, useVideo: true };
-            }
-            return {
-                image: chosenImage,
-                video: chosenVideo && isVideoUrl(chosenVideo) && !chosenImage ? chosenVideo : '',
-                useVideo: Boolean(!chosenImage && chosenVideo)
-            };
-        }
-
-        function resolveActionHref(item, media) {
-            const rawUrl = String(item.url || '').trim();
-            const videoSrc = (media && media.video) || (isVideoUrl(rawUrl) ? rawUrl : '');
-            if (videoSrc) {
-                const q = new URLSearchParams({
-                    src: videoSrc,
-                    title: item.title || 'Videólejátszó',
-                    subtitle: item.subtitle || item.lead || item.tag || '',
-                    poster: (media && media.image) || ''
-                });
-                return `video.html?${q.toString()}`;
-            }
-            return rawUrl || `article.html?id=${encodeURIComponent(item.id || 'swift-student-challenge-2027')}`;
-        }
-
-        async function fetchJsonArray(url) {
-            try {
-                const res = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
-                if (!res.ok) return { items: [], error: `HTTP ${res.status}` };
-                const data = await res.json();
-                if (!Array.isArray(data)) return { items: [], error: 'Nem tömb' };
-                const items = data.filter(x => x && (x.title || x.id || x.image || x.video || x.pcImage || x.mobileImage || x.pcVideo || x.mobileVideo));
-                return { items, error: null };
-            } catch (err) {
-                return { items: [], error: err && err.message ? err.message : 'JSON hiba' };
-            }
-        }
-
-        function mountHeroCarousel(scroller, items) {
-            if (!scroller || !Array.isArray(items) || !items.length) return;
-            const slideItems = items.slice(0, 7);
-            const count = slideItems.length;
-            const cloneCount = Math.min(2, count);
-            const modeTag = isCompactMediaMode() ? 'mobile' : 'pc';
-            const sig = JSON.stringify({
-                mode: modeTag,
-                items: slideItems.map(x => [
-                    x.id, x.title, x.subtitle, x.cta,
-                    x.image, x.video,
-                    x.pcImage, x.mobileImage, x.pcVideo, x.mobileVideo,
-                    x.url
-                ])
-            });
-
-            const slot = scroller.querySelector('#steve-carousel-slot') || scroller;
-            let section = slot.querySelector('.steve-hero-carousel');
-            if (!section) {
-                section = document.createElement('section');
-                section.className = 'steve-hero-carousel';
-                section.setAttribute('aria-label', 'Kiemelt bejegyzések');
-                slot.appendChild(section);
-            } else if (section.dataset.mountedSig === sig && section.querySelector('#scTrack')) {
-                return;
-            }
-
-            section.dataset.mountedSig = sig;
-            section.innerHTML = `
-                <div class="sc-track" id="scTrack" tabindex="0"></div>
-                <div class="sc-controls">
-                    <div class="sc-dots" id="scDots" role="tablist" aria-label="Bejegyzések"></div>
-                    <button type="button" class="sc-toggle" id="scToggle" aria-label="Leállítás" aria-pressed="false">
-                        <svg id="scIconPause" width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
-                            <rect x="2" y="1.5" width="3.3" height="11" rx="1"/>
-                            <rect x="8.7" y="1.5" width="3.3" height="11" rx="1"/>
-                        </svg>
-                        <svg id="scIconPlay" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" style="display:none">
-                            <path d="M3.2 2.1c0-.6.65-.97 1.17-.66l7.6 4.55c.5.3.5 1.02 0 1.32l-7.6 4.55c-.52.31-1.17-.06-1.17-.66V2.1z"/>
-                        </svg>
-                    </button>
-                </div>
-            `;
-
-            const track = section.querySelector('#scTrack');
-            const dotsEl = section.querySelector('#scDots');
-            const toggleBtn = section.querySelector('#scToggle');
-            const pauseIcon = section.querySelector('#scIconPause');
-            const playIcon = section.querySelector('#scIconPlay');
-
-            function renderSlideHtml(item, realIndex, eager) {
-                const mediaInfo = resolveSlideMedia(item);
-                const href = resolveActionHref(item, mediaInfo);
-                const cta = item.cta || 'Learn more';
-                const subtitle = item.subtitle || item.lead || item.tag || item.date || '';
-                const media = mediaInfo.useVideo && mediaInfo.video
-                    ? `<video src="${escapeHtml(mediaInfo.video)}" ${mediaInfo.image ? `poster="${escapeHtml(mediaInfo.image)}"` : ''} muted loop playsinline autoplay preload="metadata"></video>`
-                    : `<img src="${escapeHtml(mediaInfo.image || mediaInfo.video)}" alt="${escapeHtml(item.title || '')}" loading="${eager ? 'eager' : 'lazy'}">`;
-                return `
-                    <a class="sc-slide" href="${escapeHtml(href)}" data-real-index="${realIndex}">
-                        ${media}
-                        <div class="sc-scrim"></div>
-                        <div class="sc-overlay">
-                            <span class="sc-cta">${escapeHtml(cta)}</span>
-                            <div class="sc-copy">
-                                <span class="sc-title">${escapeHtml(item.title || '')}</span>
-                                ${subtitle ? `<span class="sc-sep">•</span><span class="sc-subtitle">${escapeHtml(subtitle)}</span>` : ''}
-                            </div>
-                        </div>
-                    </a>
-                `;
-            }
-
-            const headClones = slideItems.slice(count - cloneCount).map((item, k) => renderSlideHtml(item, count - cloneCount + k, true));
-            const mainSlides = slideItems.map((item, i) => renderSlideHtml(item, i, i === 0));
-            const tailClones = slideItems.slice(0, cloneCount).map((item, k) => renderSlideHtml(item, k, false));
-            track.innerHTML = [...headClones, ...mainSlides, ...tailClones].join('');
-
-            dotsEl.innerHTML = slideItems.map((_, i) => `
-                <button type="button" class="sc-dot ${i === 0 ? 'is-active' : ''}" data-index="${i}" aria-label="${i + 1}. bejegyzés">
-                    <span class="sc-dot-fill"></span>
-                </button>
-            `).join('');
-
-            const slides = Array.from(track.querySelectorAll('.sc-slide'));
-            const dots = Array.from(dotsEl.querySelectorAll('.sc-dot'));
-
-            if (carouselState.itemsSignature !== sig) {
-                carouselState.itemsSignature = sig;
-                carouselState.activeIndex = 0;
-                carouselState.isPaused = false;
-                carouselState.elapsed = 0;
-            }
-
-            let trackPosIndex = cloneCount + (((carouselState.activeIndex % count) + count) % count);
-            let lastTick = performance.now();
-            let isPointerDown = false;
-            let touchActive = false;
-            let touchStartX = 0;
-            let touchStartY = 0;
-            let touchAxisLocked = null;
-            let lastTrackScrollLeft = 0;
-            let didDrag = false;
-            let startX = 0;
-            let startScrollLeft = 0;
-            let isWrapping = false;
-            let isProgrammaticScroll = false;
-            let programmaticTimer = null;
-            let scrollSettleTimer = null;
-
-            function getSlideLeft(idx) {
-                const target = slides[idx];
-                if (!target) return 0;
-                return Math.max(0, target.offsetLeft - (track.clientWidth - target.clientWidth) / 2);
-            }
-
-            function scrollTrackTo(left, smooth) {
-                isProgrammaticScroll = true;
-                clearTimeout(programmaticTimer);
-                track.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' });
-                programmaticTimer = setTimeout(() => {
-                    isProgrammaticScroll = false;
-                    lastTrackScrollLeft = track.scrollLeft;
-                }, smooth ? 520 : 90);
-            }
-
-            function syncToggleUi() {
-                const paused = carouselState.isPaused;
-                toggleBtn.setAttribute('aria-pressed', String(paused));
-                toggleBtn.setAttribute('aria-label', paused ? 'Lejátszás' : 'Leállítás');
-                pauseIcon.style.display = paused ? 'none' : 'block';
-                playIcon.style.display = paused ? 'block' : 'none';
-            }
-
-            function setPaused(paused) {
-                carouselState.isPaused = paused;
-                syncToggleUi();
-                if (!paused) lastTick = performance.now();
-            }
-
-            function updateDots(ratio) {
-                dots.forEach((dot, i) => {
-                    const fill = dot.querySelector('.sc-dot-fill');
-                    const active = i === carouselState.activeIndex;
-                    dot.classList.toggle('is-active', active);
-                    if (!fill) return;
-                    if (!active) fill.style.width = '0%';
-                    else fill.style.width = `${Math.min(100, carouselState.isPaused ? Math.max(18, ratio * 100) : ratio * 100)}%`;
-                });
-            }
-
-            function wrapIfNeeded() {
-                if (isWrapping || touchActive || isPointerDown || count <= 1) return;
-                const currentScroll = track.scrollLeft;
-                if (trackPosIndex < cloneCount) {
-                    isWrapping = true;
-                    trackPosIndex += count;
-                    const delta = getSlideLeft(trackPosIndex) - getSlideLeft(trackPosIndex - count);
-                    track.classList.add('no-snap');
-                    track.scrollLeft = currentScroll + delta;
-                    lastTrackScrollLeft = track.scrollLeft;
-                    requestAnimationFrame(() => {
-                        track.classList.remove('no-snap');
-                        isWrapping = false;
-                    });
-                } else if (trackPosIndex >= cloneCount + count) {
-                    isWrapping = true;
-                    trackPosIndex -= count;
-                    const delta = getSlideLeft(trackPosIndex + count) - getSlideLeft(trackPosIndex);
-                    track.classList.add('no-snap');
-                    track.scrollLeft = currentScroll - delta;
-                    lastTrackScrollLeft = track.scrollLeft;
-                    requestAnimationFrame(() => {
-                        track.classList.remove('no-snap');
-                        isWrapping = false;
-                    });
-                }
-            }
-
-            function goToReal(realIndex, resetElapsed = true, smooth = true) {
-                const normalized = ((realIndex % count) + count) % count;
-                carouselState.activeIndex = normalized;
-                trackPosIndex = cloneCount + normalized;
-                scrollTrackTo(getSlideLeft(trackPosIndex), smooth);
-                if (resetElapsed) carouselState.elapsed = 0;
-                updateDots(carouselState.isPaused ? Math.max(carouselState.elapsed / CAROUSEL_INTERVAL_MS, 0.35) : 0);
-            }
-
-            function stepForwardCircular() {
-                const nextPos = trackPosIndex + 1;
-                carouselState.activeIndex = (carouselState.activeIndex + 1) % count;
-                trackPosIndex = nextPos;
-                scrollTrackTo(getSlideLeft(trackPosIndex), true);
-                carouselState.elapsed = 0;
-                updateDots(0);
-                setTimeout(() => {
-                    if (trackPosIndex >= cloneCount + count) {
-                        trackPosIndex -= count;
-                        track.classList.add('no-snap');
-                        scrollTrackTo(getSlideLeft(trackPosIndex), false);
-                        requestAnimationFrame(() => track.classList.remove('no-snap'));
-                    }
-                }, 480);
-            }
-
-            function syncActiveFromScroll() {
-                const center = track.scrollLeft + track.clientWidth / 2;
-                let bestIdx = trackPosIndex;
-                let bestDist = Infinity;
-                slides.forEach((s, i) => {
-                    const d = Math.abs((s.offsetLeft + s.clientWidth / 2) - center);
-                    if (d < bestDist) { bestDist = d; bestIdx = i; }
-                });
-                trackPosIndex = bestIdx;
-                const realIdx = Number(slides[bestIdx]?.dataset.realIndex);
-                if (!Number.isNaN(realIdx) && realIdx !== carouselState.activeIndex) {
-                    carouselState.activeIndex = realIdx;
-                    carouselState.elapsed = 0;
-                }
-                updateDots(carouselState.elapsed / CAROUSEL_INTERVAL_MS);
-            }
-
-            syncToggleUi();
-            track.classList.add('no-snap');
-            scrollTrackTo(getSlideLeft(trackPosIndex), false);
-            lastTrackScrollLeft = track.scrollLeft;
-            requestAnimationFrame(() => track.classList.remove('no-snap'));
-            updateDots(carouselState.isPaused ? Math.max(carouselState.elapsed / CAROUSEL_INTERVAL_MS, 0.35) : 0);
-
-            toggleBtn.addEventListener('click', () => {
-                setPaused(!carouselState.isPaused);
-                updateDots(carouselState.elapsed / CAROUSEL_INTERVAL_MS);
-            });
-
-            dots.forEach(dot => dot.addEventListener('click', () => {
-                setPaused(true);
-                goToReal(Number(dot.dataset.index), true, true);
-            }));
-
-            track.addEventListener('wheel', (e) => {
-                if (Math.abs(e.deltaX || 0) > Math.abs(e.deltaY || 0) + 2 || (e.shiftKey && Math.abs(e.deltaY || 0) > 0)) {
-                    setPaused(true);
-                    updateDots(carouselState.elapsed / CAROUSEL_INTERVAL_MS);
-                }
-            }, { passive: true });
-
-            track.addEventListener('pointerdown', (e) => {
-                if (e.pointerType === 'touch') return;
-                isPointerDown = true;
-                didDrag = false;
-                startX = e.clientX;
-                startScrollLeft = track.scrollLeft;
-                track.classList.add('dragging');
-            });
-
-            window.addEventListener('pointermove', (e) => {
-                if (!isPointerDown) return;
-                const dx = e.clientX - startX;
-                if (Math.abs(dx) > 5) { didDrag = true; setPaused(true); }
-                track.scrollLeft = startScrollLeft - dx;
-            });
-
-            window.addEventListener('pointerup', () => {
-                if (!isPointerDown) return;
-                isPointerDown = false;
-                track.classList.remove('dragging');
-                clearTimeout(scrollSettleTimer);
-                scrollSettleTimer = setTimeout(() => {
-                    syncActiveFromScroll();
-                    wrapIfNeeded();
-                }, 220);
-            });
-
-            track.addEventListener('touchstart', (e) => {
-                const t = e.touches && e.touches[0];
-                if (!t) return;
-                touchActive = true;
-                touchStartX = t.clientX;
-                touchStartY = t.clientY;
-                touchAxisLocked = null;
-                lastTrackScrollLeft = track.scrollLeft;
-                clearTimeout(scrollSettleTimer);
-            }, { passive: true });
-
-            track.addEventListener('touchmove', (e) => {
-                if (!touchActive || touchAxisLocked) return;
-                const t = e.touches && e.touches[0];
-                if (!t) return;
-                const dx = Math.abs(t.clientX - touchStartX);
-                const dy = Math.abs(t.clientY - touchStartY);
-                if (dx > 8 || dy > 8) {
-                    if (dx > dy + 4) {
-                        touchAxisLocked = 'x';
-                        setPaused(true);
-                        updateDots(carouselState.elapsed / CAROUSEL_INTERVAL_MS);
-                    } else {
-                        touchAxisLocked = 'y';
-                    }
-                }
-            }, { passive: true });
-
-            track.addEventListener('touchend', () => {
-                touchActive = false;
-                touchAxisLocked = null;
-                clearTimeout(scrollSettleTimer);
-                scrollSettleTimer = setTimeout(() => {
-                    syncActiveFromScroll();
-                    wrapIfNeeded();
-                }, 220);
-            }, { passive: true });
-
-            slides.forEach(slide => slide.addEventListener('click', (e) => {
-                if (didDrag) { e.preventDefault(); didDrag = false; }
-            }));
-
-            track.addEventListener('scroll', () => {
-                if (isWrapping) return;
-                const deltaX = Math.abs(track.scrollLeft - lastTrackScrollLeft);
-                lastTrackScrollLeft = track.scrollLeft;
-                if (!isProgrammaticScroll && deltaX > 2 && (touchAxisLocked === 'x' || isPointerDown) && !carouselState.isPaused) {
-                    setPaused(true);
-                }
-                syncActiveFromScroll();
-                clearTimeout(scrollSettleTimer);
-                scrollSettleTimer = setTimeout(() => {
-                    if (!touchActive && !isPointerDown && !isProgrammaticScroll) {
-                        wrapIfNeeded();
-                    }
-                }, 240);
-            }, { passive: true });
-
-            if (carouselRafId) cancelAnimationFrame(carouselRafId);
-            function tick(now) {
-                const dt = now - lastTick;
-                lastTick = now;
-                const lockEl = document.getElementById('lockScreen');
-                const isLocked = Boolean(lockEl && lockEl.classList.contains('active'));
-                if (!carouselState.isPaused && !isPointerDown && !touchActive && !isLocked) {
-                    carouselState.elapsed += dt;
-                    if (carouselState.elapsed >= CAROUSEL_INTERVAL_MS) stepForwardCircular();
-                    updateDots(carouselState.elapsed / CAROUSEL_INTERVAL_MS);
-                }
-                carouselRafId = requestAnimationFrame(tick);
-            }
-            carouselRafId = requestAnimationFrame(tick);
-        }
-
-        async function loadNewsArchive() {
-            if (!hirekHost || archiveLoading) return;
-            const scroller = hirekHost.querySelector('.news-scroll');
-            if (!scroller) return;
-
-            archiveLoading = true;
-            try {
-                const [carouselRes, news1Res] = await Promise.all([
-                    fetchJsonArray(CAROUSEL_JSON_URL),
-                    fetchJsonArray(NEWS1_JSON_URL)
-                ]);
-
-                const carouselItems = carouselRes.items;
-                const newsList = news1Res.items;
-
-                const heroSource = carouselItems.length ? carouselItems : newsList;
-                if (heroSource.length) mountHeroCarousel(scroller, heroSource);
-
-                const bodyHost = scroller.querySelector('#steve-feed-body');
-                if (bodyHost) {
-                    if (!heroSource.length) {
-                        bodyHost.innerHTML = `
-                            <section class="news-empty" aria-live="polite">
-                                <p class="news-empty-title">A news1.json nem tölthető be</p>
-                                <p class="news-empty-sub">${escapeHtml(news1Res.error || 'Ellenőrizd a news1.json fájlt a gyökérkönyvtárban.')}</p>
-                            </section>
-                        `;
-                    } else {
-                        bodyHost.innerHTML = '';
-                    }
-                }
-
-                const legacySection = scroller.querySelector('#steveNewsJsonSection');
-                if (legacySection) legacySection.remove();
-
-                if (window.renderNews3Feed && typeof window.renderNews3Feed === 'function') {
-                    try {
-                        const res3 = await fetch(`news3.json?t=${Date.now()}`, { cache: 'no-store' });
-                        if (res3.ok) {
-                            const data3 = await res3.json();
-                            if (Array.isArray(data3) && data3.length) {
-                                window.renderNews3Feed(data3);
-                            }
-                        }
-                    } catch (_) {}
-                }
-
-                if (window.renderNews2Feed && typeof window.renderNews2Feed === 'function') {
-                    try {
-                        const res2 = await fetch(`news2.json?t=${Date.now()}`, { cache: 'no-store' });
-                        if (res2.ok) {
-                            const data2 = await res2.json();
-                            if (Array.isArray(data2)) window.renderNews2Feed(data2);
-                        }
-                    } catch (_) {}
-                }
-
-                syncFooter();
-            } finally {
-                archiveLoading = false;
             }
         }
 
@@ -1063,31 +271,16 @@
 
         headerLogo.addEventListener('click', (e) => {
             e.preventDefault();
-            const reloadContent = () => {
-                const scroller = document.querySelector('.news-scroll');
-                if (scroller) scroller.scrollTop = 0;
-                if (window.SteveNewsWatcher && typeof window.SteveNewsWatcher.sync === 'function') {
-                    window.SteveNewsWatcher.sync(true);
-                }
-                const existingCarousel = document.querySelector('.steve-hero-carousel');
-                if (existingCarousel) existingCarousel.dataset.mountedSig = '';
-                carouselState.itemsSignature = '';
-                loadNewsArchive();
+            const resetView = () => {
+                if (shellEl) shellEl.scrollTop = 0;
+                syncFooter();
             };
 
             if (window.SteveSplash && typeof window.SteveSplash.show === 'function') {
-                window.SteveSplash.show(LOGO_SPLASH_MS, reloadContent);
+                window.SteveSplash.show(LOGO_SPLASH_MS, resetView);
             } else {
-                reloadContent();
+                resetView();
             }
-        });
-
-        let newsSyncTimer = null;
-        document.addEventListener('steve:news-synced', () => {
-            clearTimeout(newsSyncTimer);
-            newsSyncTimer = setTimeout(() => {
-                loadNewsArchive();
-            }, 120);
         });
 
         function isStandaloneWebApp() {
@@ -1109,17 +302,12 @@
         async function initApp() {
             syncHeaderLockState(false);
             syncFooter();
-            try {
-                if (window.SteveNewsWatcher && typeof window.SteveNewsWatcher.start === 'function') {
-                    window.SteveNewsWatcher.start();
-                }
-            } catch (_) {}
 
             if (window.SteveLockScreen && typeof window.SteveLockScreen.check === 'function') {
                 await window.SteveLockScreen.check(true);
             }
 
-            await loadNewsArchive();
+            syncFooter();
 
             setInterval(async () => {
                 try {
@@ -1131,7 +319,7 @@
                     }
                 } catch (_) {}
                 syncHeaderLockState(bodyEl.classList.contains('steve-locked'));
-                syncDynamicCopyright();
+                syncFooter();
             }, 1000);
         }
 
@@ -1140,19 +328,9 @@
             const isMobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
             const isSmallCoarse = window.matchMedia('(max-width: 820px)').matches && window.matchMedia('(pointer: coarse)').matches;
             const mode = isStandalone ? 'webapp' : (isMobileUA || isSmallCoarse) ? 'phone' : 'pc';
-            const changed = mode !== currentDeviceMode && currentDeviceMode !== null;
             currentDeviceMode = mode;
             bodyEl.classList.remove('device-pc', 'device-phone', 'device-webapp');
             bodyEl.classList.add('device-' + mode);
-            if (changed) {
-                if (window.SteveNewsWatcher && typeof window.SteveNewsWatcher.sync === 'function') {
-                    window.SteveNewsWatcher.sync(true);
-                }
-                const existingCarousel = document.querySelector('.steve-hero-carousel');
-                if (existingCarousel) existingCarousel.dataset.mountedSig = '';
-                carouselState.itemsSignature = '';
-                loadNewsArchive();
-            }
             syncFooter();
         }
 
