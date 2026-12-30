@@ -509,10 +509,13 @@
         }
 
         .log-history {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
             font-size: 12px;
             color: var(--text-secondary);
             padding-left: 64px;
-            line-height: 1.4;
+            line-height: 1.35;
         }
 
         @media (max-width: 640px) {
@@ -563,7 +566,7 @@
                     <a href="index.html" class="btn-secondary">Vissza a főoldalra</a>
                 </div>
                 <p class="spar-subtitle">
-                    Kattints egy pékárura a darabszám megadásához. Ugyanazon pékáruhoz 1 órán belül nem indítható új sütés.
+                    Kattints egy pékárura a darabszám megadásához. Ugyanazon pékáruhoz 1 óránként indítható új sütés.
                 </p>
 
                 <div class="spar-grid" id="bakeryGrid"></div>
@@ -716,7 +719,7 @@
         themeButtons.forEach(b => b.addEventListener('click', () => applyThemeMode(b.dataset.theme)));
 
         const BAKE_COOLDOWN_MS = 60 * 60 * 1000;
-        const MAX_EDITS_PER_ENTRY = 3;
+        const MAX_EDITS_PER_ENTRY = 5;
         const STORAGE_CUSTOM_IMAGES = 'steve_spar_custom_images_v4';
         const STORAGE_BAKE_LOGS = 'steve_spar_bake_logs_v4';
         const STORAGE_BAKE_COOLDOWNS = 'steve_spar_bake_cooldowns_v4';
@@ -756,6 +759,20 @@
         let selectedItemId = null;
         let editingLogIndex = null;
         let editingImgItemId = null;
+
+        function formatDateTimeHu(ts) {
+            const d = new Date(ts);
+            const datePart = d.toLocaleDateString('hu-HU', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            });
+            const timePart = d.toLocaleTimeString('hu-HU', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            return `${datePart} ${timePart}`;
+        }
 
         function formatTimeHu(ts) {
             return new Date(ts).toLocaleTimeString('hu-HU', {
@@ -955,10 +972,9 @@
                 const editCount = entry.editCount || 0;
                 const exhausted = editCount >= MAX_EDITS_PER_ENTRY;
                 const history = Array.isArray(entry.editHistory) ? entry.editHistory : [];
-                const lastEdit = history.length ? history[history.length - 1] : null;
-                const historyText = history.length
-                    ? `Utolsó javítás: ${formatTimeHu(lastEdit.timestamp)} · Előzmény: ${history.map(h => `${h.fromQty} → ${h.toQty} db (${formatTimeHu(h.timestamp)})`).join(', ')}`
-                    : '';
+                const historyLines = history.map((h, hIdx) =>
+                    `<div class="log-history-line">${hIdx + 1}. javítás: ${formatDateTimeHu(h.timestamp)} · ${h.fromQty} → ${h.toQty} db</div>`
+                ).join('');
 
                 return `
                     <div class="log-row">
@@ -974,7 +990,7 @@
                                 </button>
                             </div>
                         </div>
-                        ${historyText ? `<div class="log-history">${historyText}</div>` : ''}
+                        ${historyLines ? `<div class="log-history">${historyLines}</div>` : ''}
                     </div>
                 `;
             }).join('');
@@ -1020,7 +1036,7 @@
                 qtyInputEl.value = '';
                 bakePanelEl.classList.remove('active');
                 renderBakeLogs();
-                showStatus('success', `${updatedName} darabszáma javítva (${prevQty} → ${qty} db · ${newEditCount}/${MAX_EDITS_PER_ENTRY} javítás · ${formatTimeHu(now)}).`);
+                showStatus('success', `${updatedName} darabszáma javítva (${prevQty} → ${qty} db · ${newEditCount}/${MAX_EDITS_PER_ENTRY} javítás · ${formatDateTimeHu(now)}).`);
                 return;
             }
 
