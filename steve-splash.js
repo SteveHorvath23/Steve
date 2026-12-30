@@ -24,9 +24,22 @@
                 gap: 22px;
                 opacity: 1;
                 visibility: visible;
+                overflow: hidden;
+                touch-action: none;
+                overscroll-behavior: none;
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-touch-callout: none;
+                -webkit-user-drag: none;
                 transition:
                     opacity var(--steve-splash-fade) cubic-bezier(0.22, 1, 0.36, 1),
                     visibility var(--steve-splash-fade) linear;
+            }
+            .splash-screen * {
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-touch-callout: none;
+                -webkit-user-drag: none;
             }
             .splash-screen.hidden {
                 opacity: 0;
@@ -40,6 +53,7 @@
                 transform: rotate(-2.5deg);
                 line-height: 1;
                 color: var(--text, #1d1d1f);
+                pointer-events: none;
             }
             .splash-progress-track {
                 width: min(220px, 60vw);
@@ -47,6 +61,7 @@
                 border-radius: 999px;
                 background: var(--track-bg, rgba(0, 0, 0, 0.08));
                 overflow: hidden;
+                pointer-events: none;
             }
             .splash-progress-bar {
                 width: 0%;
@@ -101,6 +116,54 @@
         return el;
     }
 
+    function isSplashVisible(el) {
+        return Boolean(el && !el.classList.contains('hidden'));
+    }
+
+    function bindGuards(el) {
+        if (!el || el.dataset.steveSplashGuarded === '1') return;
+        el.dataset.steveSplashGuarded = '1';
+
+        const blockEvent = (e) => {
+            if (!isSplashVisible(el)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            return false;
+        };
+
+        ['contextmenu', 'selectstart', 'dragstart', 'copy', 'cut', 'paste', 'gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => {
+            el.addEventListener(ev, blockEvent, { capture: true, passive: false });
+        });
+
+        el.addEventListener('wheel', (e) => {
+            if (!isSplashVisible(el)) return;
+            if (e.deltaY > 0 || e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, { capture: true, passive: false });
+
+        el.addEventListener('touchmove', (e) => {
+            if (!isSplashVisible(el)) return;
+            if ((e.touches && e.touches.length > 1) || e.cancelable) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, { capture: true, passive: false });
+
+        document.addEventListener('keydown', (e) => {
+            if (!isSplashVisible(el)) return;
+            const k = (e.key || '').toLowerCase();
+            const isZoomKey = (e.ctrlKey || e.metaKey) && (k === '+' || k === '=' || k === '-' || k === '_' || k === '0');
+            const isCopyOrSave = (e.ctrlKey || e.metaKey) && (k === 'c' || k === 'x' || k === 'a' || k === 's' || k === 'u' || k === 'p');
+            const isScrollDown = k === ' ' || k === 'pagedown' || k === 'arrowdown' || k === 'end';
+            if (isZoomKey || isCopyOrSave || isScrollDown || e.key === 'PrintScreen' || e.keyCode === 44) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, { capture: true });
+    }
+
     let hideTimer = null;
 
     function hide() {
@@ -116,6 +179,7 @@
         clearTimeout(hideTimer);
         ensureStyle();
         const el = ensureDom();
+        bindGuards(el);
         const cp = el.querySelector('[data-dynamic-copyright]');
         if (cp) cp.textContent = getCopyrightText();
 
@@ -138,7 +202,8 @@
 
     function init() {
         ensureStyle();
-        ensureDom();
+        const el = ensureDom();
+        bindGuards(el);
         show(DEFAULT_DURATION_MS);
     }
 
