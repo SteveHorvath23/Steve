@@ -160,29 +160,32 @@
     <script src="lock-schedule.js"></script>
     <script src="steve-splash.js"></script>
     <script src="steve-lock.js"></script>
-    <script src="steve.footer.js"></script>
+    <script src="index/steve.footer.js"></script>
 
     <script>
-        // Teszt kép link: ha üresre állítod (''), visszavált a kézírásos "Steve" logóra.
+        // Ide írd az SVG vagy kép linkjét; ha üres (''), marad a kézírásos "Steve" logó.
         const HEADER_LOGO_URL = 'https://download.logo.wine/logo/SPAR_(retailer)/SPAR_(retailer)-Logo.wine.png';
 
+        const bodyEl = document.body;
         const headerLogo = document.getElementById('headerLogo');
+        const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+        const themeButtons = document.querySelectorAll('.theme-seg-btn');
+        const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function restoreHandwritingLogo() {
+            if (!headerLogo) return;
+            headerLogo.innerHTML = '<span class="logo-handwriting">Steve</span>';
+        }
+
         if (headerLogo && HEADER_LOGO_URL.trim() !== '') {
             const img = document.createElement('img');
             img.src = HEADER_LOGO_URL.trim();
             img.alt = 'Steve';
             img.className = 'logo-img';
-            img.onerror = () => {
-                headerLogo.innerHTML = '<span class="logo-handwriting">Steve</span>';
-            };
+            img.onerror = restoreHandwritingLogo;
             headerLogo.innerHTML = '';
             headerLogo.appendChild(img);
         }
-
-        const bodyEl = document.body;
-        const metaThemeColor = document.querySelector('meta[name="theme-color"]');
-        const themeButtons = document.querySelectorAll('.theme-seg-btn');
-        const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
         function applyThemeMode(mode) {
             const valid = ['light', 'dark', 'auto'].includes(mode) ? mode : 'auto';
