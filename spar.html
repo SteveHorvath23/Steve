@@ -459,6 +459,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
+            flex-wrap: wrap;
             padding: 10px 14px;
             border-radius: 12px;
             background: var(--input-bg);
@@ -486,11 +487,35 @@
             font-weight: 700;
         }
 
+        .log-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-left: auto;
+        }
+
         .log-meta {
             font-size: 13px;
             color: var(--text-secondary);
             text-align: right;
             flex-shrink: 0;
+        }
+
+        .edit-qty-btn {
+            border: 1px solid var(--line-color);
+            background: var(--card-bg);
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 11px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .edit-qty-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
         }
 
         .badge-ok {
@@ -546,7 +571,7 @@
                     <img src="" alt="" class="bake-selected-thumb" id="selectedBakeryImg">
                     <div>
                         <strong id="selectedBakeryName">Válassz pékárut</strong>
-                        <div class="spar-subtitle">Add meg a darabszámot, majd nyomd meg a Mentés gombot.</div>
+                        <div class="spar-subtitle" id="bakePanelHint">Add meg a darabszámot, majd nyomd meg a Mentés gombot.</div>
                     </div>
                 </div>
 
@@ -673,8 +698,9 @@
         applyThemeMode(savedTheme);
         themeButtons.forEach(b => b.addEventListener('click', () => applyThemeMode(b.dataset.theme)));
 
-        // --- Spár 10 pékáru, képlink-szerkesztés oldalon, telefonos számbevitel és 1 órás tiltás ---
+        // --- Spár 10 pékáru, képlink-szerkesztés oldalon, 3x javítás és 1 órás tiltás ---
         const BAKE_COOLDOWN_MS = 60 * 60 * 1000;
+        const MAX_EDITS_PER_ENTRY = 3;
         const STORAGE_CUSTOM_IMAGES = 'steve_spar_custom_images_v4';
         const STORAGE_BAKE_LOGS = 'steve_spar_bake_logs_v4';
         const STORAGE_BAKE_COOLDOWNS = 'steve_spar_bake_cooldowns_v4';
@@ -702,6 +728,7 @@
         const bakePanelEl = document.getElementById('bakePanel');
         const selectedBakeryImgEl = document.getElementById('selectedBakeryImg');
         const selectedBakeryNameEl = document.getElementById('selectedBakeryName');
+        const bakePanelHintEl = document.getElementById('bakePanelHint');
         const qtyInputEl = document.getElementById('qtyInput');
         const saveBakeBtn = document.getElementById('saveBakeBtn');
         const cancelBakeBtn = document.getElementById('cancelBakeBtn');
@@ -711,12 +738,16 @@
         let bakeLogs = [];
         let bakeCooldowns = {};
         let selectedItemId = null;
+        let editingLogIndex = null;
         let editingImgItemId = null;
 
         function loadSparState() {
             try {
                 customImages = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_IMAGES) || '{}') || {};
-                bakeLogs = JSON.parse(localStorage.getItem(STORAGE_BAKE_LOGS) || '[]') || [];
+                bakeLogs = (JSON.parse(localStorage.getItem(STORAGE_BAKE_LOGS) || '[]') || []).map((entry) => ({
+                    ...entry,
+                    editCount: typeof entry.editCount === 'number' ? entry.editCount : 0
+                }));
                 bakeCooldowns = JSON.parse(localStorage.getItem(STORAGE_BAKE_COOLDOWNS) || '{}') || {};
             } catch (_) {
                 customImages = {};
@@ -775,18 +806,47 @@
                 showStatus('error', `A(z) ${item.name} pékáruhoz 1 órán belül nem indítható új sütés. Próbáld újra ${formatRemainingMinutes(rem)} múlva.`);
                 bakePanelEl.classList.remove('active');
                 selectedItemId = null;
+                editingLogIndex = null;
                 return;
             }
 
             imgEditPanelEl.classList.remove('active');
             editingImgItemId = null;
+            editingLogIndex = null;
 
             selectedItemId = item.id;
             selectedBakeryImgEl.src = getItemImage(item);
             selectedBakeryImgEl.alt = item.name;
             selectedBakeryNameEl.textContent = item.name;
+            bakePanelHintEl.textContent = 'Add meg a darabszámot, majd nyomd meg a Mentés gombot.';
+            saveBakeBtn.textContent = 'Mentés';
             qtyInputEl.value = '';
             bakePanelEl.classList.add('active');
+            qtyInputEl.focus();
+        }
+
+        function openEditLogEntry(index) {
+            const entry = bakeLogs[index];
+            if (!entry) return;
+            const currentEdits = entry.editCount || 0;
+            if (currentEdits >= MAX_EDITS_PER_ENTRY) {
+                showStatus('error', `A(z) ${entry.name} bejegyzés már elérte a maximális ${MAX_EDITS_PER_ENTRY} javítási alkalmat.`);
+                return;
+            }
+
+            imgEditPanelEl.classList.remove('active');
+            editingImgItemId = null;
+            selectedItemId = null;
+            editingLogIndex = index;
+
+            selectedBakeryImgEl.src = getLogEntryImage(entry);
+            selectedBakeryImgEl.alt = entry.name;
+            selectedBakeryNameEl.textContent = `${entry.name} – javítás (${currentEdits}/${MAX_EDITS_PER_ENTRY})`;
+            bakePanelHintEl.textContent = `Jelenlegi darabszám: ${entry.qty} db. Adj meg új darabszámot.`;
+            saveBakeBtn.textContent = 'Javítás mentése';
+            qtyInputEl.value = String(entry.qty);
+            bakePanelEl.classList.add('active');
+            bakePanelEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             qtyInputEl.focus();
         }
 
@@ -797,6 +857,7 @@
 
             bakePanelEl.classList.remove('active');
             selectedItemId = null;
+            editingLogIndex = null;
 
             editingImgItemId = item.id;
             imgEditTitleEl.textContent = `${item.name} – kép linkjének módosítása`;
@@ -864,25 +925,67 @@
                 bakeLogListEl.innerHTML = '<p class="spar-subtitle">Még nincs elmentett sütés.</p>';
                 return;
             }
-            bakeLogListEl.innerHTML = bakeLogs.map((entry) => {
+            bakeLogListEl.innerHTML = bakeLogs.map((entry, idx) => {
                 const timeStr = new Date(entry.timestamp).toLocaleTimeString('hu-HU', {
                     hour: '2-digit',
                     minute: '2-digit'
                 });
                 const imgSrc = getLogEntryImage(entry);
+                const editCount = entry.editCount || 0;
+                const exhausted = editCount >= MAX_EDITS_PER_ENTRY;
                 return `
                     <div class="log-row">
                         <div class="log-left">
                             <img src="${imgSrc}" alt="${entry.name}" class="log-thumb">
                             <span class="log-title">${entry.name} · ${entry.qty} db</span>
                         </div>
-                        <span class="log-meta"><span class="badge-ok">Mentve</span> · ${timeStr}</span>
+                        <div class="log-right">
+                            <span class="log-meta"><span class="badge-ok">Mentve</span> · ${editCount}/${MAX_EDITS_PER_ENTRY} javítás · ${timeStr}</span>
+                            <button type="button" class="edit-qty-btn" data-edit-log="${idx}" ${exhausted ? 'disabled' : ''}>
+                                ${exhausted ? 'Javítás elfogyott' : 'Javítás'}
+                            </button>
+                        </div>
                     </div>
                 `;
             }).join('');
+
+            bakeLogListEl.querySelectorAll('button[data-edit-log]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    openEditLogEntry(Number(btn.dataset.editLog));
+                });
+            });
         }
 
         saveBakeBtn.addEventListener('click', () => {
+            const qty = Math.floor(Number(qtyInputEl.value));
+            if (!qty || qty < 1) {
+                showStatus('error', 'Add meg a darabszámot (legalább 1 db).');
+                qtyInputEl.focus();
+                return;
+            }
+
+            if (editingLogIndex !== null) {
+                const entry = bakeLogs[editingLogIndex];
+                if (!entry) return;
+                const currentEdits = entry.editCount || 0;
+                if (currentEdits >= MAX_EDITS_PER_ENTRY) {
+                    showStatus('error', `A(z) ${entry.name} bejegyzés már elérte a maximális ${MAX_EDITS_PER_ENTRY} javítási alkalmat.`);
+                    return;
+                }
+                entry.qty = qty;
+                entry.editCount = currentEdits + 1;
+                saveSparState();
+
+                const updatedName = entry.name;
+                const newEditCount = entry.editCount;
+                editingLogIndex = null;
+                qtyInputEl.value = '';
+                bakePanelEl.classList.remove('active');
+                renderBakeLogs();
+                showStatus('success', `${updatedName} darabszáma javítva (${qty} db · ${newEditCount}/${MAX_EDITS_PER_ENTRY} javítás).`);
+                return;
+            }
+
             if (!selectedItemId) return;
             const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === selectedItemId);
             if (!item) return;
@@ -893,19 +996,13 @@
                 return;
             }
 
-            const qty = Math.floor(Number(qtyInputEl.value));
-            if (!qty || qty < 1) {
-                showStatus('error', 'Add meg a darabszámot (legalább 1 db).');
-                qtyInputEl.focus();
-                return;
-            }
-
             const now = Date.now();
             bakeCooldowns[item.id] = now;
             bakeLogs.unshift({
                 itemId: item.id,
                 name: item.name,
                 qty,
+                editCount: 0,
                 imgUrl: getItemImage(item),
                 timestamp: now
             });
@@ -928,6 +1025,7 @@
 
         cancelBakeBtn.addEventListener('click', () => {
             selectedItemId = null;
+            editingLogIndex = null;
             qtyInputEl.value = '';
             bakePanelEl.classList.remove('active');
         });
