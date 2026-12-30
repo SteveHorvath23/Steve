@@ -715,27 +715,136 @@
         applyThemeMode(savedTheme);
         themeButtons.forEach(b => b.addEventListener('click', () => applyThemeMode(b.dataset.theme)));
 
+        const PRINCESS_SOURCE_FILE = 'princess.html';
         const WASTE_COOLDOWN_MS = 12 * 60 * 60 * 1000;
         const MAX_EDITS_PER_ENTRY = 5;
         const STORAGE_CUSTOM_IMAGES = 'steve_princess_custom_images_v5';
         const STORAGE_WASTE_LOGS = 'steve_princess_waste_logs_v2';
         const STORAGE_WASTE_COOLDOWNS = 'steve_princess_waste_cooldowns_v2';
 
-        const DEFAULT_BAKERY_ITEMS = [
+        const resolvedImageCache = new Map();
+
+        function createFallbackSvg(label) {
+            const safeText = String(label || 'Termék').replace(/[<>&"]/g, '');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="#eef0f4"/><text x="160" y="126" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="600" fill="#1d1d1f" text-anchor="middle">${safeText}</text></svg>`;
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        function buildCandidateUrls(rawUrl) {
+            const url = String(rawUrl || '').trim();
+            if (!url) return [];
+            const candidates = [url];
+
+            const flowMatch = url.match(/^https?:\/\/flow\.google\.com\/shared\/image\/([^/?#]+)/i);
+            if (flowMatch && flowMatch[1]) {
+                const id = flowMatch[1];
+                candidates.push(`https://flow.google.com/shared/image/${id}?raw=1`);
+                candidates.push(`https://flow.google.com/shared/image/${id}?format=image`);
+            }
+
+            return [...new Set(candidates)];
+        }
+
+        async function tryExtractImageFromHtml(pageUrl) {
+            try {
+                const res = await fetch(pageUrl, { mode: 'cors', credentials: 'omit' });
+                if (!res.ok) return null;
+                const contentType = (res.headers.get('content-type') || '').toLowerCase();
+                if (contentType.startsWith('image/')) {
+                    const blob = await res.blob();
+                    return URL.createObjectURL(blob);
+                }
+                const html = await res.text();
+                const ogMatch = html.match(/<meta[^>]+(?:property=["']og:image(?::secure_url)?["']|name=["']twitter:image(?::src)?["'])[^>]+content=["']([^"']+)["']/i)
+                    || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property=["']og:image(?::secure_url)?["']|name=["']twitter:image(?::src)?["'])/i);
+                if (ogMatch && ogMatch[1]) {
+                    return ogMatch[1].replace(/&amp;/g, '&');
+                }
+            } catch (_) {}
+            return null;
+        }
+
+        function probeImageLoad(src) {
+            return new Promise((resolve) => {
+                const probe = new Image();
+                probe.onload = () => resolve(src);
+                probe.onerror = () => resolve(null);
+                probe.src = src;
+            });
+        }
+
+        async function resolveDisplayableImage(rawUrl, fallbackLabel) {
+            const clean = String(rawUrl || '').trim();
+            if (!clean) return createFallbackSvg(fallbackLabel);
+            if (resolvedImageCache.has(clean)) {
+                return resolvedImageCache.get(clean);
+            }
+
+            const candidates = buildCandidateUrls(clean);
+            for (const cand of candidates) {
+                const loaded = await probeImageLoad(cand);
+                if (loaded) {
+                    resolvedImageCache.set(clean, loaded);
+                    return loaded;
+                }
+            }
+
+            const extracted = await tryExtractImageFromHtml(clean);
+            if (extracted) {
+                const loadedExtracted = await probeImageLoad(extracted);
+                if (loadedExtracted) {
+                    resolvedImageCache.set(clean, loadedExtracted);
+                    return loadedExtracted;
+                }
+            }
+
+            const fallback = createFallbackSvg(fallbackLabel);
+            resolvedImageCache.set(clean, fallback);
+            return fallback;
+        }
+
+        function bindSmartImage(imgEl, rawUrl, fallbackLabel) {
+            const fallback = createFallbackSvg(fallbackLabel);
+            const clean = String(rawUrl || '').trim();
+            imgEl.dataset.rawSrc = clean;
+            imgEl.onerror = () => {
+                imgEl.onerror = null;
+                imgEl.src = fallback;
+            };
+
+            if (!clean) {
+                imgEl.src = fallback;
+                return;
+            }
+
+            if (resolvedImageCache.has(clean)) {
+                imgEl.src = resolvedImageCache.get(clean);
+                return;
+            }
+
+            imgEl.src = clean;
+            resolveDisplayableImage(clean, fallbackLabel).then((resolved) => {
+                if (imgEl.dataset.rawSrc === clean && imgEl.src !== resolved) {
+                    imgEl.src = resolved;
+                }
+            });
+        }
+
+        const FALLBACK_BAKERY_ITEMS = [
             { id: 'princess-marhahusos-burek', name: 'Marhahúsos burek', defaultImg: '' },
-            { id: 'princess-csirkemajas-burek', name: 'Csirkemájas burek', defaultImg: '' },
-            { id: 'princess-csokis-tekercs', name: 'Csokis tekercs', defaultImg: '' },
-            { id: 'princess-nagy-fahejas-tekercs', name: 'Nagy fahéjas tekercs', defaultImg: '' },
-            { id: 'princess-baconos-burgonyas', name: 'Baconos-burgonyas', defaultImg: '' },
-            { id: 'princess-sajtkremes-pogi', name: 'Sajtkrémes pogi', defaultImg: '' },
-            { id: 'princess-sajtos-leveles-pogi', name: 'Sajtos leveles pogi', defaultImg: '' },
-            { id: 'princess-teljes-kiorlesu-magos-rud', name: 'Teljes Kiörlésü Magos rúd', defaultImg: '' },
-            { id: 'princess-malnas-croi', name: 'Málnás croi.', defaultImg: '' },
-            { id: 'princess-dupla-csokis-muffin', name: 'Dupla csokis muffin', defaultImg: '' },
-            { id: 'princess-tripla-fehercsokis-muffin', name: 'Tripla fehércsokis muffin', defaultImg: '' },
-            { id: 'princess-sargabarackos-muffin', name: 'Sargabarackos muffin', defaultImg: '' },
-            { id: 'princess-pisztacias-tekercs', name: 'Pisztáciás tekercs', defaultImg: '' },
-            { id: 'princess-mini-malnas-croissant', name: 'Mini málnás croissant', defaultImg: '' },
+            { id: 'princess-csirkemajas-burek', name: 'Csirkemájas burek', defaultImg: 'https://szlivenspar.cdn.shoprenter.hu/custom/szlivenspar/image/cache/w500h500wt1q100/termek_fotok/162641004.jpg.webp?lastmod=1720591554.1667403839' },
+            { id: 'princess-csokis-tekercs', name: 'Csokis tekercs', defaultImg: 'https://szlivenspar.cdn.shoprenter.hu/custom/szlivenspar/image/cache/w500h500wt1q100/termek_fotok/416220009.jpg.webp?lastmod=1720591573.1667403839' },
+            { id: 'princess-nagy-fahejas-tekercs', name: 'Nagy fahéjas tekercs', defaultImg: 'https://lipotipekseg.hu/uploads/products/small-dsc00099-1797231987.webp' },
+            { id: 'princess-baconos-burgonyas', name: 'Baconos-burgonyas', defaultImg: 'https://static.groby.hu/media/4dc/c45/conv/54207_se2_5488d_back-full.png' },
+            { id: 'princess-sajtkremes-pogi', name: 'Sajtkrémes pogi', defaultImg: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQFyYUmH7HMXIZNP8Dm6bEdSzB4vfryLw-hDKVhSNNxVA&s=10' },
+            { id: 'princess-sajtos-leveles-pogi', name: 'Sajtos leveles pogi', defaultImg: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-wHbFbXvkQIF6On_RFarzIpovEgHDsbCr9gVSAHSlmUbHc7w8A_yZ6SHS&s=10' },
+            { id: 'princess-teljes-kiorlesu-magos-rud', name: 'Teljes Kiörlésü Magos rúd', defaultImg: 'https://cashmap.fra1.digitaloceanspaces.com/product/69d83b70d1086.jpg' },
+            { id: 'princess-malnas-croi', name: 'Málnás croi.', defaultImg: 'https://hazaimarket.hu/assets/cache/images/products/wm/2002368395/541703002.webp' },
+            { id: 'princess-dupla-csokis-muffin', name: 'Dupla csokis muffin', defaultImg: 'https://imageproxy.wolt.com/menu/menu-images/61eeb9f17f44d8461c8b9905/79a9ff1c-7899-11ee-b5a2-e66516bc0740_untitled_design__17_.png' },
+            { id: 'princess-tripla-fehercsokis-muffin', name: 'Tripla fehércsokis muffin', defaultImg: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSyotOjKU9DbqKDpKq6G2FM1d62DR3YZqMBCA&s' },
+            { id: 'princess-sargabarackos-muffin', name: 'Sargabarackos muffin', defaultImg: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTogRhFowZTKTAdXqkRlWvml0DjRIDN9PYQSUrmRhYhJw&s=10' },
+            { id: 'princess-pisztacias-tekercs', name: 'Pisztáciás tekercs', defaultImg: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSFQwerXexdWAdd1RWL01sEWUbKbpeM3is09e4u-IfCUA&s' },
+            { id: 'princess-mini-malnas-croissant', name: 'Mini málnás croissant', defaultImg: 'https://delifrance.com/media/catalog/product/cache/71efcfb67b3474c80f4dc621794011e4/s/7/s7147_1_1.jpg' },
             { id: 'princess-tejkaramellas-spandauer', name: 'Tejkaramellás Spandauer', defaultImg: '' }
         ];
 
@@ -755,12 +864,121 @@
         const cancelWasteBtn = document.getElementById('cancelWasteBtn');
         const wasteLogListEl = document.getElementById('wasteLogList');
 
+        let bakeryItems = [...FALLBACK_BAKERY_ITEMS];
         let customImages = {};
         let wasteLogs = [];
         let wasteCooldowns = {};
         let selectedItemId = null;
         let editingLogIndex = null;
         let editingImgItemId = null;
+
+        function slugifyItemId(text) {
+            return String(text || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '') || 'termek';
+        }
+
+        function extractItemsFromPrincessHtml(htmlText) {
+            const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+            const extracted = [];
+            const seenIds = new Set();
+
+            const scripts = Array.from(doc.querySelectorAll('script')).map((s) => s.textContent || '').join('\n');
+            const arrayMatch = scripts.match(/(?:DEFAULT_BAKERY_ITEMS|BAKERY_ITEMS|PRINCESS_ITEMS|PRODUCTS)\s*=\s*(\[[\s\S]*?\]);/);
+            if (arrayMatch && arrayMatch[1]) {
+                try {
+                    const parsedList = Function(`"use strict"; return (${arrayMatch[1]});`)();
+                    if (Array.isArray(parsedList) && parsedList.length) {
+                        parsedList.forEach((entry, idx) => {
+                            if (!entry || typeof entry !== 'object') return;
+                            const cleanName = String(entry.name || entry.title || `Termék ${idx + 1}`).trim();
+                            let id = String(entry.id || slugifyItemId(cleanName)).trim();
+                            while (seenIds.has(id)) {
+                                id = `${id}-${seenIds.size + 1}`;
+                            }
+                            seenIds.add(id);
+                            const defaultImg = String(entry.defaultImg || entry.img || entry.image || '').trim();
+                            extracted.push({ id, name: cleanName, defaultImg });
+                        });
+                    }
+                } catch (_) {}
+            }
+
+            if (!extracted.length) {
+                const candidates = doc.querySelectorAll(
+                    '[data-item-id], [data-product-id], .bakery-tile, .product-card, .product-item, .princess-item, .termek-kartya, article'
+                );
+
+                candidates.forEach((el) => {
+                    const imgEl = el.querySelector('img');
+                    const nameEl = el.querySelector(
+                        '.bakery-name, .product-name, .item-name, .termek-nev, .title, h2, h3, h4, strong, span, p'
+                    );
+                    const rawName = (
+                        el.dataset.itemName ||
+                        el.dataset.productName ||
+                        el.dataset.name ||
+                        (nameEl ? nameEl.textContent : '') ||
+                        (imgEl ? imgEl.alt : '') ||
+                        ''
+                    ).trim();
+                    const rawImg = (
+                        el.dataset.img ||
+                        el.dataset.image ||
+                        (imgEl ? (imgEl.getAttribute('src') || imgEl.dataset.src || '') : '') ||
+                        ''
+                    ).trim();
+
+                    if (!rawName && !rawImg) return;
+                    const cleanName = rawName || 'Névtelen termék';
+                    let id = (el.dataset.itemId || el.dataset.productId || el.id || slugifyItemId(cleanName)).trim();
+                    if (!id) id = slugifyItemId(cleanName);
+                    while (seenIds.has(id)) {
+                        id = `${id}-${seenIds.size + 1}`;
+                    }
+                    seenIds.add(id);
+                    extracted.push({ id, name: cleanName, defaultImg: rawImg });
+                });
+            }
+
+            if (!extracted.length) {
+                doc.querySelectorAll('img').forEach((imgEl, idx) => {
+                    const src = (imgEl.getAttribute('src') || imgEl.dataset.src || '').trim();
+                    if (!src) return;
+                    const alt = (imgEl.alt || '').trim();
+                    const cleanName = alt || `Termék ${idx + 1}`;
+                    let id = slugifyItemId(cleanName);
+                    while (seenIds.has(id)) {
+                        id = `${id}-${seenIds.size + 1}`;
+                    }
+                    seenIds.add(id);
+                    extracted.push({ id, name: cleanName, defaultImg: src });
+                });
+            }
+
+            return extracted;
+        }
+
+        async function loadPrincessProductsFromFile() {
+            try {
+                const resp = await fetch(`${PRINCESS_SOURCE_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const htmlText = await resp.text();
+                const parsed = extractItemsFromPrincessHtml(htmlText);
+                if (parsed.length) {
+                    bakeryItems = parsed;
+                    renderBakeryGrid();
+                    renderWasteLogs();
+                } else {
+                    showStatus('warning', `A(z) ${PRINCESS_SOURCE_FILE} fájl be lett töltve, de nem találtam benne felismerhető termékeket; a tartalék lista aktív.`);
+                }
+            } catch (_) {
+                showStatus('warning', `A(z) ${PRINCESS_SOURCE_FILE} fájl automatikus beolvasása nem sikerült (helyi megnyitásnál előfordulhat); a tartalék lista aktív.`);
+            }
+        }
 
         function formatDateTimeHu(ts) {
             const d = new Date(ts);
@@ -834,13 +1052,13 @@
         }
 
         function getLogEntryImage(entry) {
-            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === entry.itemId);
+            const item = bakeryItems.find(i => i.id === entry.itemId) || bakeryItems.find(i => i.name === entry.name);
             if (item) return getItemImage(item);
             return entry.imgUrl || '';
         }
 
         function openWastePanelForItem(itemId) {
-            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === itemId);
+            const item = bakeryItems.find(i => i.id === itemId);
             if (!item) return;
 
             const rem = getItemCooldownRemainingMs(item.id);
@@ -857,8 +1075,8 @@
             editingLogIndex = null;
 
             selectedItemId = item.id;
-            selectedBakeryImgEl.src = getItemImage(item);
             selectedBakeryImgEl.alt = item.name;
+            bindSmartImage(selectedBakeryImgEl, getItemImage(item), item.name);
             selectedBakeryNameEl.textContent = item.name;
             wastePanelHintEl.textContent = 'Add meg a selejtezett darabszámot, majd nyomd meg a Mentés gombot.';
             saveWasteBtn.textContent = 'Mentés';
@@ -881,8 +1099,8 @@
             selectedItemId = null;
             editingLogIndex = index;
 
-            selectedBakeryImgEl.src = getLogEntryImage(entry);
             selectedBakeryImgEl.alt = entry.name;
+            bindSmartImage(selectedBakeryImgEl, getLogEntryImage(entry), entry.name);
             selectedBakeryNameEl.textContent = `${entry.name} – javítás (${currentEdits}/${MAX_EDITS_PER_ENTRY})`;
             wastePanelHintEl.textContent = `Jelenlegi darabszám: ${entry.qty} db. Adj meg új darabszámot.`;
             saveWasteBtn.textContent = 'Javítás mentése';
@@ -894,11 +1112,12 @@
 
         saveImgUrlBtn.addEventListener('click', () => {
             if (!editingImgItemId) return;
-            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === editingImgItemId);
+            const item = bakeryItems.find(i => i.id === editingImgItemId);
             if (!item) return;
 
             const trimmed = (imgUrlInputEl.value || '').trim();
             if (trimmed) {
+                resolvedImageCache.delete(trimmed);
                 customImages[item.id] = trimmed;
             } else {
                 delete customImages[item.id];
@@ -918,13 +1137,13 @@
         });
 
         function renderBakeryGrid() {
-            bakeryGridEl.innerHTML = DEFAULT_BAKERY_ITEMS.map((item) => {
+            bakeryGridEl.innerHTML = bakeryItems.map((item) => {
                 const rem = getItemCooldownRemainingMs(item.id);
                 const locked = rem > 0;
                 return `
                     <div class="bakery-tile ${locked ? 'locked' : ''}" data-item-id="${item.id}">
                         <div class="bakery-frame">
-                            <img src="${getItemImage(item)}" alt="${item.name}" class="bakery-thumb">
+                            <img src="" alt="${item.name}" class="bakery-thumb" data-item-thumb="${item.id}">
                         </div>
                         <div class="bakery-footer">
                             <div class="bakery-name">${item.name}</div>
@@ -933,6 +1152,13 @@
                     </div>
                 `;
             }).join('');
+
+            bakeryGridEl.querySelectorAll('img[data-item-thumb]').forEach((imgEl) => {
+                const item = bakeryItems.find(i => i.id === imgEl.dataset.itemThumb);
+                if (item) {
+                    bindSmartImage(imgEl, getItemImage(item), item.name);
+                }
+            });
 
             bakeryGridEl.querySelectorAll('.bakery-tile').forEach((tile) => {
                 tile.addEventListener('click', () => {
@@ -948,7 +1174,6 @@
             }
             wasteLogListEl.innerHTML = wasteLogs.map((entry, idx) => {
                 const timeStr = formatTimeHu(entry.timestamp);
-                const imgSrc = getLogEntryImage(entry);
                 const editCount = entry.editCount || 0;
                 const exhausted = editCount >= MAX_EDITS_PER_ENTRY;
                 const history = Array.isArray(entry.editHistory) ? entry.editHistory : [];
@@ -960,7 +1185,7 @@
                     <div class="log-row">
                         <div class="log-main-line">
                             <div class="log-left">
-                                <img src="${imgSrc}" alt="${entry.name}" class="log-thumb">
+                                <img src="" alt="${entry.name}" class="log-thumb" data-log-thumb="${idx}">
                                 <span class="log-title">${entry.name} · ${entry.qty} db</span>
                             </div>
                             <div class="log-right">
@@ -974,6 +1199,13 @@
                     </div>
                 `;
             }).join('');
+
+            wasteLogListEl.querySelectorAll('img[data-log-thumb]').forEach((imgEl) => {
+                const entry = wasteLogs[Number(imgEl.dataset.logThumb)];
+                if (entry) {
+                    bindSmartImage(imgEl, getLogEntryImage(entry), entry.name);
+                }
+            });
 
             wasteLogListEl.querySelectorAll('button[data-edit-log]').forEach((btn) => {
                 btn.addEventListener('click', () => {
@@ -1021,7 +1253,7 @@
             }
 
             if (!selectedItemId) return;
-            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === selectedItemId);
+            const item = bakeryItems.find(i => i.id === selectedItemId);
             if (!item) return;
 
             const rem = getItemCooldownRemainingMs(item.id);
@@ -1070,6 +1302,7 @@
         loadState();
         renderBakeryGrid();
         renderWasteLogs();
+        loadPrincessProductsFromFile();
     </script>
 </body>
 </html>
