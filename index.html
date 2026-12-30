@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Steve</title>
+    <title>Steve – Munkahelyi modulok</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,7 +27,7 @@
             --surface: transparent;
             --card-bg: #ffffff;
             --card-border: rgba(0, 0, 0, 0.08);
-            --card-hover-border: rgba(0, 113, 227, 0.35);
+            --input-bg: #f5f5f7;
             --text: #1d1d1f;
             --text-secondary: #6e6e73;
             --accent: #0071e3;
@@ -42,7 +42,7 @@
             --surface: transparent;
             --card-bg: #141418;
             --card-border: rgba(255, 255, 255, 0.1);
-            --card-hover-border: rgba(41, 151, 255, 0.45);
+            --input-bg: #1c1c22;
             --text: #f5f5f7;
             --text-secondary: #a1a1a6;
             --accent: #2997ff;
@@ -66,11 +66,18 @@
             touch-action: manipulation;
         }
 
+        input, textarea {
+            -webkit-user-select: text;
+            user-select: text;
+            -webkit-touch-callout: default;
+            touch-action: manipulation;
+        }
+
         html, body {
             min-height: 100%;
             height: auto;
             overflow-x: clip;
-            touch-action: pan-x pan-y;
+            touch-action: manipulation;
         }
 
         img, video {
@@ -79,6 +86,7 @@
             -webkit-touch-callout: none;
             -webkit-user-drag: none;
             pointer-events: none;
+            touch-action: none;
         }
 
         body {
@@ -197,66 +205,69 @@
             flex: 1 0 auto;
             width: min(980px, calc(100% - 32px));
             margin: 0 auto;
-            padding: 20px 0 36px;
+            padding: 20px 0 40px;
         }
 
-        .task-list {
+        .home-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+        }
+
+        .home-title {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .home-subtitle {
+            margin-top: 6px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .menu-list {
             display: flex;
             flex-direction: column;
             gap: 12px;
+            margin-top: 18px;
         }
 
         .task-item {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 14px;
-            padding: 18px 20px;
-            border-radius: 18px;
-            background: var(--card-bg);
+            gap: 12px;
+            padding: 16px 18px;
+            border-radius: 16px;
+            background: var(--input-bg);
             border: 1px solid var(--card-border);
             color: var(--text);
             text-decoration: none;
-            font-size: 17px;
-            font-weight: 600;
-            letter-spacing: -0.01em;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
-            transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.25s ease;
+            transition: border-color 0.15s ease, transform 0.15s ease;
         }
 
         .task-item:hover {
-            transform: translateY(-1px);
-            border-color: var(--card-hover-border);
+            border-color: var(--accent);
         }
 
-        .task-item-left {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            min-width: 0;
-        }
-
-        .task-num {
-            width: 28px;
-            height: 28px;
-            border-radius: 999px;
-            background: rgba(0, 113, 227, 0.12);
-            color: var(--accent);
-            font-size: 13px;
+        .task-title {
+            font-size: 16px;
             font-weight: 700;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
         }
 
-        body.theme-dark .task-num {
-            background: rgba(41, 151, 255, 0.16);
+        .task-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 3px;
         }
 
         .task-arrow {
-            color: var(--text-secondary);
             font-size: 18px;
+            font-weight: 700;
+            color: var(--accent);
             flex-shrink: 0;
         }
     </style>
@@ -274,29 +285,36 @@
     </header>
 
     <main class="page-content" id="pageContent">
-        <nav class="task-list" aria-label="Fő menü">
-            <a href="hccp.html" class="task-item">
-                <span class="task-item-left">
-                    <span class="task-num">1</span>
-                    <span>HCCP hűtők beolvasása</span>
-                </span>
-                <span class="task-arrow" aria-hidden="true">›</span>
-            </a>
-            <a href="#spar-termekek" class="task-item">
-                <span class="task-item-left">
-                    <span class="task-num">2</span>
-                    <span>Spár termékek sütése</span>
-                </span>
-                <span class="task-arrow" aria-hidden="true">›</span>
-            </a>
-            <a href="#princess-termekek" class="task-item">
-                <span class="task-item-left">
-                    <span class="task-num">3</span>
-                    <span>Princess termékek sütése</span>
-                </span>
-                <span class="task-arrow" aria-hidden="true">›</span>
-            </a>
-        </nav>
+        <section class="home-card">
+            <h1 class="home-title">Főoldal</h1>
+            <p class="home-subtitle">Válassz a rendelkezésre álló munkafolyamatok közül.</p>
+
+            <nav class="menu-list" aria-label="Főmenü">
+                <a href="hccp.html" class="task-item">
+                    <div>
+                        <div class="task-title">HCC hűtők beolvasása</div>
+                        <div class="task-desc">Vonalkód-beolvasás normál kamerával és hőmérséklet-ellenőrzés (max. 10 hűtő)</div>
+                    </div>
+                    <span class="task-arrow">›</span>
+                </a>
+
+                <a href="spar.html" class="task-item">
+                    <div>
+                        <div class="task-title">Spár termékek sütése</div>
+                        <div class="task-desc">Spár pékáruk sütési darabszámának rögzítése külön képekkel és 1 órás tiltással</div>
+                    </div>
+                    <span class="task-arrow">›</span>
+                </a>
+
+                <a href="princess.html" class="task-item">
+                    <div>
+                        <div class="task-title">Princess termékek sütése</div>
+                        <div class="task-desc">Princess pékáruk sütési darabszámának rögzítése külön képekkel és 1 órás tiltással</div>
+                    </div>
+                    <span class="task-arrow">›</span>
+                </a>
+            </nav>
+        </section>
     </main>
 
     <script src="lock-schedule.js"></script>
@@ -305,7 +323,7 @@
     <script src="index/steve.footer.js"></script>
 
     <script>
-        // Nagyítás, másolás és média mentésének tiltása
+        // Nagyítás (különösen dupla koppintás), másolás és média mentésének tiltása
         document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
         document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
         document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
@@ -313,10 +331,14 @@
         let lastTouchEnd = 0;
         document.addEventListener('touchend', (e) => {
             const now = Date.now();
-            if (now - lastTouchEnd <= 300) {
+            if (now - lastTouchEnd <= 350) {
                 e.preventDefault();
             }
             lastTouchEnd = now;
+        }, { passive: false });
+
+        document.addEventListener('dblclick', (e) => {
+            e.preventDefault();
         }, { passive: false });
 
         document.addEventListener('wheel', (e) => {
@@ -328,10 +350,14 @@
         });
 
         document.addEventListener('copy', (e) => {
+            const target = e.target;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
             e.preventDefault();
         });
 
         document.addEventListener('cut', (e) => {
+            const target = e.target;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
             e.preventDefault();
         });
 
@@ -339,10 +365,8 @@
             e.preventDefault();
         });
 
-        // Ide írd az SVG vagy kép linkjét; ha üres (''), marad a kézírásos "Steve" logó.
+        // Fejléc, ikonok és téma
         const HEADER_LOGO_URL = 'https://download.logo.wine/logo/SPAR_(retailer)/SPAR_(retailer)-Logo.wine.png';
-
-        // Favicon és kezdőképernyős WebApp ikon linkje.
         const FAVICON_AND_APP_ICON_URL = 'https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig';
 
         const bodyEl = document.body;
