@@ -720,21 +720,37 @@
 
         const BAKE_COOLDOWN_MS = 60 * 60 * 1000;
         const MAX_EDITS_PER_ENTRY = 5;
-        const STORAGE_CUSTOM_IMAGES = 'steve_spar_custom_images_v4';
-        const STORAGE_BAKE_LOGS = 'steve_spar_bake_logs_v4';
-        const STORAGE_BAKE_COOLDOWNS = 'steve_spar_bake_cooldowns_v4';
+        const STORAGE_CUSTOM_IMAGES = 'steve_spar_custom_images_v5';
+        const STORAGE_BAKE_LOGS = 'steve_spar_bake_logs_v5';
+        const STORAGE_BAKE_COOLDOWNS = 'steve_spar_bake_cooldowns_v5';
+
+        function createFallbackSvg(label) {
+            const safeText = String(label || 'Termék').replace(/[<>&"]/g, '');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="#eef0f4"/><text x="160" y="114" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="700" fill="#6e6e73" text-anchor="middle">Kép hamarosan</text><text x="160" y="138" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">${safeText}</text></svg>`;
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
 
         const DEFAULT_BAKERY_ITEMS = [
-            { id: 'croissant', name: 'Croissant', defaultImg: 'https://m.blog.hu/ma/maradokapenzemnel/image/tastino_kak_croi.JPG' },
-            { id: 'kakaos-csiga', name: 'Kakaós csiga', defaultImg: 'https://lipotipekseg.hu/uploads/products/small-dsc117520251115-3-1773818005.webp' },
-            { id: 'turos-batyu', name: 'Túróstáska', defaultImg: 'https://sutnijo.hu/storage/recipes/31568/turos-batyu-15145.jpg' },
-            { id: 'sajtos-kifli', name: 'Sajtos kifli', defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/bB/JD/sajtos-vajas-kifli.jpeg?w=1200&fit=crop&s=461e5bc3d1e40507466a37d9ad5b146a' },
-            { id: 'sajtos-pogacsa', name: 'Sajtos pogácsa', defaultImg: 'https://gaborahazipek.hu/users/default/gaborahazipek/uploads//sajtos-pogacsa.jpg' },
-            { id: 'brios', name: 'Briós', defaultImg: 'https://www.fornetti.hu/files/2/d/brios_fornetti.jpg' },
-            { id: 'bagett', name: 'Francia bagett', defaultImg: 'https://www.kifli.hu/cdn-cgi/image/f=auto,onerror=redirect,w=800,h=600,fit=cover/https://cdn.kifli.hu/images/meals/large/recipe_12311_1777208456478_rustic-french-baguette_715b900d.jpg' },
-            { id: 'fonott-kalacs', name: 'Fonott kalács', defaultImg: 'https://www.felegyhazipekseg.com/wp-content/uploads/2022/08/felegyhazipekseg_fonott_250g_kalacs.jpg' },
-            { id: 'vajas-kifli', name: 'Vajas kifli', defaultImg: 'https://vvpekseg.hu/wp-content/uploads/2023/08/Vajas-kifli-scaled.jpg' },
-            { id: 'almas-papucs', name: 'Almás papucs', defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/ou/iV/almas-papucsok.jpeg?w=1200&fit=crop&s=b7b3ee6dc27e7fef94e905ddc521018a' }
+            { id: 'spar-csaszar', name: 'Spár császár', defaultImg: 'kepek/01-spar-csaszar.jpg' },
+            { id: 'tk-csaszar', name: 'TK császár', defaultImg: 'kepek/02-tk-csaszar.jpg' },
+            { id: 'vagott-suli', name: 'Vágott suli', defaultImg: 'kepek/03-vagott-suli.jpg' },
+            { id: 'kovaszos-cipo', name: 'Kovászos cipó', defaultImg: 'kepek/04-kovaszos-cipo.jpg' },
+            { id: 'retro-kifli', name: 'Retró kifli', defaultImg: 'kepek/05-retro-kifli.jpg' },
+            { id: 'fokhagymas-bagett', name: 'Fokhagymás bagett', defaultImg: 'kepek/06-fokhagymas-bagett.jpg' },
+            { id: 'bolognai-rombusz', name: 'Bolognai rombusz', defaultImg: 'kepek/07-bolognai-rombusz.jpg' },
+            { id: 'pizzas-csiga', name: 'Pizzás csiga', defaultImg: 'kepek/08-pizzas-csiga.jpg' },
+            { id: 'sajttal-szort-pogacsa', name: 'Sajttal szort pogácsa', defaultImg: 'kepek/09-sajttal-szort-pogacsa.jpg' },
+            { id: 'tepertos-hatszog', name: 'Tepertös hatszög', defaultImg: 'kepek/10-tepertos-hatszog.jpg' },
+            { id: 'kolbaszos-rud', name: 'Kolbászos rúd', defaultImg: 'kepek/11-kolbaszos-rud.jpg' },
+            { id: 'sonkas-sajtos-croi', name: 'Sonkás-sajtos croi.', defaultImg: 'kepek/12-sonkas-sajtos-croi.jpg' },
+            { id: 'csokis-mogyoros-croissant', name: 'Csokis-mogyoros croissant', defaultImg: 'kepek/13-csokis-mogyoros-croissant.jpg' },
+            { id: 'kakaos-csiga', name: 'Kakaós csiga', defaultImg: 'kepek/14-kakaos-csiga.jpg' },
+            { id: 'fahejas-csiga', name: 'Fahéjas csiga', defaultImg: 'kepek/15-fahejas-csiga.jpg' },
+            { id: 'turos-taska', name: 'Túrós táska', defaultImg: 'kepek/16-turos-taska.jpg' },
+            { id: 'malnas-kremes', name: 'Málnás krémes', defaultImg: 'kepek/17-malnas-kremes.jpg' },
+            { id: 'csokis-fank', name: 'Csokis fank', defaultImg: 'kepek/18-csokis-fank.jpg' },
+            { id: 'bismarck-fank', name: 'Bismarck fank', defaultImg: 'kepek/19-bismarck-fank.jpg' },
+            { id: 'barackos-fank', name: 'Barackos fank', defaultImg: 'kepek/20-barackos-fank.jpg' }
         ];
 
         const bakeryGridEl = document.getElementById('bakeryGrid');
@@ -835,7 +851,7 @@
         function getLogEntryImage(entry) {
             const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === entry.itemId);
             if (item) return getItemImage(item);
-            return entry.imgUrl || '';
+            return entry.imgUrl || createFallbackSvg(entry.name);
         }
 
         function openBakePanelForItem(itemId) {
@@ -857,6 +873,10 @@
 
             selectedItemId = item.id;
             selectedBakeryImgEl.src = getItemImage(item);
+            selectedBakeryImgEl.onerror = () => {
+                selectedBakeryImgEl.onerror = null;
+                selectedBakeryImgEl.src = createFallbackSvg(item.name);
+            };
             selectedBakeryImgEl.alt = item.name;
             selectedBakeryNameEl.textContent = item.name;
             bakePanelHintEl.textContent = 'Add meg a darabszámot, majd nyomd meg a Mentés gombot.';
@@ -881,6 +901,10 @@
             editingLogIndex = index;
 
             selectedBakeryImgEl.src = getLogEntryImage(entry);
+            selectedBakeryImgEl.onerror = () => {
+                selectedBakeryImgEl.onerror = null;
+                selectedBakeryImgEl.src = createFallbackSvg(entry.name);
+            };
             selectedBakeryImgEl.alt = entry.name;
             selectedBakeryNameEl.textContent = `${entry.name} – javítás (${currentEdits}/${MAX_EDITS_PER_ENTRY})`;
             bakePanelHintEl.textContent = `Jelenlegi darabszám: ${entry.qty} db. Adj meg új darabszámot.`;
@@ -936,10 +960,11 @@
             bakeryGridEl.innerHTML = DEFAULT_BAKERY_ITEMS.map((item) => {
                 const rem = getItemCooldownRemainingMs(item.id);
                 const locked = rem > 0;
+                const fallbackSrc = createFallbackSvg(item.name).replace(/"/g, '&quot;');
                 return `
                     <div class="bakery-tile ${locked ? 'locked' : ''}" data-item-id="${item.id}">
                         <div class="bakery-frame">
-                            <img src="${getItemImage(item)}" alt="${item.name}" class="bakery-thumb">
+                            <img src="${getItemImage(item)}" alt="${item.name}" class="bakery-thumb" onerror="this.onerror=null;this.src='${fallbackSrc}';">
                         </div>
                         <div class="bakery-name">${item.name}</div>
                         ${locked ? `<div class="bakery-lock-note">${formatRemainingMinutes(rem)} tiltva</div>` : ''}
@@ -969,6 +994,7 @@
             bakeLogListEl.innerHTML = bakeLogs.map((entry, idx) => {
                 const timeStr = formatTimeHu(entry.timestamp);
                 const imgSrc = getLogEntryImage(entry);
+                const fallbackSrc = createFallbackSvg(entry.name).replace(/"/g, '&quot;');
                 const editCount = entry.editCount || 0;
                 const exhausted = editCount >= MAX_EDITS_PER_ENTRY;
                 const history = Array.isArray(entry.editHistory) ? entry.editHistory : [];
@@ -980,7 +1006,7 @@
                     <div class="log-row">
                         <div class="log-main-line">
                             <div class="log-left">
-                                <img src="${imgSrc}" alt="${entry.name}" class="log-thumb">
+                                <img src="${imgSrc}" alt="${entry.name}" class="log-thumb" onerror="this.onerror=null;this.src='${fallbackSrc}';">
                                 <span class="log-title">${entry.name} · ${entry.qty} db</span>
                             </div>
                             <div class="log-right">
