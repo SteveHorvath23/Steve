@@ -456,14 +456,20 @@
 
         .log-row {
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
+            flex-direction: column;
+            gap: 8px;
             padding: 10px 14px;
             border-radius: 12px;
             background: var(--input-bg);
             font-size: 14px;
+        }
+
+        .log-main-line {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
         .log-left {
@@ -500,6 +506,19 @@
             color: var(--text-secondary);
             text-align: right;
             flex-shrink: 0;
+        }
+
+        .log-history {
+            font-size: 12px;
+            color: var(--text-secondary);
+            padding-left: 64px;
+            line-height: 1.4;
+        }
+
+        @media (max-width: 640px) {
+            .log-history {
+                padding-left: 0;
+            }
         }
 
         .edit-qty-btn {
@@ -605,7 +624,6 @@
     <script src="index/steve.footer.js"></script>
 
     <script>
-        // Nagyítás (különösen dupla koppintás), másolás és média mentésének tiltása
         document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
         document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
         document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
@@ -647,7 +665,6 @@
             e.preventDefault();
         });
 
-        // Fejléc, ikonok és téma
         const HEADER_LOGO_URL = 'https://download.logo.wine/logo/SPAR_(retailer)/SPAR_(retailer)-Logo.wine.png';
         const FAVICON_AND_APP_ICON_URL = 'https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig';
 
@@ -698,7 +715,6 @@
         applyThemeMode(savedTheme);
         themeButtons.forEach(b => b.addEventListener('click', () => applyThemeMode(b.dataset.theme)));
 
-        // --- Princess 10 pékáru, képlink-szerkesztés oldalon, 3x javítás és 1 órás tiltás ---
         const BAKE_COOLDOWN_MS = 60 * 60 * 1000;
         const MAX_EDITS_PER_ENTRY = 3;
         const STORAGE_CUSTOM_IMAGES = 'steve_princess_custom_images_v4';
@@ -741,12 +757,20 @@
         let editingLogIndex = null;
         let editingImgItemId = null;
 
+        function formatTimeHu(ts) {
+            return new Date(ts).toLocaleTimeString('hu-HU', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
         function loadPrincessState() {
             try {
                 customImages = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_IMAGES) || '{}') || {};
                 bakeLogs = (JSON.parse(localStorage.getItem(STORAGE_BAKE_LOGS) || '[]') || []).map((entry) => ({
                     ...entry,
-                    editCount: typeof entry.editCount === 'number' ? entry.editCount : 0
+                    editCount: typeof entry.editCount === 'number' ? entry.editCount : 0,
+                    editHistory: Array.isArray(entry.editHistory) ? entry.editHistory : []
                 }));
                 bakeCooldowns = JSON.parse(localStorage.getItem(STORAGE_BAKE_COOLDOWNS) || '{}') || {};
             } catch (_) {
@@ -926,25 +950,31 @@
                 return;
             }
             bakeLogListEl.innerHTML = bakeLogs.map((entry, idx) => {
-                const timeStr = new Date(entry.timestamp).toLocaleTimeString('hu-HU', {
-                    hour: '2-digit',
-                    minute: '2-digit'
-                });
+                const timeStr = formatTimeHu(entry.timestamp);
                 const imgSrc = getLogEntryImage(entry);
                 const editCount = entry.editCount || 0;
                 const exhausted = editCount >= MAX_EDITS_PER_ENTRY;
+                const history = Array.isArray(entry.editHistory) ? entry.editHistory : [];
+                const lastEdit = history.length ? history[history.length - 1] : null;
+                const historyText = history.length
+                    ? `Utolsó javítás: ${formatTimeHu(lastEdit.timestamp)} · Előzmény: ${history.map(h => `${h.fromQty} → ${h.toQty} db (${formatTimeHu(h.timestamp)})`).join(', ')}`
+                    : '';
+
                 return `
                     <div class="log-row">
-                        <div class="log-left">
-                            <img src="${imgSrc}" alt="${entry.name}" class="log-thumb">
-                            <span class="log-title">${entry.name} · ${entry.qty} db</span>
+                        <div class="log-main-line">
+                            <div class="log-left">
+                                <img src="${imgSrc}" alt="${entry.name}" class="log-thumb">
+                                <span class="log-title">${entry.name} · ${entry.qty} db</span>
+                            </div>
+                            <div class="log-right">
+                                <span class="log-meta"><span class="badge-ok">Mentve</span> · ${editCount}/${MAX_EDITS_PER_ENTRY} javítás · ${timeStr}</span>
+                                <button type="button" class="edit-qty-btn" data-edit-log="${idx}" ${exhausted ? 'disabled' : ''}>
+                                    ${exhausted ? 'Javítás elfogyott' : 'Javítás'}
+                                </button>
+                            </div>
                         </div>
-                        <div class="log-right">
-                            <span class="log-meta"><span class="badge-ok">Mentve</span> · ${editCount}/${MAX_EDITS_PER_ENTRY} javítás · ${timeStr}</span>
-                            <button type="button" class="edit-qty-btn" data-edit-log="${idx}" ${exhausted ? 'disabled' : ''}>
-                                ${exhausted ? 'Javítás elfogyott' : 'Javítás'}
-                            </button>
-                        </div>
+                        ${historyText ? `<div class="log-history">${historyText}</div>` : ''}
                     </div>
                 `;
             }).join('');
@@ -972,6 +1002,14 @@
                     showStatus('error', `A(z) ${entry.name} bejegyzés már elérte a maximális ${MAX_EDITS_PER_ENTRY} javítási alkalmat.`);
                     return;
                 }
+                const now = Date.now();
+                const prevQty = entry.qty;
+                entry.editHistory = Array.isArray(entry.editHistory) ? entry.editHistory : [];
+                entry.editHistory.push({
+                    fromQty: prevQty,
+                    toQty: qty,
+                    timestamp: now
+                });
                 entry.qty = qty;
                 entry.editCount = currentEdits + 1;
                 savePrincessState();
@@ -982,7 +1020,7 @@
                 qtyInputEl.value = '';
                 bakePanelEl.classList.remove('active');
                 renderBakeLogs();
-                showStatus('success', `${updatedName} darabszáma javítva (${qty} db · ${newEditCount}/${MAX_EDITS_PER_ENTRY} javítás).`);
+                showStatus('success', `${updatedName} darabszáma javítva (${prevQty} → ${qty} db · ${newEditCount}/${MAX_EDITS_PER_ENTRY} javítás · ${formatTimeHu(now)}).`);
                 return;
             }
 
@@ -1003,6 +1041,7 @@
                 name: item.name,
                 qty,
                 editCount: 0,
+                editHistory: [],
                 imgUrl: getItemImage(item),
                 timestamp: now
             });
