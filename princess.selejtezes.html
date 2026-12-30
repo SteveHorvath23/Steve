@@ -298,7 +298,8 @@
             padding: 8px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            justify-content: space-between;
+            gap: 10px;
             cursor: pointer;
             transition: transform 0.15s ease, border-color 0.15s ease;
         }
@@ -313,7 +314,7 @@
 
         .bakery-frame {
             width: 100%;
-            height: 140px;
+            height: 168px;
             border-radius: 12px;
             overflow: hidden;
             background: var(--card-bg);
@@ -325,6 +326,14 @@
             height: 100%;
             display: block;
             object-fit: cover;
+        }
+
+        .bakery-footer {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 2px 4px 4px;
+            margin-top: auto;
         }
 
         .bakery-name {
@@ -340,18 +349,6 @@
             font-weight: 700;
             color: var(--warning);
             text-align: center;
-        }
-
-        .img-edit-btn {
-            align-self: center;
-            border: 1px solid var(--line-color);
-            background: var(--card-bg);
-            color: var(--text);
-            font-size: 11px;
-            font-weight: 600;
-            padding: 5px 12px;
-            border-radius: 999px;
-            cursor: pointer;
         }
 
         .img-edit-panel {
@@ -895,22 +892,6 @@
             qtyInputEl.focus();
         }
 
-        function openImageEditor(itemId, event) {
-            event.stopPropagation();
-            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === itemId);
-            if (!item) return;
-
-            wastePanelEl.classList.remove('active');
-            selectedItemId = null;
-            editingLogIndex = null;
-
-            editingImgItemId = item.id;
-            imgEditTitleEl.textContent = `${item.name} – kép linkjének módosítása`;
-            imgUrlInputEl.value = customImages[item.id] || '';
-            imgEditPanelEl.classList.add('active');
-            imgUrlInputEl.focus();
-        }
-
         saveImgUrlBtn.addEventListener('click', () => {
             if (!editingImgItemId) return;
             const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === editingImgItemId);
@@ -945,9 +926,10 @@
                         <div class="bakery-frame">
                             <img src="${getItemImage(item)}" alt="${item.name}" class="bakery-thumb">
                         </div>
-                        <div class="bakery-name">${item.name}</div>
-                        ${locked ? `<div class="bakery-lock-note">${formatRemainingTime(rem)} tiltva</div>` : ''}
-                        <button type="button" class="img-edit-btn" data-edit-img="${item.id}">Kép</button>
+                        <div class="bakery-footer">
+                            <div class="bakery-name">${item.name}</div>
+                            ${locked ? `<div class="bakery-lock-note">${formatRemainingTime(rem)} tiltva</div>` : ''}
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -955,12 +937,6 @@
             bakeryGridEl.querySelectorAll('.bakery-tile').forEach((tile) => {
                 tile.addEventListener('click', () => {
                     openWastePanelForItem(tile.dataset.itemId);
-                });
-            });
-
-            bakeryGridEl.querySelectorAll('button[data-edit-img]').forEach((btn) => {
-                btn.addEventListener('click', (e) => {
-                    openImageEditor(btn.dataset.editImg, e);
                 });
             });
         }
