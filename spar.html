@@ -298,7 +298,8 @@
             padding: 8px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            justify-content: space-between;
+            gap: 10px;
             cursor: pointer;
             transition: transform 0.15s ease, border-color 0.15s ease;
         }
@@ -313,7 +314,7 @@
 
         .bakery-frame {
             width: 100%;
-            height: 140px;
+            height: 168px;
             border-radius: 12px;
             overflow: hidden;
             background: var(--card-bg);
@@ -325,6 +326,14 @@
             height: 100%;
             display: block;
             object-fit: cover;
+        }
+
+        .bakery-footer {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 2px 4px 4px;
+            margin-top: auto;
         }
 
         .bakery-name {
@@ -340,18 +349,6 @@
             font-weight: 700;
             color: var(--warning);
             text-align: center;
-        }
-
-        .img-edit-btn {
-            align-self: center;
-            border: 1px solid var(--line-color);
-            background: var(--card-bg);
-            color: var(--text);
-            font-size: 11px;
-            font-weight: 600;
-            padding: 5px 12px;
-            border-radius: 999px;
-            cursor: pointer;
         }
 
         .img-edit-panel {
@@ -728,7 +725,7 @@
 
         function createFallbackSvg(label) {
             const safeText = String(label || 'Termék').replace(/[<>&"]/g, '');
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="#eef0f4"/><text x="160" y="114" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="700" fill="#6e6e73" text-anchor="middle">Kép hamarosan</text><text x="160" y="138" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">${safeText}</text></svg>`;
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="#eef0f4"/><text x="160" y="126" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="600" fill="#1d1d1f" text-anchor="middle">${safeText}</text></svg>`;
             return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
         }
 
@@ -737,7 +734,6 @@
             if (!url) return [];
             const candidates = [url];
 
-            // flow.google.com/shared/image/<id> támogatása: közvetlen képpontok és HTML-meta kinyerési tartalék
             const flowMatch = url.match(/^https?:\/\/flow\.google\.com\/shared\/image\/([^/?#]+)/i);
             if (flowMatch && flowMatch[1]) {
                 const id = flowMatch[1];
@@ -1010,22 +1006,6 @@
             qtyInputEl.focus();
         }
 
-        function openImageEditor(itemId, event) {
-            event.stopPropagation();
-            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === itemId);
-            if (!item) return;
-
-            bakePanelEl.classList.remove('active');
-            selectedItemId = null;
-            editingLogIndex = null;
-
-            editingImgItemId = item.id;
-            imgEditTitleEl.textContent = `${item.name} – kép linkjének módosítása`;
-            imgUrlInputEl.value = customImages[item.id] || '';
-            imgEditPanelEl.classList.add('active');
-            imgUrlInputEl.focus();
-        }
-
         saveImgUrlBtn.addEventListener('click', () => {
             if (!editingImgItemId) return;
             const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === editingImgItemId);
@@ -1061,9 +1041,10 @@
                         <div class="bakery-frame">
                             <img src="" alt="${item.name}" class="bakery-thumb" data-item-thumb="${item.id}">
                         </div>
-                        <div class="bakery-name">${item.name}</div>
-                        ${locked ? `<div class="bakery-lock-note">${formatRemainingMinutes(rem)} tiltva</div>` : ''}
-                        <button type="button" class="img-edit-btn" data-edit-img="${item.id}">Kép</button>
+                        <div class="bakery-footer">
+                            <div class="bakery-name">${item.name}</div>
+                            ${locked ? `<div class="bakery-lock-note">${formatRemainingMinutes(rem)} tiltva</div>` : ''}
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -1078,12 +1059,6 @@
             bakeryGridEl.querySelectorAll('.bakery-tile').forEach((tile) => {
                 tile.addEventListener('click', () => {
                     openBakePanelForItem(tile.dataset.itemId);
-                });
-            });
-
-            bakeryGridEl.querySelectorAll('button[data-edit-img]').forEach((btn) => {
-                btn.addEventListener('click', (e) => {
-                    openImageEditor(btn.dataset.editImg, e);
                 });
             });
         }
