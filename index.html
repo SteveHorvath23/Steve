@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Steve – Sütés és selejtezés</title>
+    <title>Steve – Sütés, selejtezés és HACCP</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,6 +32,7 @@
             --text-secondary: #6e6e73;
             --accent: #0071e3;
             --danger: #d92d20;
+            --haccp: #027a48;
             --liquid-bg: rgba(255, 255, 255, 0.84);
             --liquid-border: rgba(255, 255, 255, 0.94);
             --liquid-ring: rgba(0, 0, 0, 0.06);
@@ -48,6 +49,7 @@
             --text-secondary: #a1a1a6;
             --accent: #2997ff;
             --danger: #ff453a;
+            --haccp: #32d74b;
             --liquid-bg: rgba(28, 28, 32, 0.86);
             --liquid-border: rgba(255, 255, 255, 0.18);
             --liquid-ring: rgba(255, 255, 255, 0.06);
@@ -221,6 +223,10 @@
             border-left: 4px solid var(--danger);
         }
 
+        .home-card.haccp-section {
+            border-left: 4px solid var(--haccp);
+        }
+
         .home-title {
             font-size: 22px;
             font-weight: 700;
@@ -235,6 +241,10 @@
 
         .section-heading.waste {
             color: var(--danger);
+        }
+
+        .section-heading.haccp {
+            color: var(--haccp);
         }
 
         .home-subtitle {
@@ -280,6 +290,10 @@
             border-color: var(--danger);
         }
 
+        .category-tile.haccp:hover {
+            border-color: var(--haccp);
+        }
+
         .category-badge {
             display: inline-block;
             align-self: flex-start;
@@ -300,6 +314,15 @@
         .category-tile.waste .category-badge {
             background: rgba(217, 45, 32, 0.12);
             color: var(--danger);
+        }
+
+        .category-tile.haccp .category-badge {
+            background: rgba(2, 122, 72, 0.12);
+            color: var(--haccp);
+        }
+
+        body.theme-dark .category-tile.haccp .category-badge {
+            background: rgba(50, 215, 75, 0.16);
         }
 
         .category-name {
@@ -337,6 +360,10 @@
 
         .category-tile.waste .category-cta {
             color: var(--danger);
+        }
+
+        .category-tile.haccp .category-cta {
+            color: var(--haccp);
         }
     </style>
 </head>
@@ -412,6 +439,26 @@
                                 Princess pékáruk selejtezésének rögzítése és javítása (max. 5x). 12 órán belül nem indítható új selejtezés ugyanarra a termékre.
                             </p>
                             <div class="waste-today-stat" id="princessTodayWasteStat">Ma selejtezve: 0 db</div>
+                        </div>
+                        <span class="category-cta">Megnyitás →</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="home-card haccp-section">
+                <h2 class="section-heading haccp">HACCP</h2>
+                <p class="home-subtitle">
+                    Élelmiszer-biztonsági ellenőrzések, hőmérsékletek és HACCP naplók kezelése.
+                </p>
+
+                <div class="category-grid">
+                    <a href="haccp.html" class="category-tile haccp">
+                        <div>
+                            <span class="category-badge">HACCP</span>
+                            <div class="category-name">HACCP ellenőrzés és napló</div>
+                            <p class="category-desc">
+                                Hűtők, pultok és napi HACCP ellenőrzési bejegyzések megnyitása.
+                            </p>
                         </div>
                         <span class="category-cta">Megnyitás →</span>
                     </a>
