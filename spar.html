@@ -724,10 +724,113 @@
         const STORAGE_BAKE_LOGS = 'steve_spar_bake_logs_v5';
         const STORAGE_BAKE_COOLDOWNS = 'steve_spar_bake_cooldowns_v5';
 
+        const resolvedImageCache = new Map();
+
         function createFallbackSvg(label) {
             const safeText = String(label || 'Termék').replace(/[<>&"]/g, '');
             const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="#eef0f4"/><text x="160" y="114" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="700" fill="#6e6e73" text-anchor="middle">Kép hamarosan</text><text x="160" y="138" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">${safeText}</text></svg>`;
             return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        function buildCandidateUrls(rawUrl) {
+            const url = String(rawUrl || '').trim();
+            if (!url) return [];
+            const candidates = [url];
+
+            // flow.google.com/shared/image/<id> támogatása: közvetlen képpontok és HTML-meta kinyerési tartalék
+            const flowMatch = url.match(/^https?:\/\/flow\.google\.com\/shared\/image\/([^/?#]+)/i);
+            if (flowMatch && flowMatch[1]) {
+                const id = flowMatch[1];
+                candidates.push(`https://flow.google.com/shared/image/${id}?raw=1`);
+                candidates.push(`https://flow.google.com/shared/image/${id}?format=image`);
+            }
+
+            return [...new Set(candidates)];
+        }
+
+        async function tryExtractImageFromHtml(pageUrl) {
+            try {
+                const res = await fetch(pageUrl, { mode: 'cors', credentials: 'omit' });
+                if (!res.ok) return null;
+                const contentType = (res.headers.get('content-type') || '').toLowerCase();
+                if (contentType.startsWith('image/')) {
+                    const blob = await res.blob();
+                    return URL.createObjectURL(blob);
+                }
+                const html = await res.text();
+                const ogMatch = html.match(/<meta[^>]+(?:property=["']og:image(?::secure_url)?["']|name=["']twitter:image(?::src)?["'])[^>]+content=["']([^"']+)["']/i)
+                    || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property=["']og:image(?::secure_url)?["']|name=["']twitter:image(?::src)?["'])/i);
+                if (ogMatch && ogMatch[1]) {
+                    return ogMatch[1].replace(/&amp;/g, '&');
+                }
+            } catch (_) {}
+            return null;
+        }
+
+        function probeImageLoad(src) {
+            return new Promise((resolve) => {
+                const probe = new Image();
+                probe.onload = () => resolve(src);
+                probe.onerror = () => resolve(null);
+                probe.src = src;
+            });
+        }
+
+        async function resolveDisplayableImage(rawUrl, fallbackLabel) {
+            const clean = String(rawUrl || '').trim();
+            if (!clean) return createFallbackSvg(fallbackLabel);
+            if (resolvedImageCache.has(clean)) {
+                return resolvedImageCache.get(clean);
+            }
+
+            const candidates = buildCandidateUrls(clean);
+            for (const cand of candidates) {
+                const loaded = await probeImageLoad(cand);
+                if (loaded) {
+                    resolvedImageCache.set(clean, loaded);
+                    return loaded;
+                }
+            }
+
+            const extracted = await tryExtractImageFromHtml(clean);
+            if (extracted) {
+                const loadedExtracted = await probeImageLoad(extracted);
+                if (loadedExtracted) {
+                    resolvedImageCache.set(clean, loadedExtracted);
+                    return loadedExtracted;
+                }
+            }
+
+            const fallback = createFallbackSvg(fallbackLabel);
+            resolvedImageCache.set(clean, fallback);
+            return fallback;
+        }
+
+        function bindSmartImage(imgEl, rawUrl, fallbackLabel) {
+            const fallback = createFallbackSvg(fallbackLabel);
+            const clean = String(rawUrl || '').trim();
+            imgEl.dataset.rawSrc = clean;
+            imgEl.onerror = () => {
+                imgEl.onerror = null;
+                imgEl.src = fallback;
+            };
+
+            if (!clean) {
+                imgEl.src = fallback;
+                return;
+            }
+
+            if (resolvedImageCache.has(clean)) {
+                imgEl.src = resolvedImageCache.get(clean);
+                return;
+            }
+
+            imgEl.src = clean;
+            resolveDisplayableImage(clean, fallbackLabel).then((resolved) => {
+                if (imgEl.dataset.rawSrc === clean && imgEl.src !== resolved) {
+                    imgEl.src = resolved;
+                }
+            });
         }
 
         const DEFAULT_BAKERY_ITEMS = [
@@ -851,7 +954,7 @@
         function getLogEntryImage(entry) {
             const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === entry.itemId);
             if (item) return getItemImage(item);
-            return entry.imgUrl || createFallbackSvg(entry.name);
+            return entry.imgUrl || '';
         }
 
         function openBakePanelForItem(itemId) {
@@ -872,12 +975,8 @@
             editingLogIndex = null;
 
             selectedItemId = item.id;
-            selectedBakeryImgEl.src = getItemImage(item);
-            selectedBakeryImgEl.onerror = () => {
-                selectedBakeryImgEl.onerror = null;
-                selectedBakeryImgEl.src = createFallbackSvg(item.name);
-            };
             selectedBakeryImgEl.alt = item.name;
+            bindSmartImage(selectedBakeryImgEl, getItemImage(item), item.name);
             selectedBakeryNameEl.textContent = item.name;
             bakePanelHintEl.textContent = 'Add meg a darabszámot, majd nyomd meg a Mentés gombot.';
             saveBakeBtn.textContent = 'Mentés';
@@ -900,12 +999,8 @@
             selectedItemId = null;
             editingLogIndex = index;
 
-            selectedBakeryImgEl.src = getLogEntryImage(entry);
-            selectedBakeryImgEl.onerror = () => {
-                selectedBakeryImgEl.onerror = null;
-                selectedBakeryImgEl.src = createFallbackSvg(entry.name);
-            };
             selectedBakeryImgEl.alt = entry.name;
+            bindSmartImage(selectedBakeryImgEl, getLogEntryImage(entry), entry.name);
             selectedBakeryNameEl.textContent = `${entry.name} – javítás (${currentEdits}/${MAX_EDITS_PER_ENTRY})`;
             bakePanelHintEl.textContent = `Jelenlegi darabszám: ${entry.qty} db. Adj meg új darabszámot.`;
             saveBakeBtn.textContent = 'Javítás mentése';
@@ -938,6 +1033,7 @@
 
             const trimmed = (imgUrlInputEl.value || '').trim();
             if (trimmed) {
+                resolvedImageCache.delete(trimmed);
                 customImages[item.id] = trimmed;
             } else {
                 delete customImages[item.id];
@@ -960,11 +1056,10 @@
             bakeryGridEl.innerHTML = DEFAULT_BAKERY_ITEMS.map((item) => {
                 const rem = getItemCooldownRemainingMs(item.id);
                 const locked = rem > 0;
-                const fallbackSrc = createFallbackSvg(item.name).replace(/"/g, '&quot;');
                 return `
                     <div class="bakery-tile ${locked ? 'locked' : ''}" data-item-id="${item.id}">
                         <div class="bakery-frame">
-                            <img src="${getItemImage(item)}" alt="${item.name}" class="bakery-thumb" onerror="this.onerror=null;this.src='${fallbackSrc}';">
+                            <img src="" alt="${item.name}" class="bakery-thumb" data-item-thumb="${item.id}">
                         </div>
                         <div class="bakery-name">${item.name}</div>
                         ${locked ? `<div class="bakery-lock-note">${formatRemainingMinutes(rem)} tiltva</div>` : ''}
@@ -972,6 +1067,13 @@
                     </div>
                 `;
             }).join('');
+
+            bakeryGridEl.querySelectorAll('img[data-item-thumb]').forEach((imgEl) => {
+                const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === imgEl.dataset.itemThumb);
+                if (item) {
+                    bindSmartImage(imgEl, getItemImage(item), item.name);
+                }
+            });
 
             bakeryGridEl.querySelectorAll('.bakery-tile').forEach((tile) => {
                 tile.addEventListener('click', () => {
@@ -993,8 +1095,6 @@
             }
             bakeLogListEl.innerHTML = bakeLogs.map((entry, idx) => {
                 const timeStr = formatTimeHu(entry.timestamp);
-                const imgSrc = getLogEntryImage(entry);
-                const fallbackSrc = createFallbackSvg(entry.name).replace(/"/g, '&quot;');
                 const editCount = entry.editCount || 0;
                 const exhausted = editCount >= MAX_EDITS_PER_ENTRY;
                 const history = Array.isArray(entry.editHistory) ? entry.editHistory : [];
@@ -1006,7 +1106,7 @@
                     <div class="log-row">
                         <div class="log-main-line">
                             <div class="log-left">
-                                <img src="${imgSrc}" alt="${entry.name}" class="log-thumb" onerror="this.onerror=null;this.src='${fallbackSrc}';">
+                                <img src="" alt="${entry.name}" class="log-thumb" data-log-thumb="${idx}">
                                 <span class="log-title">${entry.name} · ${entry.qty} db</span>
                             </div>
                             <div class="log-right">
@@ -1020,6 +1120,13 @@
                     </div>
                 `;
             }).join('');
+
+            bakeLogListEl.querySelectorAll('img[data-log-thumb]').forEach((imgEl) => {
+                const entry = bakeLogs[Number(imgEl.dataset.logThumb)];
+                if (entry) {
+                    bindSmartImage(imgEl, getLogEntryImage(entry), entry.name);
+                }
+            });
 
             bakeLogListEl.querySelectorAll('button[data-edit-log]').forEach((btn) => {
                 btn.addEventListener('click', () => {
