@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Steve – Munkahelyi modulok</title>
+    <title>Steve – Sütés és selejtezés</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,6 +31,7 @@
             --text: #1d1d1f;
             --text-secondary: #6e6e73;
             --accent: #0071e3;
+            --danger: #d92d20;
             --liquid-bg: rgba(255, 255, 255, 0.84);
             --liquid-border: rgba(255, 255, 255, 0.94);
             --liquid-ring: rgba(0, 0, 0, 0.06);
@@ -46,6 +47,7 @@
             --text: #f5f5f7;
             --text-secondary: #a1a1a6;
             --accent: #2997ff;
+            --danger: #ff453a;
             --liquid-bg: rgba(28, 28, 32, 0.86);
             --liquid-border: rgba(255, 255, 255, 0.18);
             --liquid-ring: rgba(255, 255, 255, 0.06);
@@ -63,13 +65,6 @@
             -ms-user-select: none;
             user-select: none;
             -webkit-touch-callout: none;
-            touch-action: manipulation;
-        }
-
-        input, textarea {
-            -webkit-user-select: text;
-            user-select: text;
-            -webkit-touch-callout: default;
             touch-action: manipulation;
         }
 
@@ -218,7 +213,7 @@
             background: var(--card-bg);
             border: 1px solid var(--card-border);
             border-radius: 20px;
-            padding: 20px;
+            padding: 22px;
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
         }
 
@@ -232,57 +227,88 @@
             margin-top: 6px;
             font-size: 14px;
             color: var(--text-secondary);
+            line-height: 1.45;
         }
 
-        .category-label {
-            font-size: 12px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--text-secondary);
-            margin-bottom: 10px;
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(1, minmax(0, 1fr));
+            gap: 14px;
+            margin-top: 16px;
         }
 
-        .menu-list {
+        @media (min-width: 640px) {
+            .category-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        .category-tile {
             display: flex;
             flex-direction: column;
-            gap: 12px;
-        }
-
-        .task-item {
-            display: flex;
-            align-items: center;
             justify-content: space-between;
             gap: 12px;
-            padding: 16px 18px;
+            padding: 18px;
             border-radius: 16px;
             background: var(--input-bg);
             border: 1px solid var(--card-border);
-            color: var(--text);
             text-decoration: none;
-            transition: border-color 0.15s ease, transform 0.15s ease;
+            color: var(--text);
+            transition: transform 0.15s ease, border-color 0.15s ease;
         }
 
-        .task-item:hover {
+        .category-tile:hover {
             border-color: var(--accent);
+            transform: translateY(-1px);
         }
 
-        .task-title {
-            font-size: 16px;
+        .category-tile.waste:hover {
+            border-color: var(--danger);
+        }
+
+        .category-badge {
+            display: inline-block;
+            align-self: flex-start;
+            font-size: 11px;
             font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(0, 113, 227, 0.12);
+            color: var(--accent);
         }
 
-        .task-desc {
-            font-size: 13px;
-            color: var(--text-secondary);
-            margin-top: 3px;
+        body.theme-dark .category-badge {
+            background: rgba(41, 151, 255, 0.16);
         }
 
-        .task-arrow {
+        .category-tile.waste .category-badge {
+            background: rgba(217, 45, 32, 0.12);
+            color: var(--danger);
+        }
+
+        .category-name {
             font-size: 18px;
             font-weight: 700;
+            margin-top: 8px;
+        }
+
+        .category-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+
+        .category-cta {
+            font-size: 13px;
+            font-weight: 700;
             color: var(--accent);
-            flex-shrink: 0;
+        }
+
+        .category-tile.waste .category-cta {
+            color: var(--danger);
         }
     </style>
 </head>
@@ -299,62 +325,60 @@
     </header>
 
     <main class="page-content" id="pageContent">
-        <div class="home-stack">
-            <section class="home-card">
-                <h1 class="home-title">Főoldal</h1>
-                <p class="home-subtitle">Válassz a rendelkezésre álló munkafolyamatok közül.</p>
+        <section class="home-stack">
+            <div class="home-card">
+                <h1 class="home-title">Sütés és selejtezés</h1>
+                <p class="home-subtitle">
+                    Válaszd ki a kívánt kategóriát. A sütésekhez termékenként 1 órás várakozási idő érvényes, a selejtezésekhez 12 órás várakozási idő, és minden bejegyzés legfeljebb 5 alkalommal javítható.
+                </p>
 
-                <div style="margin-top: 18px;">
-                    <div class="category-label">Sütés és ellenőrzés</div>
-                    <nav class="menu-list" aria-label="Sütés és ellenőrzés">
-                        <a href="hccp.html" class="task-item">
-                            <div>
-                                <div class="task-title">HCC hűtők beolvasása</div>
-                                <div class="task-desc">Vonalkód-beolvasás normál kamerával és hőmérséklet-ellenőrzés (max. 10 hűtő)</div>
-                            </div>
-                            <span class="task-arrow">›</span>
-                        </a>
+                <div class="category-grid">
+                    <a href="spar.html" class="category-tile">
+                        <div>
+                            <span class="category-badge">Sütés · 1 óra</span>
+                            <div class="category-name">Spár termékek sütése</div>
+                            <p class="category-desc">
+                                Spár pékáruk sütésének rögzítése és javítása (max. 5x). Ugyanazon termékhez 1 óránként indítható új sütés.
+                            </p>
+                        </div>
+                        <span class="category-cta">Megnyitás →</span>
+                    </a>
 
-                        <a href="spar.html" class="task-item">
-                            <div>
-                                <div class="task-title">Spár termékek sütése</div>
-                                <div class="task-desc">Spár pékáruk sütési darabszámának rögzítése külön képekkel és 1 órás tiltással</div>
-                            </div>
-                            <span class="task-arrow">›</span>
-                        </a>
+                    <a href="princess.html" class="category-tile">
+                        <div>
+                            <span class="category-badge">Sütés · 1 óra</span>
+                            <div class="category-name">Princess termékek sütése</div>
+                            <p class="category-desc">
+                                Princess pékáruk sütésének rögzítése és javítása (max. 5x). Ugyanazon termékhez 1 óránként indítható új sütés.
+                            </p>
+                        </div>
+                        <span class="category-cta">Megnyitás →</span>
+                    </a>
 
-                        <a href="princess.html" class="task-item">
-                            <div>
-                                <div class="task-title">Princess termékek sütése</div>
-                                <div class="task-desc">Princess pékáruk sütési darabszámának rögzítése külön képekkel és 1 órás tiltással</div>
-                            </div>
-                            <span class="task-arrow">›</span>
-                        </a>
-                    </nav>
+                    <a href="spar.selejtezes.html" class="category-tile waste">
+                        <div>
+                            <span class="category-badge">Selejtezés · 12 óra</span>
+                            <div class="category-name">Spár termékek selejtezése</div>
+                            <p class="category-desc">
+                                Spár pékáruk selejtezésének rögzítése és javítása (max. 5x). Ugyanazon termékhez 12 órán keresztül nem indítható új selejtezés.
+                            </p>
+                        </div>
+                        <span class="category-cta">Megnyitás →</span>
+                    </a>
+
+                    <a href="princess.selejtezes.html" class="category-tile waste">
+                        <div>
+                            <span class="category-badge">Selejtezés · 12 óra</span>
+                            <div class="category-name">Princess termékek selejtezése</div>
+                            <p class="category-desc">
+                                Princess pékáruk selejtezésének rögzítése és javítása (max. 5x). Ugyanazon termékhez 12 órán keresztül nem indítható új selejtezés.
+                            </p>
+                        </div>
+                        <span class="category-cta">Megnyitás →</span>
+                    </a>
                 </div>
-            </section>
-
-            <section class="home-card" aria-labelledby="selejtezesHeading">
-                <div class="category-label" id="selejtezesHeading">Selejtezés</div>
-                <nav class="menu-list" aria-label="Selejtezés">
-                    <a href="spar.selejtezes.html" class="task-item">
-                        <div>
-                            <div class="task-title">Spár termékek selejtezése</div>
-                            <div class="task-desc">Spár pékáruk selejtezett darabszámának rögzítése külön képekkel</div>
-                        </div>
-                        <span class="task-arrow">›</span>
-                    </a>
-
-                    <a href="princess.selejtezes.html" class="task-item">
-                        <div>
-                            <div class="task-title">Princess termékek selejtezése</div>
-                            <div class="task-desc">Princess pékáruk selejtezett darabszámának rögzítése külön képekkel</div>
-                        </div>
-                        <span class="task-arrow">›</span>
-                    </a>
-                </nav>
-            </section>
-        </div>
+            </div>
+        </section>
     </main>
 
     <script src="lock-schedule.js"></script>
@@ -363,7 +387,6 @@
     <script src="index/steve.footer.js"></script>
 
     <script>
-        // Nagyítás (különösen dupla koppintás), másolás és média mentésének tiltása
         document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
         document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
         document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
@@ -390,14 +413,10 @@
         });
 
         document.addEventListener('copy', (e) => {
-            const target = e.target;
-            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
             e.preventDefault();
         });
 
         document.addEventListener('cut', (e) => {
-            const target = e.target;
-            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
             e.preventDefault();
         });
 
@@ -405,7 +424,6 @@
             e.preventDefault();
         });
 
-        // Fejléc, ikonok és téma
         const HEADER_LOGO_URL = 'https://download.logo.wine/logo/SPAR_(retailer)/SPAR_(retailer)-Logo.wine.png';
         const FAVICON_AND_APP_ICON_URL = 'https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig';
 
