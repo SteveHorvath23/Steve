@@ -24,6 +24,18 @@
                 text-align: center;
                 isolation: isolate;
                 overflow: hidden;
+                touch-action: none;
+                overscroll-behavior: none;
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-touch-callout: none;
+                -webkit-user-drag: none;
+            }
+            .lock-screen * {
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-touch-callout: none;
+                -webkit-user-drag: none;
             }
             body.theme-dark .lock-screen {
                 background: #07070b;
@@ -31,6 +43,17 @@
             }
             .lock-screen.active {
                 display: flex;
+            }
+            body.steve-locked,
+            body.steve-locked html {
+                overflow: hidden !important;
+                overscroll-behavior: none !important;
+            }
+            body.steve-locked .lock-screen * {
+                touch-action: none;
+            }
+            body.steve-locked .lock-screen .theme-seg-btn {
+                touch-action: manipulation;
             }
             .lock-event-bg {
                 position: absolute;
@@ -121,6 +144,7 @@
                 line-height: 1;
                 color: #1d1d1f;
                 text-shadow: 0 4px 18px rgba(255, 255, 255, 0.65);
+                pointer-events: none;
             }
             body.theme-dark .lock-logo {
                 color: #f5f5f7;
@@ -134,6 +158,7 @@
                 background: rgba(255, 255, 255, 0.72);
                 backdrop-filter: blur(18px);
                 border: 1px solid rgba(255, 255, 255, 0.9);
+                pointer-events: none;
             }
             body.theme-dark .lock-badge {
                 background: rgba(255, 255, 255, 0.14);
@@ -144,6 +169,7 @@
                 flex-direction: column;
                 gap: 6px;
                 max-width: 520px;
+                pointer-events: none;
             }
             .lock-line--lead {
                 font-size: 22px;
@@ -162,6 +188,7 @@
                 background: rgba(255, 255, 255, 0.65);
                 backdrop-filter: blur(16px);
                 border: 1px solid rgba(255, 255, 255, 0.88);
+                pointer-events: none;
             }
             body.theme-dark .lock-clock {
                 background: rgba(255, 255, 255, 0.12);
@@ -206,6 +233,68 @@
         try { localStorage.setItem('steve_theme_mode', valid); } catch (_) {}
     }
 
+    function isLockActive(el) {
+        return Boolean(el && el.classList.contains('active'));
+    }
+
+    function bindGuards(el) {
+        if (!el || el.dataset.steveLockGuarded === '1') return;
+        el.dataset.steveLockGuarded = '1';
+
+        const blockEvent = (e) => {
+            if (!isLockActive(el)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            return false;
+        };
+
+        ['contextmenu', 'selectstart', 'dragstart', 'copy', 'cut', 'paste', 'gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => {
+            el.addEventListener(ev, blockEvent, { capture: true, passive: false });
+        });
+
+        el.addEventListener('wheel', (e) => {
+            if (!isLockActive(el)) return;
+            if (e.deltaY > 0 || e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, { capture: true, passive: false });
+
+        el.addEventListener('touchmove', (e) => {
+            if (!isLockActive(el)) return;
+            if ((e.touches && e.touches.length > 1) || e.cancelable) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, { capture: true, passive: false });
+
+        window.addEventListener('wheel', (e) => {
+            if (!isLockActive(el)) return;
+            if (e.deltaY > 0 || e.ctrlKey || e.metaKey) {
+                e.preventDefault();
+            }
+        }, { capture: true, passive: false });
+
+        window.addEventListener('touchmove', (e) => {
+            if (!isLockActive(el)) return;
+            if ((e.touches && e.touches.length > 1) || e.cancelable) {
+                e.preventDefault();
+            }
+        }, { capture: true, passive: false });
+
+        document.addEventListener('keydown', (e) => {
+            if (!isLockActive(el)) return;
+            const k = (e.key || '').toLowerCase();
+            const isZoomKey = (e.ctrlKey || e.metaKey) && (k === '+' || k === '=' || k === '-' || k === '_' || k === '0');
+            const isCopyOrSave = (e.ctrlKey || e.metaKey) && (k === 'c' || k === 'x' || k === 'a' || k === 's' || k === 'u' || k === 'p');
+            const isScrollDown = k === ' ' || k === 'pagedown' || k === 'arrowdown' || k === 'end';
+            if (isZoomKey || isCopyOrSave || isScrollDown || e.key === 'PrintScreen' || e.keyCode === 44) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, { capture: true });
+    }
+
     function ensureDom() {
         let el = document.getElementById('lockScreen');
         if (!el) {
@@ -236,6 +325,7 @@
                 btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
             });
         }
+        bindGuards(el);
         const cp = el.querySelector('[data-dynamic-copyright]');
         if (cp) cp.textContent = getCopyrightText();
         return el;
@@ -286,16 +376,18 @@
     }
 
     async function check(shouldSync = false) {
+        const now = new Date();
         if (!window.SteveLockEngine) {
             applyState({ locked: false });
             return;
         }
         try {
+            if (typeof window.SteveLockEngine.check === 'function') {
+                applyState(window.SteveLockEngine.check(now));
+            }
             if (shouldSync && typeof window.SteveLockEngine.sync === 'function') {
-                const res = await window.SteveLockEngine.sync(new Date(), false);
+                const res = await window.SteveLockEngine.sync(now, false);
                 applyState(res);
-            } else if (typeof window.SteveLockEngine.check === 'function') {
-                applyState(window.SteveLockEngine.check(new Date()));
             }
         } catch (_) {
             applyState({ locked: false });
@@ -322,15 +414,11 @@
     }
 
     window.addEventListener('pageshow', () => {
-        hideSplashIfPresent();
-        check(true);
-    });
-
-    function hideSplashIfPresent() {
         if (window.SteveSplash && typeof window.SteveSplash.hide === 'function') {
             window.SteveSplash.hide();
         }
-    }
+        check(true);
+    });
 
     window.SteveLockScreen = { check, applyTheme, init };
 })();
