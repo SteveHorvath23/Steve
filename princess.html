@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Princess termékek sütése – Steve</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" type="image/png" href="https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig">
+    <link rel="shortcut icon" href="https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig">
+    <link rel="apple-touch-icon" sizes="180x180" href="https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig">
+    <link rel="apple-touch-icon" href="https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig">
+
+    <link rel="manifest" href="manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Steve">
+    <meta name="theme-color" content="#f5f5f7">
+
+    <style>
+        :root {
+            --bg: #f5f5f7;
+            --surface: transparent;
+            --card-bg: #ffffff;
+            --card-border: rgba(0, 0, 0, 0.08);
+            --input-bg: #f5f5f7;
+            --text: #1d1d1f;
+            --text-secondary: #6e6e73;
+            --accent: #0071e3;
+            --success: #1a8917;
+            --danger: #d92d20;
+            --warning: #b54708;
+            --liquid-bg: rgba(255, 255, 255, 0.84);
+            --liquid-border: rgba(255, 255, 255, 0.94);
+            --liquid-ring: rgba(0, 0, 0, 0.06);
+            --line-color: rgba(0, 0, 0, 0.12);
+        }
+
+        body.theme-dark {
+            --bg: #07070a;
+            --surface: transparent;
+            --card-bg: #141418;
+            --card-border: rgba(255, 255, 255, 0.1);
+            --input-bg: #1c1c22;
+            --text: #f5f5f7;
+            --text-secondary: #a1a1a6;
+            --accent: #2997ff;
+            --success: #32d74b;
+            --danger: #ff453a;
+            --warning: #ff9f0a;
+            --liquid-bg: rgba(28, 28, 32, 0.86);
+            --liquid-border: rgba(255, 255, 255, 0.18);
+            --liquid-ring: rgba(255, 255, 255, 0.06);
+            --line-color: rgba(255, 255, 255, 0.14);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+        }
+
+        input, textarea {
+            -webkit-user-select: text;
+            user-select: text;
+            -webkit-touch-callout: default;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            min-height: 100%;
+            height: auto;
+            overflow-x: clip;
+            touch-action: manipulation;
+        }
+
+        img, video {
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-user-drag: none;
+            pointer-events: none;
+            touch-action: none;
+        }
+
+        body {
+            min-height: 100dvh;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            padding-top: calc(76px + env(safe-area-inset-top));
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        header {
+            position: fixed;
+            top: calc(12px + env(safe-area-inset-top));
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(980px, calc(100% - 24px));
+            height: 54px;
+            padding: 0 12px 0 16px;
+            border-radius: 999px;
+            background: var(--liquid-bg);
+            backdrop-filter: blur(28px) saturate(200%);
+            -webkit-backdrop-filter: blur(28px) saturate(200%);
+            border: 1px solid var(--liquid-border);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.07), 0 0 0 0.5px var(--liquid-ring);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            overflow: visible;
+            z-index: 1000;
+        }
+
+        .logo {
+            text-decoration: none;
+            color: var(--text);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-start;
+            margin-right: auto;
+            position: relative;
+            z-index: 1;
+            min-width: 0;
+        }
+
+        .logo-handwriting {
+            font-family: 'Caveat', cursive;
+            font-size: 34px;
+            font-weight: 600;
+            transform: rotate(-2.5deg) translateY(1px);
+            line-height: 1;
+            display: inline-block;
+        }
+
+        .logo-img {
+            max-height: 162px;
+            max-width: 820px;
+            width: auto;
+            height: auto;
+            display: block;
+            object-fit: contain;
+            object-position: left center;
+        }
+
+        @media (max-width: 640px) {
+            header {
+                padding: 0 8px 0 12px;
+                width: calc(100% - 16px);
+                overflow: visible;
+            }
+            .logo-img {
+                max-height: 104px;
+                max-width: 290px;
+            }
+            .theme-seg-btn {
+                font-size: 11px;
+                padding: 5px 8px;
+            }
+        }
+
+        body.theme-dark .logo-img {
+            filter: invert(1);
+        }
+
+        .theme-segmented {
+            display: inline-flex;
+            padding: 2px;
+            border-radius: 999px;
+            border: 1.5px solid var(--accent);
+            background: var(--liquid-bg);
+            margin-left: auto;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 2;
+        }
+
+        .theme-seg-btn {
+            border: none;
+            background: transparent;
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 11px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .theme-seg-btn.active {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .page-content {
+            flex: 1 0 auto;
+            width: min(980px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 20px 0 40px;
+        }
+
+        #princessContent {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .princess-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+        }
+
+        .princess-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .princess-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .princess-subtitle {
+            margin-top: 6px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .status-banner {
+            padding: 14px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .status-banner.show {
+            display: block;
+        }
+
+        .status-banner.error {
+            background: rgba(217, 45, 32, 0.12);
+            color: var(--danger);
+            border: 1px solid rgba(217, 45, 32, 0.28);
+        }
+
+        .status-banner.warning {
+            background: rgba(181, 71, 8, 0.12);
+            color: var(--warning);
+            border: 1px solid rgba(181, 71, 8, 0.28);
+        }
+
+        .status-banner.success {
+            background: rgba(26, 137, 23, 0.12);
+            color: var(--success);
+            border: 1px solid rgba(26, 137, 23, 0.28);
+        }
+
+        .princess-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        @media (min-width: 720px) {
+            .princess-grid {
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+            }
+        }
+
+        .bakery-tile {
+            background: var(--input-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+
+        .bakery-tile:hover {
+            border-color: var(--accent);
+        }
+
+        .bakery-tile.locked {
+            opacity: 0.65;
+        }
+
+        .bakery-thumb {
+            width: 72px;
+            height: 72px;
+            border-radius: 12px;
+            object-fit: cover;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+        }
+
+        .bakery-name {
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        .bakery-meta {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .bakery-lock-note {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--warning);
+        }
+
+        .img-edit-btn {
+            border: 1px solid var(--line-color);
+            background: var(--card-bg);
+            color: var(--text);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .bake-panel {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            border-left: 4px solid var(--accent);
+        }
+
+        .bake-panel.active {
+            display: flex;
+        }
+
+        .bake-selected-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .bake-selected-thumb {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            object-fit: cover;
+            border: 1px solid var(--card-border);
+        }
+
+        .bake-form-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            max-width: 520px;
+        }
+
+        .princess-input {
+            flex: 1 1 180px;
+            background: var(--input-bg);
+            color: var(--text);
+            border: 1px solid var(--line-color);
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .princess-input:focus {
+            border-color: var(--accent);
+        }
+
+        .btn-primary {
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 12px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-decoration: none;
+        }
+
+        .btn-secondary {
+            border: 1px solid var(--card-border);
+            background: var(--input-bg);
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            padding: 11px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-decoration: none;
+        }
+
+        .log-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .log-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: var(--input-bg);
+            font-size: 14px;
+        }
+
+        .log-title {
+            font-weight: 700;
+        }
+
+        .log-meta {
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-align: right;
+        }
+
+        .badge-ok {
+            color: var(--success);
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <header id="steveHeader">
+        <a href="index.html" class="logo" id="headerLogo" aria-label="Steve főoldal">
+            <span class="logo-handwriting">Steve</span>
+        </a>
+        <div class="theme-segmented" role="group" aria-label="Téma választása">
+            <button type="button" class="theme-seg-btn" data-theme="light">Világos</button>
+            <button type="button" class="theme-seg-btn" data-theme="dark">Sötét</button>
+            <button type="button" class="theme-seg-btn active" data-theme="auto">Auto</button>
+        </div>
+    </header>
+
+    <main class="page-content" id="pageContent">
+        <section id="princessContent">
+            <div class="princess-card">
+                <div class="princess-top-row">
+                    <h1 class="princess-title">Princess termékek sütése</h1>
+                    <a href="index.html" class="btn-secondary">Vissza a főoldalra</a>
+                </div>
+                <p class="princess-subtitle">
+                    Kattints egy pékárura a darabszám megadásához és mentéséhez. Ugyanazon pékáruhoz 1 órán belül nem indítható új sütés.
+                </p>
+
+                <div class="princess-grid" id="bakeryGrid"></div>
+            </div>
+
+            <div class="status-banner" id="princessStatus" role="alert"></div>
+
+            <div class="princess-card bake-panel" id="bakePanel">
+                <div class="bake-selected-head">
+                    <img src="" alt="" class="bake-selected-thumb" id="selectedBakeryImg">
+                    <div>
+                        <strong id="selectedBakeryName">Válassz pékárut</strong>
+                        <div class="princess-subtitle" id="selectedBakerySpec">Sütési adatok</div>
+                    </div>
+                </div>
+
+                <div class="bake-form-row">
+                    <input
+                        type="number"
+                        min="1"
+                        step="1"
+                        id="qtyInput"
+                        class="princess-input"
+                        placeholder="Darabszám (mennyit sütsz?)"
+                    >
+                    <button type="button" class="btn-primary" id="saveBakeBtn">Mentés</button>
+                    <button type="button" class="btn-secondary" id="cancelBakeBtn">Mégse</button>
+                </div>
+            </div>
+
+            <div class="princess-card">
+                <strong>Elmentett sütések</strong>
+                <div class="log-list" id="bakeLogList">
+                    <p class="princess-subtitle">Még nincs elmentett sütés.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="lock-schedule.js"></script>
+    <script src="steve-splash.js"></script>
+    <script src="steve-lock.js"></script>
+    <script src="index/steve.footer.js"></script>
+
+    <script>
+        // Nagyítás (különösen dupla koppintás), másolás és média mentésének tiltása
+        document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+        document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+        document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 350) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, { passive: false });
+
+        document.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+        }, { passive: false });
+
+        document.addEventListener('wheel', (e) => {
+            if (e.ctrlKey || e.metaKey) e.preventDefault();
+        }, { passive: false });
+
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+
+        document.addEventListener('copy', (e) => {
+            const target = e.target;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+            e.preventDefault();
+        });
+
+        document.addEventListener('cut', (e) => {
+            const target = e.target;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+            e.preventDefault();
+        });
+
+        document.addEventListener('dragstart', (e) => {
+            e.preventDefault();
+        });
+
+        // Fejléc, ikonok és téma
+        const HEADER_LOGO_URL = 'https://download.logo.wine/logo/SPAR_(retailer)/SPAR_(retailer)-Logo.wine.png';
+        const FAVICON_AND_APP_ICON_URL = 'https://play-lh.googleusercontent.com/uLGF_neudXhtO4Ne9A8PAOu45vixW7luoxecBaFXhOwTfcvBiC0IZL8ym5ygkuooBslm7Iwx-1LrpUFcAiL5Ig';
+
+        const bodyEl = document.body;
+        const headerLogo = document.getElementById('headerLogo');
+        const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+        const themeButtons = document.querySelectorAll('.theme-seg-btn');
+        const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function applyIcons(url) {
+            const cleanUrl = (url || '').trim();
+            if (!cleanUrl) return;
+            document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach((el) => {
+                el.setAttribute('href', cleanUrl);
+            });
+        }
+        applyIcons(FAVICON_AND_APP_ICON_URL);
+
+        function restoreHandwritingLogo() {
+            if (!headerLogo) return;
+            headerLogo.innerHTML = '<span class="logo-handwriting">Steve</span>';
+        }
+
+        if (headerLogo && HEADER_LOGO_URL.trim() !== '') {
+            const img = document.createElement('img');
+            img.src = HEADER_LOGO_URL.trim();
+            img.alt = 'Steve';
+            img.className = 'logo-img';
+            img.onerror = restoreHandwritingLogo;
+            headerLogo.innerHTML = '';
+            headerLogo.appendChild(img);
+        }
+
+        function applyThemeMode(mode) {
+            const valid = ['light', 'dark', 'auto'].includes(mode) ? mode : 'auto';
+            const isDark = valid === 'dark' || (valid === 'auto' && systemDarkQuery.matches);
+            bodyEl.classList.toggle('theme-dark', isDark);
+            if (metaThemeColor) metaThemeColor.setAttribute('content', isDark ? '#07070a' : '#f5f5f7');
+            themeButtons.forEach(b => b.classList.toggle('active', b.dataset.theme === valid));
+            try { localStorage.setItem('steve_theme_mode', valid); } catch (_) {}
+            if (window.SteveLockScreen && typeof window.SteveLockScreen.applyTheme === 'function') {
+                window.SteveLockScreen.applyTheme(valid);
+            }
+        }
+
+        let savedTheme = 'auto';
+        try { savedTheme = localStorage.getItem('steve_theme_mode') || 'auto'; } catch (_) {}
+        applyThemeMode(savedTheme);
+        themeButtons.forEach(b => b.addEventListener('click', () => applyThemeMode(b.dataset.theme)));
+
+        // --- Princess 10 pékáru, egyedi képek, darabszám-mentés és 1 órás tiltás ---
+        const BAKE_COOLDOWN_MS = 60 * 60 * 1000;
+        const STORAGE_CUSTOM_IMAGES = 'steve_princess_custom_images_v1';
+        const STORAGE_BAKE_LOGS = 'steve_princess_bake_logs_v1';
+        const STORAGE_BAKE_COOLDOWNS = 'steve_princess_bake_cooldowns_v1';
+
+        const DEFAULT_BAKERY_ITEMS = [
+            { id: 'princess-kifli', name: 'Kifli', tempC: 200, minutes: 12, defaultImg: 'https://vvpekseg.hu/wp-content/uploads/2023/08/Vajas-kifli-scaled.jpg' },
+            { id: 'princess-zsemle', name: 'Zsemle', tempC: 205, minutes: 14, defaultImg: 'https://gaborahazipek.hu/users/default/gaborahazipek/uploads//sajtos-pogacsa.jpg' },
+            { id: 'princess-parnacska', name: 'Párnácska', tempC: 185, minutes: 15, defaultImg: 'https://sutnijo.hu/storage/recipes/31568/turos-batyu-15145.jpg' },
+            { id: 'princess-fank', name: 'Fánk', tempC: 180, minutes: 13, defaultImg: 'https://www.fornetti.hu/files/2/d/brios_fornetti.jpg' },
+            { id: 'princess-bejgli', name: 'Bejgli', tempC: 175, minutes: 22, defaultImg: 'https://www.felegyhazipekseg.com/wp-content/uploads/2022/08/felegyhazipekseg_fonott_250g_kalacs.jpg' },
+            { id: 'princess-pozsonyi', name: 'Pozsonyi kifli', tempC: 180, minutes: 16, defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/bB/JD/sajtos-vajas-kifli.jpeg?w=1200&fit=crop&s=461e5bc3d1e40507466a37d9ad5b146a' },
+            { id: 'princess-stangli', name: 'Sós stangli', tempC: 210, minutes: 12, defaultImg: 'https://www.kifli.hu/cdn-cgi/image/f=auto,onerror=redirect,w=800,h=600,fit=cover/https://cdn.kifli.hu/images/meals/large/recipe_12311_1777208456478_rustic-french-baguette_715b900d.jpg' },
+            { id: 'princess-retes', name: 'Túrós rétes', tempC: 190, minutes: 18, defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/ou/iV/almas-papucsok.jpeg?w=1200&fit=crop&s=b7b3ee6dc27e7fef94e905ddc521018a' },
+            { id: 'princess-meggyes', name: 'Meggyes papucs', tempC: 190, minutes: 15, defaultImg: 'https://m.blog.hu/ma/maradokapenzemnel/image/tastino_kak_croi.JPG' },
+            { id: 'princess-csokis', name: 'Csokis tekercs', tempC: 185, minutes: 16, defaultImg: 'https://lipotipekseg.hu/uploads/products/small-dsc117520251115-3-1773818005.webp' }
+        ];
+
+        const bakeryGridEl = document.getElementById('bakeryGrid');
+        const statusEl = document.getElementById('princessStatus');
+        const bakePanelEl = document.getElementById('bakePanel');
+        const selectedBakeryImgEl = document.getElementById('selectedBakeryImg');
+        const selectedBakeryNameEl = document.getElementById('selectedBakeryName');
+        const selectedBakerySpecEl = document.getElementById('selectedBakerySpec');
+        const qtyInputEl = document.getElementById('qtyInput');
+        const saveBakeBtn = document.getElementById('saveBakeBtn');
+        const cancelBakeBtn = document.getElementById('cancelBakeBtn');
+        const bakeLogListEl = document.getElementById('bakeLogList');
+
+        let customImages = {};
+        let bakeLogs = [];
+        let bakeCooldowns = {};
+        let selectedItemId = null;
+
+        function loadPrincessState() {
+            try {
+                customImages = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_IMAGES) || '{}') || {};
+                bakeLogs = JSON.parse(localStorage.getItem(STORAGE_BAKE_LOGS) || '[]') || [];
+                bakeCooldowns = JSON.parse(localStorage.getItem(STORAGE_BAKE_COOLDOWNS) || '{}') || {};
+            } catch (_) {
+                customImages = {};
+                bakeLogs = [];
+                bakeCooldowns = {};
+            }
+        }
+
+        function savePrincessState() {
+            try {
+                localStorage.setItem(STORAGE_CUSTOM_IMAGES, JSON.stringify(customImages));
+                localStorage.setItem(STORAGE_BAKE_LOGS, JSON.stringify(bakeLogs));
+                localStorage.setItem(STORAGE_BAKE_COOLDOWNS, JSON.stringify(bakeCooldowns));
+            } catch (_) {}
+        }
+
+        function showStatus(type, message) {
+            statusEl.className = `status-banner show ${type}`;
+            statusEl.textContent = message;
+        }
+
+        function formatRemainingMinutes(ms) {
+            const totalMin = Math.max(1, Math.ceil(ms / 60000));
+            if (totalMin >= 60) {
+                const h = Math.floor(totalMin / 60);
+                const m = totalMin % 60;
+                return m > 0 ? `${h} óra ${m} perc` : `${h} óra`;
+            }
+            return `${totalMin} perc`;
+        }
+
+        function getItemCooldownRemainingMs(itemId) {
+            const lastTs = bakeCooldowns[itemId];
+            if (typeof lastTs !== 'number') return 0;
+            const elapsed = Date.now() - lastTs;
+            return elapsed < BAKE_COOLDOWN_MS ? BAKE_COOLDOWN_MS - elapsed : 0;
+        }
+
+        function getItemImage(item) {
+            const customUrl = (customImages[item.id] || '').trim();
+            return customUrl || item.defaultImg;
+        }
+
+        function openBakePanelForItem(itemId) {
+            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === itemId);
+            if (!item) return;
+
+            const rem = getItemCooldownRemainingMs(item.id);
+            if (rem > 0) {
+                showStatus('error', `A(z) ${item.name} pékáruhoz 1 órán belül nem indítható új sütés. Próbáld újra ${formatRemainingMinutes(rem)} múlva.`);
+                bakePanelEl.classList.remove('active');
+                selectedItemId = null;
+                return;
+            }
+
+            selectedItemId = item.id;
+            selectedBakeryImgEl.src = getItemImage(item);
+            selectedBakeryImgEl.alt = item.name;
+            selectedBakeryNameEl.textContent = item.name;
+            selectedBakerySpecEl.textContent = `${item.tempC} °C · ${item.minutes} perc`;
+            qtyInputEl.value = '';
+            bakePanelEl.classList.add('active');
+            qtyInputEl.focus();
+        }
+
+        function editItemImage(itemId, event) {
+            event.stopPropagation();
+            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === itemId);
+            if (!item) return;
+
+            const currentVal = customImages[item.id] || '';
+            const nextUrl = window.prompt(
+                `${item.name} – add meg a kép URL-jét (üresen hagyva visszaáll az alapértelmezettre):`,
+                currentVal
+            );
+            if (nextUrl === null) return;
+
+            const trimmed = nextUrl.trim();
+            if (trimmed) {
+                customImages[item.id] = trimmed;
+            } else {
+                delete customImages[item.id];
+            }
+            savePrincessState();
+            renderBakeryGrid();
+            if (selectedItemId === item.id) {
+                selectedBakeryImgEl.src = getItemImage(item);
+            }
+            showStatus('success', `${item.name} képe frissítve.`);
+        }
+
+        function renderBakeryGrid() {
+            bakeryGridEl.innerHTML = DEFAULT_BAKERY_ITEMS.map((item) => {
+                const rem = getItemCooldownRemainingMs(item.id);
+                const locked = rem > 0;
+                return `
+                    <div class="bakery-tile ${locked ? 'locked' : ''}" data-item-id="${item.id}">
+                        <img src="${getItemImage(item)}" alt="${item.name}" class="bakery-thumb">
+                        <div class="bakery-name">${item.name}</div>
+                        <div class="bakery-meta">${item.tempC} °C · ${item.minutes} p</div>
+                        ${locked ? `<div class="bakery-lock-note">${formatRemainingMinutes(rem)} tiltva</div>` : ''}
+                        <button type="button" class="img-edit-btn" data-edit-img="${item.id}">Kép</button>
+                    </div>
+                `;
+            }).join('');
+
+            bakeryGridEl.querySelectorAll('.bakery-tile').forEach((tile) => {
+                tile.addEventListener('click', () => {
+                    openBakePanelForItem(tile.dataset.itemId);
+                });
+            });
+
+            bakeryGridEl.querySelectorAll('button[data-edit-img]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    editItemImage(btn.dataset.editImg, e);
+                });
+            });
+        }
+
+        function renderBakeLogs() {
+            if (!bakeLogs.length) {
+                bakeLogListEl.innerHTML = '<p class="princess-subtitle">Még nincs elmentett sütés.</p>';
+                return;
+            }
+            bakeLogListEl.innerHTML = bakeLogs.map((entry) => {
+                const timeStr = new Date(entry.timestamp).toLocaleTimeString('hu-HU', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                return `
+                    <div class="log-row">
+                        <span class="log-title">${entry.name} · ${entry.qty} db</span>
+                        <span class="log-meta">${entry.tempC} °C · ${entry.minutes} perc · <span class="badge-ok">Mentve</span> · ${timeStr}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        saveBakeBtn.addEventListener('click', () => {
+            if (!selectedItemId) return;
+            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === selectedItemId);
+            if (!item) return;
+
+            const rem = getItemCooldownRemainingMs(item.id);
+            if (rem > 0) {
+                showStatus('error', `A(z) ${item.name} pékáruhoz 1 órán belül nem indítható új sütés. Próbáld újra ${formatRemainingMinutes(rem)} múlva.`);
+                return;
+            }
+
+            const qty = Math.floor(Number(qtyInputEl.value));
+            if (!qty || qty < 1) {
+                showStatus('error', 'Add meg a darabszámot (legalább 1 db).');
+                qtyInputEl.focus();
+                return;
+            }
+
+            const now = Date.now();
+            bakeCooldowns[item.id] = now;
+            bakeLogs.unshift({
+                itemId: item.id,
+                name: item.name,
+                qty,
+                tempC: item.tempC,
+                minutes: item.minutes,
+                timestamp: now
+            });
+            savePrincessState();
+
+            selectedItemId = null;
+            bakePanelEl.classList.remove('active');
+            qtyInputEl.value = '';
+            renderBakeryGrid();
+            renderBakeLogs();
+            showStatus('success', `${item.name} (${qty} db) sütése elmentve. Új sütés ehhez a pékáruhoz 1 óra múlva indítható.`);
+        });
+
+        qtyInputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveBakeBtn.click();
+            }
+        });
+
+        cancelBakeBtn.addEventListener('click', () => {
+            selectedItemId = null;
+            bakePanelEl.classList.remove('active');
+            qtyInputEl.value = '';
+        });
+
+        setInterval(renderBakeryGrid, 30000);
+
+        loadPrincessState();
+        renderBakeryGrid();
+        renderBakeLogs();
+    </script>
+</body>
+</html>
