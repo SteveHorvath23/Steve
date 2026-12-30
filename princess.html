@@ -281,13 +281,13 @@
         .princess-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px;
+            gap: 14px;
             margin-top: 14px;
         }
 
         @media (min-width: 720px) {
             .princess-grid {
-                grid-template-columns: repeat(5, minmax(0, 1fr));
+                grid-template-columns: repeat(4, minmax(0, 1fr));
             }
         }
 
@@ -295,11 +295,9 @@
             background: var(--input-bg);
             border: 1px solid var(--card-border);
             border-radius: 16px;
-            padding: 10px;
+            padding: 8px;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            text-align: center;
             gap: 8px;
             cursor: pointer;
             transition: transform 0.15s ease, border-color 0.15s ease;
@@ -313,41 +311,58 @@
             opacity: 0.65;
         }
 
-        .bakery-thumb {
-            width: 72px;
-            height: 72px;
+        .bakery-frame {
+            width: 100%;
+            height: 140px;
             border-radius: 12px;
-            object-fit: cover;
+            overflow: hidden;
             background: var(--card-bg);
             border: 1px solid var(--card-border);
         }
 
-        .bakery-name {
-            font-size: 13px;
-            font-weight: 700;
-            line-height: 1.25;
+        .bakery-thumb {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
         }
 
-        .bakery-meta {
-            font-size: 11px;
-            color: var(--text-secondary);
+        .bakery-name {
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.25;
+            text-align: center;
+            color: var(--text);
         }
 
         .bakery-lock-note {
             font-size: 11px;
             font-weight: 700;
             color: var(--warning);
+            text-align: center;
         }
 
         .img-edit-btn {
+            align-self: center;
             border: 1px solid var(--line-color);
             background: var(--card-bg);
             color: var(--text);
             font-size: 11px;
             font-weight: 600;
-            padding: 4px 10px;
+            padding: 5px 12px;
             border-radius: 999px;
             cursor: pointer;
+        }
+
+        .img-edit-panel {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            border-left: 4px solid var(--accent);
+        }
+
+        .img-edit-panel.active {
+            display: flex;
         }
 
         .bake-panel {
@@ -368,8 +383,8 @@
         }
 
         .bake-selected-thumb {
-            width: 56px;
-            height: 56px;
+            width: 72px;
+            height: 72px;
             border-radius: 12px;
             object-fit: cover;
             border: 1px solid var(--card-border);
@@ -385,12 +400,14 @@
 
         .princess-input {
             flex: 1 1 180px;
+            width: 100%;
+            max-width: 520px;
             background: var(--input-bg);
             color: var(--text);
             border: 1px solid var(--line-color);
             border-radius: 12px;
             padding: 12px 14px;
-            font-size: 15px;
+            font-size: 16px;
             outline: none;
         }
 
@@ -484,7 +501,7 @@
                     <a href="index.html" class="btn-secondary">Vissza a főoldalra</a>
                 </div>
                 <p class="princess-subtitle">
-                    Kattints egy pékárura a darabszám megadásához és mentéséhez. Ugyanazon pékáruhoz 1 órán belül nem indítható új sütés.
+                    Kattints egy pékárura a darabszám megadásához. Ugyanazon pékáruhoz 1 órán belül nem indítható új sütés.
                 </p>
 
                 <div class="princess-grid" id="bakeryGrid"></div>
@@ -492,23 +509,38 @@
 
             <div class="status-banner" id="princessStatus" role="alert"></div>
 
+            <div class="princess-card img-edit-panel" id="imgEditPanel">
+                <strong id="imgEditTitle">Képlink módosítása</strong>
+                <input
+                    type="url"
+                    id="imgUrlInput"
+                    class="princess-input"
+                    placeholder="Add meg a kép URL-jét (üres = alapértelmezett kép)"
+                >
+                <div class="princess-top-row" style="justify-content:flex-start;">
+                    <button type="button" class="btn-primary" id="saveImgUrlBtn">Kép mentése</button>
+                    <button type="button" class="btn-secondary" id="cancelImgUrlBtn">Mégse</button>
+                </div>
+            </div>
+
             <div class="princess-card bake-panel" id="bakePanel">
                 <div class="bake-selected-head">
                     <img src="" alt="" class="bake-selected-thumb" id="selectedBakeryImg">
                     <div>
                         <strong id="selectedBakeryName">Válassz pékárut</strong>
-                        <div class="princess-subtitle" id="selectedBakerySpec">Sütési adatok</div>
+                        <div class="princess-subtitle">Add meg a darabszámot, majd nyomd meg a Mentés gombot.</div>
                     </div>
                 </div>
 
                 <div class="bake-form-row">
                     <input
                         type="number"
+                        inputmode="numeric"
                         min="1"
                         step="1"
                         id="qtyInput"
                         class="princess-input"
-                        placeholder="Darabszám (mennyit sütsz?)"
+                        placeholder="Darabszám"
                     >
                     <button type="button" class="btn-primary" id="saveBakeBtn">Mentés</button>
                     <button type="button" class="btn-secondary" id="cancelBakeBtn">Mégse</button>
@@ -623,31 +655,35 @@
         applyThemeMode(savedTheme);
         themeButtons.forEach(b => b.addEventListener('click', () => applyThemeMode(b.dataset.theme)));
 
-        // --- Princess 10 pékáru, egyedi képek, darabszám-mentés és 1 órás tiltás ---
+        // --- Princess 10 pékáru, képlink-szerkesztés oldalon, telefonos számbevitel és 1 órás tiltás ---
         const BAKE_COOLDOWN_MS = 60 * 60 * 1000;
-        const STORAGE_CUSTOM_IMAGES = 'steve_princess_custom_images_v1';
-        const STORAGE_BAKE_LOGS = 'steve_princess_bake_logs_v1';
-        const STORAGE_BAKE_COOLDOWNS = 'steve_princess_bake_cooldowns_v1';
+        const STORAGE_CUSTOM_IMAGES = 'steve_princess_custom_images_v4';
+        const STORAGE_BAKE_LOGS = 'steve_princess_bake_logs_v4';
+        const STORAGE_BAKE_COOLDOWNS = 'steve_princess_bake_cooldowns_v4';
 
         const DEFAULT_BAKERY_ITEMS = [
-            { id: 'princess-kifli', name: 'Kifli', tempC: 200, minutes: 12, defaultImg: 'https://vvpekseg.hu/wp-content/uploads/2023/08/Vajas-kifli-scaled.jpg' },
-            { id: 'princess-zsemle', name: 'Zsemle', tempC: 205, minutes: 14, defaultImg: 'https://gaborahazipek.hu/users/default/gaborahazipek/uploads//sajtos-pogacsa.jpg' },
-            { id: 'princess-parnacska', name: 'Párnácska', tempC: 185, minutes: 15, defaultImg: 'https://sutnijo.hu/storage/recipes/31568/turos-batyu-15145.jpg' },
-            { id: 'princess-fank', name: 'Fánk', tempC: 180, minutes: 13, defaultImg: 'https://www.fornetti.hu/files/2/d/brios_fornetti.jpg' },
-            { id: 'princess-bejgli', name: 'Bejgli', tempC: 175, minutes: 22, defaultImg: 'https://www.felegyhazipekseg.com/wp-content/uploads/2022/08/felegyhazipekseg_fonott_250g_kalacs.jpg' },
-            { id: 'princess-pozsonyi', name: 'Pozsonyi kifli', tempC: 180, minutes: 16, defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/bB/JD/sajtos-vajas-kifli.jpeg?w=1200&fit=crop&s=461e5bc3d1e40507466a37d9ad5b146a' },
-            { id: 'princess-stangli', name: 'Sós stangli', tempC: 210, minutes: 12, defaultImg: 'https://www.kifli.hu/cdn-cgi/image/f=auto,onerror=redirect,w=800,h=600,fit=cover/https://cdn.kifli.hu/images/meals/large/recipe_12311_1777208456478_rustic-french-baguette_715b900d.jpg' },
-            { id: 'princess-retes', name: 'Túrós rétes', tempC: 190, minutes: 18, defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/ou/iV/almas-papucsok.jpeg?w=1200&fit=crop&s=b7b3ee6dc27e7fef94e905ddc521018a' },
-            { id: 'princess-meggyes', name: 'Meggyes papucs', tempC: 190, minutes: 15, defaultImg: 'https://m.blog.hu/ma/maradokapenzemnel/image/tastino_kak_croi.JPG' },
-            { id: 'princess-csokis', name: 'Csokis tekercs', tempC: 185, minutes: 16, defaultImg: 'https://lipotipekseg.hu/uploads/products/small-dsc117520251115-3-1773818005.webp' }
+            { id: 'princess-kifli', name: 'Kifli', defaultImg: 'https://vvpekseg.hu/wp-content/uploads/2023/08/Vajas-kifli-scaled.jpg' },
+            { id: 'princess-zsemle', name: 'Zsemle', defaultImg: 'https://gaborahazipek.hu/users/default/gaborahazipek/uploads//sajtos-pogacsa.jpg' },
+            { id: 'princess-parnacska', name: 'Párnácska', defaultImg: 'https://sutnijo.hu/storage/recipes/31568/turos-batyu-15145.jpg' },
+            { id: 'princess-fank', name: 'Fánk', defaultImg: 'https://www.fornetti.hu/files/2/d/brios_fornetti.jpg' },
+            { id: 'princess-bejgli', name: 'Bejgli', defaultImg: 'https://www.felegyhazipekseg.com/wp-content/uploads/2022/08/felegyhazipekseg_fonott_250g_kalacs.jpg' },
+            { id: 'princess-pozsonyi', name: 'Pozsonyi kifli', defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/bB/JD/sajtos-vajas-kifli.jpeg?w=1200&fit=crop&s=461e5bc3d1e40507466a37d9ad5b146a' },
+            { id: 'princess-stangli', name: 'Sós stangli', defaultImg: 'https://www.kifli.hu/cdn-cgi/image/f=auto,onerror=redirect,w=800,h=600,fit=cover/https://cdn.kifli.hu/images/meals/large/recipe_12311_1777208456478_rustic-french-baguette_715b900d.jpg' },
+            { id: 'princess-retes', name: 'Túrós rétes', defaultImg: 'https://image-api.nosalty.hu/nosalty/images/recipes/ou/iV/almas-papucsok.jpeg?w=1200&fit=crop&s=b7b3ee6dc27e7fef94e905ddc521018a' },
+            { id: 'princess-meggyes', name: 'Meggyes papucs', defaultImg: 'https://m.blog.hu/ma/maradokapenzemnel/image/tastino_kak_croi.JPG' },
+            { id: 'princess-csokis', name: 'Csokis tekercs', defaultImg: 'https://lipotipekseg.hu/uploads/products/small-dsc117520251115-3-1773818005.webp' }
         ];
 
         const bakeryGridEl = document.getElementById('bakeryGrid');
         const statusEl = document.getElementById('princessStatus');
+        const imgEditPanelEl = document.getElementById('imgEditPanel');
+        const imgEditTitleEl = document.getElementById('imgEditTitle');
+        const imgUrlInputEl = document.getElementById('imgUrlInput');
+        const saveImgUrlBtn = document.getElementById('saveImgUrlBtn');
+        const cancelImgUrlBtn = document.getElementById('cancelImgUrlBtn');
         const bakePanelEl = document.getElementById('bakePanel');
         const selectedBakeryImgEl = document.getElementById('selectedBakeryImg');
         const selectedBakeryNameEl = document.getElementById('selectedBakeryName');
-        const selectedBakerySpecEl = document.getElementById('selectedBakerySpec');
         const qtyInputEl = document.getElementById('qtyInput');
         const saveBakeBtn = document.getElementById('saveBakeBtn');
         const cancelBakeBtn = document.getElementById('cancelBakeBtn');
@@ -657,6 +693,7 @@
         let bakeLogs = [];
         let bakeCooldowns = {};
         let selectedItemId = null;
+        let editingImgItemId = null;
 
         function loadPrincessState() {
             try {
@@ -717,29 +754,39 @@
                 return;
             }
 
+            imgEditPanelEl.classList.remove('active');
+            editingImgItemId = null;
+
             selectedItemId = item.id;
             selectedBakeryImgEl.src = getItemImage(item);
             selectedBakeryImgEl.alt = item.name;
             selectedBakeryNameEl.textContent = item.name;
-            selectedBakerySpecEl.textContent = `${item.tempC} °C · ${item.minutes} perc`;
             qtyInputEl.value = '';
             bakePanelEl.classList.add('active');
             qtyInputEl.focus();
         }
 
-        function editItemImage(itemId, event) {
+        function openImageEditor(itemId, event) {
             event.stopPropagation();
             const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === itemId);
             if (!item) return;
 
-            const currentVal = customImages[item.id] || '';
-            const nextUrl = window.prompt(
-                `${item.name} – add meg a kép URL-jét (üresen hagyva visszaáll az alapértelmezettre):`,
-                currentVal
-            );
-            if (nextUrl === null) return;
+            bakePanelEl.classList.remove('active');
+            selectedItemId = null;
 
-            const trimmed = nextUrl.trim();
+            editingImgItemId = item.id;
+            imgEditTitleEl.textContent = `${item.name} – kép linkjének módosítása`;
+            imgUrlInputEl.value = customImages[item.id] || '';
+            imgEditPanelEl.classList.add('active');
+            imgUrlInputEl.focus();
+        }
+
+        saveImgUrlBtn.addEventListener('click', () => {
+            if (!editingImgItemId) return;
+            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === editingImgItemId);
+            if (!item) return;
+
+            const trimmed = (imgUrlInputEl.value || '').trim();
             if (trimmed) {
                 customImages[item.id] = trimmed;
             } else {
@@ -747,11 +794,16 @@
             }
             savePrincessState();
             renderBakeryGrid();
-            if (selectedItemId === item.id) {
-                selectedBakeryImgEl.src = getItemImage(item);
-            }
-            showStatus('success', `${item.name} képe frissítve.`);
-        }
+            imgEditPanelEl.classList.remove('active');
+            editingImgItemId = null;
+            showStatus('success', `${item.name} képlinkje frissítve.`);
+        });
+
+        cancelImgUrlBtn.addEventListener('click', () => {
+            editingImgItemId = null;
+            imgUrlInputEl.value = '';
+            imgEditPanelEl.classList.remove('active');
+        });
 
         function renderBakeryGrid() {
             bakeryGridEl.innerHTML = DEFAULT_BAKERY_ITEMS.map((item) => {
@@ -759,9 +811,10 @@
                 const locked = rem > 0;
                 return `
                     <div class="bakery-tile ${locked ? 'locked' : ''}" data-item-id="${item.id}">
-                        <img src="${getItemImage(item)}" alt="${item.name}" class="bakery-thumb">
+                        <div class="bakery-frame">
+                            <img src="${getItemImage(item)}" alt="${item.name}" class="bakery-thumb">
+                        </div>
                         <div class="bakery-name">${item.name}</div>
-                        <div class="bakery-meta">${item.tempC} °C · ${item.minutes} p</div>
                         ${locked ? `<div class="bakery-lock-note">${formatRemainingMinutes(rem)} tiltva</div>` : ''}
                         <button type="button" class="img-edit-btn" data-edit-img="${item.id}">Kép</button>
                     </div>
@@ -776,7 +829,7 @@
 
             bakeryGridEl.querySelectorAll('button[data-edit-img]').forEach((btn) => {
                 btn.addEventListener('click', (e) => {
-                    editItemImage(btn.dataset.editImg, e);
+                    openImageEditor(btn.dataset.editImg, e);
                 });
             });
         }
@@ -794,7 +847,7 @@
                 return `
                     <div class="log-row">
                         <span class="log-title">${entry.name} · ${entry.qty} db</span>
-                        <span class="log-meta">${entry.tempC} °C · ${entry.minutes} perc · <span class="badge-ok">Mentve</span> · ${timeStr}</span>
+                        <span class="log-meta"><span class="badge-ok">Mentve</span> · ${timeStr}</span>
                     </div>
                 `;
             }).join('');
@@ -824,15 +877,13 @@
                 itemId: item.id,
                 name: item.name,
                 qty,
-                tempC: item.tempC,
-                minutes: item.minutes,
                 timestamp: now
             });
             savePrincessState();
 
             selectedItemId = null;
-            bakePanelEl.classList.remove('active');
             qtyInputEl.value = '';
+            bakePanelEl.classList.remove('active');
             renderBakeryGrid();
             renderBakeLogs();
             showStatus('success', `${item.name} (${qty} db) sütése elmentve. Új sütés ehhez a pékáruhoz 1 óra múlva indítható.`);
@@ -847,8 +898,8 @@
 
         cancelBakeBtn.addEventListener('click', () => {
             selectedItemId = null;
-            bakePanelEl.classList.remove('active');
             qtyInputEl.value = '';
+            bakePanelEl.classList.remove('active');
         });
 
         setInterval(renderBakeryGrid, 30000);
