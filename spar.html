@@ -312,7 +312,6 @@
         }
 
         .bakery-frame {
-            position: relative;
             width: 100%;
             height: 140px;
             border-radius: 12px;
@@ -328,19 +327,12 @@
             object-fit: cover;
         }
 
-        .bakery-name-overlay {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            padding: 18px 8px 7px;
-            background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0));
-            color: #ffffff;
-            font-size: 13px;
+        .bakery-name {
+            font-size: 14px;
             font-weight: 700;
             line-height: 1.25;
             text-align: center;
-            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+            color: var(--text);
         }
 
         .bakery-lock-note {
@@ -665,9 +657,9 @@
 
         // --- Spár 10 pékáru, képlink-szerkesztés oldalon, telefonos számbevitel és 1 órás tiltás ---
         const BAKE_COOLDOWN_MS = 60 * 60 * 1000;
-        const STORAGE_CUSTOM_IMAGES = 'steve_spar_custom_images_v3';
-        const STORAGE_BAKE_LOGS = 'steve_spar_bake_logs_v3';
-        const STORAGE_BAKE_COOLDOWNS = 'steve_spar_bake_cooldowns_v3';
+        const STORAGE_CUSTOM_IMAGES = 'steve_spar_custom_images_v4';
+        const STORAGE_BAKE_LOGS = 'steve_spar_bake_logs_v4';
+        const STORAGE_BAKE_COOLDOWNS = 'steve_spar_bake_cooldowns_v4';
 
         const DEFAULT_BAKERY_ITEMS = [
             { id: 'croissant', name: 'Croissant', defaultImg: 'https://m.blog.hu/ma/maradokapenzemnel/image/tastino_kak_croi.JPG' },
@@ -821,8 +813,8 @@
                     <div class="bakery-tile ${locked ? 'locked' : ''}" data-item-id="${item.id}">
                         <div class="bakery-frame">
                             <img src="${getItemImage(item)}" alt="${item.name}" class="bakery-thumb">
-                            <div class="bakery-name-overlay">${item.name}</div>
                         </div>
+                        <div class="bakery-name">${item.name}</div>
                         ${locked ? `<div class="bakery-lock-note">${formatRemainingMinutes(rem)} tiltva</div>` : ''}
                         <button type="button" class="img-edit-btn" data-edit-img="${item.id}">Kép</button>
                     </div>
