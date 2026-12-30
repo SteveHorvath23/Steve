@@ -20,7 +20,7 @@
                 align-items: center;
                 justify-content: center;
                 gap: 16px;
-                padding: 24px;
+                padding: 72px 24px 56px;
                 text-align: center;
                 isolation: isolate;
                 overflow: hidden;
@@ -126,15 +126,18 @@
             @media (prefers-reduced-motion: reduce) {
                 .lock-event-wash, .lock-event-ribbon { animation: none; }
             }
-            .lock-screen > *:not(.lock-event-bg) {
+            .lock-screen > *:not(.lock-event-bg):not(.lock-theme-toggle):not(.lock-copyright) {
                 position: relative;
                 z-index: 1;
             }
-            .lock-theme-toggle {
-                position: fixed;
-                top: calc(16px + env(safe-area-inset-top));
-                right: calc(16px + env(safe-area-inset-right));
-                z-index: 2;
+            .lock-screen > .lock-theme-toggle {
+                position: fixed !important;
+                top: calc(16px + env(safe-area-inset-top)) !important;
+                right: calc(16px + env(safe-area-inset-right)) !important;
+                left: auto !important;
+                bottom: auto !important;
+                z-index: 3 !important;
+                margin: 0 !important;
             }
             .lock-logo {
                 font-family: 'Caveat', cursive;
@@ -194,16 +197,18 @@
                 background: rgba(255, 255, 255, 0.12);
                 border-color: rgba(255, 255, 255, 0.22);
             }
-            .lock-copyright {
-                position: fixed;
-                left: 16px;
-                right: 16px;
-                bottom: calc(10px + env(safe-area-inset-bottom));
-                z-index: 2;
-                text-align: center;
+            .lock-screen > .lock-copyright {
+                position: fixed !important;
+                left: 16px !important;
+                right: 16px !important;
+                bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+                top: auto !important;
+                z-index: 3 !important;
+                text-align: center !important;
                 font-size: 12px;
-                opacity: 0.72;
+                opacity: 0.78;
                 pointer-events: none;
+                margin: 0 !important;
             }
             body.steve-locked header {
                 display: none !important;
