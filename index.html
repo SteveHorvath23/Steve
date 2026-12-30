@@ -206,7 +206,7 @@
         .home-stack {
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 18px;
         }
 
         .home-card {
@@ -217,10 +217,24 @@
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
         }
 
+        .home-card.waste-section {
+            border-left: 4px solid var(--danger);
+        }
+
         .home-title {
             font-size: 22px;
             font-weight: 700;
             letter-spacing: -0.02em;
+        }
+
+        .section-heading {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.015em;
+        }
+
+        .section-heading.waste {
+            color: var(--danger);
         }
 
         .home-subtitle {
@@ -234,7 +248,7 @@
             display: grid;
             grid-template-columns: repeat(1, minmax(0, 1fr));
             gap: 14px;
-            margin-top: 16px;
+            margin-top: 14px;
         }
 
         @media (min-width: 640px) {
@@ -301,6 +315,20 @@
             line-height: 1.4;
         }
 
+        .waste-today-stat {
+            margin-top: 10px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--danger);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
         .category-cta {
             font-size: 13px;
             font-weight: 700;
@@ -327,9 +355,9 @@
     <main class="page-content" id="pageContent">
         <section class="home-stack">
             <div class="home-card">
-                <h1 class="home-title">Sütés és selejtezés</h1>
+                <h1 class="home-title">Sütés</h1>
                 <p class="home-subtitle">
-                    Válaszd ki a kívánt kategóriát. A sütésekhez termékenként 1 órás várakozási idő érvényes, a selejtezésekhez 12 órás várakozási idő, és minden bejegyzés legfeljebb 5 alkalommal javítható.
+                    A sütésekhez termékenként 1 órás várakozási idő érvényes, és minden bejegyzés legfeljebb 5 alkalommal javítható.
                 </p>
 
                 <div class="category-grid">
@@ -354,14 +382,24 @@
                         </div>
                         <span class="category-cta">Megnyitás →</span>
                     </a>
+                </div>
+            </div>
 
+            <div class="home-card waste-section">
+                <h2 class="section-heading waste">Selejtezés</h2>
+                <p class="home-subtitle">
+                    Külön selejtezési felületek a Spár és a Princess pékárukhoz. Ugyanazon termékhez 12 órán keresztül nem indítható új selejtezés, és minden bejegyzés legfeljebb 5 alkalommal javítható.
+                </p>
+
+                <div class="category-grid">
                     <a href="spar.selejtezes.html" class="category-tile waste">
                         <div>
                             <span class="category-badge">Selejtezés · 12 óra</span>
                             <div class="category-name">Spár termékek selejtezése</div>
                             <p class="category-desc">
-                                Spár pékáruk selejtezésének rögzítése és javítása (max. 5x). Ugyanazon termékhez 12 órán keresztül nem indítható új selejtezés.
+                                Spár pékáruk selejtezésének rögzítése és javítása (max. 5x). 12 órán belül nem indítható új selejtezés ugyanarra a termékre.
                             </p>
+                            <div class="waste-today-stat" id="sparTodayWasteStat">Ma selejtezve: 0 db</div>
                         </div>
                         <span class="category-cta">Megnyitás →</span>
                     </a>
@@ -371,8 +409,9 @@
                             <span class="category-badge">Selejtezés · 12 óra</span>
                             <div class="category-name">Princess termékek selejtezése</div>
                             <p class="category-desc">
-                                Princess pékáruk selejtezésének rögzítése és javítása (max. 5x). Ugyanazon termékhez 12 órán keresztül nem indítható új selejtezés.
+                                Princess pékáruk selejtezésének rögzítése és javítása (max. 5x). 12 órán belül nem indítható új selejtezés ugyanarra a termékre.
                             </p>
+                            <div class="waste-today-stat" id="princessTodayWasteStat">Ma selejtezve: 0 db</div>
                         </div>
                         <span class="category-cta">Megnyitás →</span>
                     </a>
@@ -473,6 +512,53 @@
         try { savedTheme = localStorage.getItem('steve_theme_mode') || 'auto'; } catch (_) {}
         applyThemeMode(savedTheme);
         themeButtons.forEach(b => b.addEventListener('click', () => applyThemeMode(b.dataset.theme)));
+
+        function isSameLocalDay(ts) {
+            if (typeof ts !== 'number' || Number.isNaN(ts)) return false;
+            const now = new Date();
+            const d = new Date(ts);
+            return (
+                now.getFullYear() === d.getFullYear() &&
+                now.getMonth() === d.getMonth() &&
+                now.getDate() === d.getDate()
+            );
+        }
+
+        function getTodayWasteSummary(storageKey) {
+            try {
+                const raw = JSON.parse(localStorage.getItem(storageKey) || '[]');
+                if (!Array.isArray(raw)) return { totalQty: 0, entryCount: 0 };
+                return raw.reduce((acc, entry) => {
+                    if (entry && isSameLocalDay(entry.timestamp)) {
+                        const qty = Number(entry.qty) || 0;
+                        acc.totalQty += qty;
+                        acc.entryCount += 1;
+                    }
+                    return acc;
+                }, { totalQty: 0, entryCount: 0 });
+            } catch (_) {
+                return { totalQty: 0, entryCount: 0 };
+            }
+        }
+
+        function renderTodayWasteStats() {
+            const sparStatEl = document.getElementById('sparTodayWasteStat');
+            const princessStatEl = document.getElementById('princessTodayWasteStat');
+
+            if (sparStatEl) {
+                const spar = getTodayWasteSummary('steve_spar_waste_logs_v1');
+                sparStatEl.textContent = `Ma selejtezve: ${spar.totalQty} db (${spar.entryCount} tétel)`;
+            }
+
+            if (princessStatEl) {
+                const princess = getTodayWasteSummary('steve_princess_waste_logs_v1');
+                princessStatEl.textContent = `Ma selejtezve: ${princess.totalQty} db (${princess.entryCount} tétel)`;
+            }
+        }
+
+        renderTodayWasteStats();
+        window.addEventListener('storage', renderTodayWasteStats);
+        window.addEventListener('focus', renderTodayWasteStats);
     </script>
 </body>
 </html>
