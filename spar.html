@@ -281,13 +281,13 @@
         .spar-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px;
+            gap: 14px;
             margin-top: 14px;
         }
 
         @media (min-width: 720px) {
             .spar-grid {
-                grid-template-columns: repeat(5, minmax(0, 1fr));
+                grid-template-columns: repeat(4, minmax(0, 1fr));
             }
         }
 
@@ -314,8 +314,8 @@
         }
 
         .bakery-thumb {
-            width: 72px;
-            height: 72px;
+            width: 100%;
+            height: 112px;
             border-radius: 12px;
             object-fit: cover;
             background: var(--card-bg);
@@ -323,14 +323,9 @@
         }
 
         .bakery-name {
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 700;
             line-height: 1.25;
-        }
-
-        .bakery-meta {
-            font-size: 11px;
-            color: var(--text-secondary);
         }
 
         .bakery-lock-note {
@@ -345,15 +340,26 @@
             color: var(--text);
             font-size: 11px;
             font-weight: 600;
-            padding: 4px 10px;
+            padding: 5px 12px;
             border-radius: 999px;
             cursor: pointer;
+        }
+
+        .img-edit-panel {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            border-left: 4px solid var(--accent);
+        }
+
+        .img-edit-panel.active {
+            display: flex;
         }
 
         .bake-panel {
             display: none;
             flex-direction: column;
-            gap: 12px;
+            gap: 14px;
             border-left: 4px solid var(--accent);
         }
 
@@ -368,23 +374,37 @@
         }
 
         .bake-selected-thumb {
-            width: 56px;
-            height: 56px;
+            width: 72px;
+            height: 72px;
             border-radius: 12px;
             object-fit: cover;
             border: 1px solid var(--card-border);
         }
 
-        .bake-form-row {
+        .qty-display-box {
             display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
             align-items: center;
-            max-width: 520px;
+            gap: 10px;
+            max-width: 340px;
+        }
+
+        .qty-display-input {
+            width: 100%;
+            background: var(--input-bg);
+            color: var(--text);
+            border: 1.5px solid var(--accent);
+            border-radius: 14px;
+            padding: 12px 16px;
+            font-size: 20px;
+            font-weight: 700;
+            text-align: center;
+            outline: none;
+            caret-color: transparent;
         }
 
         .spar-input {
-            flex: 1 1 180px;
+            width: 100%;
+            max-width: 520px;
             background: var(--input-bg);
             color: var(--text);
             border: 1px solid var(--line-color);
@@ -398,13 +418,52 @@
             border-color: var(--accent);
         }
 
+        .numpad-box {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            max-width: 340px;
+        }
+
+        .numpad-key {
+            border: 1px solid var(--line-color);
+            background: var(--input-bg);
+            color: var(--text);
+            font-size: 20px;
+            font-weight: 700;
+            padding: 14px 10px;
+            border-radius: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .numpad-key:active {
+            transform: scale(0.97);
+        }
+
+        .numpad-key.clear-key {
+            font-size: 15px;
+            color: var(--warning);
+        }
+
+        .numpad-key.save-key {
+            grid-column: span 3;
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            font-size: 16px;
+            padding: 14px 16px;
+        }
+
         .btn-primary {
             border: none;
             background: var(--accent);
             color: #fff;
             font-size: 14px;
             font-weight: 600;
-            padding: 12px 18px;
+            padding: 11px 16px;
             border-radius: 12px;
             cursor: pointer;
             display: inline-flex;
@@ -484,7 +543,7 @@
                     <a href="index.html" class="btn-secondary">Vissza a főoldalra</a>
                 </div>
                 <p class="spar-subtitle">
-                    Kattints egy pékárura a darabszám megadásához és mentéséhez. Ugyanazon pékáruhoz 1 órán belül nem indítható új sütés.
+                    Kattints egy pékárura a darabszám megadásához a weboldalon megjelenő számbillentyűzettel. Ugyanazon pékáruhoz 1 órán belül nem indítható új sütés.
                 </p>
 
                 <div class="spar-grid" id="bakeryGrid"></div>
@@ -492,26 +551,56 @@
 
             <div class="status-banner" id="sparStatus" role="alert"></div>
 
+            <div class="spar-card img-edit-panel" id="imgEditPanel">
+                <strong id="imgEditTitle">Képlink módosítása</strong>
+                <input
+                    type="url"
+                    id="imgUrlInput"
+                    class="spar-input"
+                    placeholder="Add meg a kép URL-jét (üres = alapértelmezett kép)"
+                >
+                <div class="spar-top-row" style="justify-content:flex-start;">
+                    <button type="button" class="btn-primary" id="saveImgUrlBtn">Kép mentése</button>
+                    <button type="button" class="btn-secondary" id="cancelImgUrlBtn">Mégse</button>
+                </div>
+            </div>
+
             <div class="spar-card bake-panel" id="bakePanel">
                 <div class="bake-selected-head">
                     <img src="" alt="" class="bake-selected-thumb" id="selectedBakeryImg">
                     <div>
                         <strong id="selectedBakeryName">Válassz pékárut</strong>
-                        <div class="spar-subtitle" id="selectedBakerySpec">Sütési adatok</div>
+                        <div class="spar-subtitle" id="selectedBakerySpec">Add meg a darabszámot a számgombokkal</div>
                     </div>
                 </div>
 
-                <div class="bake-form-row">
+                <div class="qty-display-box">
                     <input
-                        type="number"
-                        min="1"
-                        step="1"
-                        id="qtyInput"
-                        class="spar-input"
-                        placeholder="Darabszám (mennyit sütsz?)"
+                        type="text"
+                        id="qtyDisplay"
+                        class="qty-display-input"
+                        inputmode="none"
+                        readonly
+                        placeholder="0 db"
+                        aria-label="Darabszám"
                     >
-                    <button type="button" class="btn-primary" id="saveBakeBtn">Mentés</button>
                     <button type="button" class="btn-secondary" id="cancelBakeBtn">Mégse</button>
+                </div>
+
+                <div class="numpad-box" id="numpadBox" role="group" aria-label="Számbillentyűzet">
+                    <button type="button" class="numpad-key" data-digit="1">1</button>
+                    <button type="button" class="numpad-key" data-digit="2">2</button>
+                    <button type="button" class="numpad-key" data-digit="3">3</button>
+                    <button type="button" class="numpad-key" data-digit="4">4</button>
+                    <button type="button" class="numpad-key" data-digit="5">5</button>
+                    <button type="button" class="numpad-key" data-digit="6">6</button>
+                    <button type="button" class="numpad-key" data-digit="7">7</button>
+                    <button type="button" class="numpad-key" data-digit="8">8</button>
+                    <button type="button" class="numpad-key" data-digit="9">9</button>
+                    <button type="button" class="numpad-key clear-key" id="numpadBackBtn">⌫</button>
+                    <button type="button" class="numpad-key" data-digit="0">0</button>
+                    <button type="button" class="numpad-key clear-key" id="numpadClearBtn">Törlés</button>
+                    <button type="button" class="numpad-key save-key" id="saveBakeBtn">Mentés</button>
                 </div>
             </div>
 
@@ -623,11 +712,11 @@
         applyThemeMode(savedTheme);
         themeButtons.forEach(b => b.addEventListener('click', () => applyThemeMode(b.dataset.theme)));
 
-        // --- Spár 10 pékáru, egyedi képek, darabszám-mentés és 1 órás tiltás ---
+        // --- Spár 10 pékáru, képlink-szerkesztés oldalon, számgombok és 1 órás tiltás ---
         const BAKE_COOLDOWN_MS = 60 * 60 * 1000;
-        const STORAGE_CUSTOM_IMAGES = 'steve_spar_custom_images_v1';
-        const STORAGE_BAKE_LOGS = 'steve_spar_bake_logs_v1';
-        const STORAGE_BAKE_COOLDOWNS = 'steve_spar_bake_cooldowns_v1';
+        const STORAGE_CUSTOM_IMAGES = 'steve_spar_custom_images_v2';
+        const STORAGE_BAKE_LOGS = 'steve_spar_bake_logs_v2';
+        const STORAGE_BAKE_COOLDOWNS = 'steve_spar_bake_cooldowns_v2';
 
         const DEFAULT_BAKERY_ITEMS = [
             { id: 'croissant', name: 'Croissant', tempC: 190, minutes: 14, defaultImg: 'https://m.blog.hu/ma/maradokapenzemnel/image/tastino_kak_croi.JPG' },
@@ -644,19 +733,29 @@
 
         const bakeryGridEl = document.getElementById('bakeryGrid');
         const statusEl = document.getElementById('sparStatus');
+        const imgEditPanelEl = document.getElementById('imgEditPanel');
+        const imgEditTitleEl = document.getElementById('imgEditTitle');
+        const imgUrlInputEl = document.getElementById('imgUrlInput');
+        const saveImgUrlBtn = document.getElementById('saveImgUrlBtn');
+        const cancelImgUrlBtn = document.getElementById('cancelImgUrlBtn');
         const bakePanelEl = document.getElementById('bakePanel');
         const selectedBakeryImgEl = document.getElementById('selectedBakeryImg');
         const selectedBakeryNameEl = document.getElementById('selectedBakeryName');
         const selectedBakerySpecEl = document.getElementById('selectedBakerySpec');
-        const qtyInputEl = document.getElementById('qtyInput');
+        const qtyDisplayEl = document.getElementById('qtyDisplay');
         const saveBakeBtn = document.getElementById('saveBakeBtn');
         const cancelBakeBtn = document.getElementById('cancelBakeBtn');
+        const numpadBoxEl = document.getElementById('numpadBox');
+        const numpadBackBtn = document.getElementById('numpadBackBtn');
+        const numpadClearBtn = document.getElementById('numpadClearBtn');
         const bakeLogListEl = document.getElementById('bakeLogList');
 
         let customImages = {};
         let bakeLogs = [];
         let bakeCooldowns = {};
         let selectedItemId = null;
+        let editingImgItemId = null;
+        let qtyDigits = '';
 
         function loadSparState() {
             try {
@@ -681,6 +780,10 @@
         function showStatus(type, message) {
             statusEl.className = `status-banner show ${type}`;
             statusEl.textContent = message;
+        }
+
+        function updateQtyDisplay() {
+            qtyDisplayEl.value = qtyDigits ? `${qtyDigits} db` : '';
         }
 
         function formatRemainingMinutes(ms) {
@@ -717,29 +820,42 @@
                 return;
             }
 
+            imgEditPanelEl.classList.remove('active');
+            editingImgItemId = null;
+
             selectedItemId = item.id;
             selectedBakeryImgEl.src = getItemImage(item);
             selectedBakeryImgEl.alt = item.name;
             selectedBakeryNameEl.textContent = item.name;
             selectedBakerySpecEl.textContent = `${item.tempC} °C · ${item.minutes} perc`;
-            qtyInputEl.value = '';
+            qtyDigits = '';
+            updateQtyDisplay();
             bakePanelEl.classList.add('active');
-            qtyInputEl.focus();
         }
 
-        function editItemImage(itemId, event) {
+        function openImageEditor(itemId, event) {
             event.stopPropagation();
             const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === itemId);
             if (!item) return;
 
-            const currentVal = customImages[item.id] || '';
-            const nextUrl = window.prompt(
-                `${item.name} – add meg a kép URL-jét (üresen hagyva visszaáll az alapértelmezettre):`,
-                currentVal
-            );
-            if (nextUrl === null) return;
+            bakePanelEl.classList.remove('active');
+            selectedItemId = null;
+            qtyDigits = '';
+            updateQtyDisplay();
 
-            const trimmed = nextUrl.trim();
+            editingImgItemId = item.id;
+            imgEditTitleEl.textContent = `${item.name} – kép linkjének módosítása`;
+            imgUrlInputEl.value = customImages[item.id] || '';
+            imgEditPanelEl.classList.add('active');
+            imgUrlInputEl.focus();
+        }
+
+        saveImgUrlBtn.addEventListener('click', () => {
+            if (!editingImgItemId) return;
+            const item = DEFAULT_BAKERY_ITEMS.find(i => i.id === editingImgItemId);
+            if (!item) return;
+
+            const trimmed = (imgUrlInputEl.value || '').trim();
             if (trimmed) {
                 customImages[item.id] = trimmed;
             } else {
@@ -747,11 +863,35 @@
             }
             saveSparState();
             renderBakeryGrid();
-            if (selectedItemId === item.id) {
-                selectedBakeryImgEl.src = getItemImage(item);
-            }
-            showStatus('success', `${item.name} képe frissítve.`);
-        }
+            imgEditPanelEl.classList.remove('active');
+            editingImgItemId = null;
+            showStatus('success', `${item.name} képlinkje frissítve.`);
+        });
+
+        cancelImgUrlBtn.addEventListener('click', () => {
+            editingImgItemId = null;
+            imgUrlInputEl.value = '';
+            imgEditPanelEl.classList.remove('active');
+        });
+
+        numpadBoxEl.querySelectorAll('button[data-digit]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (qtyDigits.length >= 4) return;
+                if (!qtyDigits && btn.dataset.digit === '0') return;
+                qtyDigits += btn.dataset.digit;
+                updateQtyDisplay();
+            });
+        });
+
+        numpadBackBtn.addEventListener('click', () => {
+            qtyDigits = qtyDigits.slice(0, -1);
+            updateQtyDisplay();
+        });
+
+        numpadClearBtn.addEventListener('click', () => {
+            qtyDigits = '';
+            updateQtyDisplay();
+        });
 
         function renderBakeryGrid() {
             bakeryGridEl.innerHTML = DEFAULT_BAKERY_ITEMS.map((item) => {
@@ -761,7 +901,6 @@
                     <div class="bakery-tile ${locked ? 'locked' : ''}" data-item-id="${item.id}">
                         <img src="${getItemImage(item)}" alt="${item.name}" class="bakery-thumb">
                         <div class="bakery-name">${item.name}</div>
-                        <div class="bakery-meta">${item.tempC} °C · ${item.minutes} p</div>
                         ${locked ? `<div class="bakery-lock-note">${formatRemainingMinutes(rem)} tiltva</div>` : ''}
                         <button type="button" class="img-edit-btn" data-edit-img="${item.id}">Kép</button>
                     </div>
@@ -776,7 +915,7 @@
 
             bakeryGridEl.querySelectorAll('button[data-edit-img]').forEach((btn) => {
                 btn.addEventListener('click', (e) => {
-                    editItemImage(btn.dataset.editImg, e);
+                    openImageEditor(btn.dataset.editImg, e);
                 });
             });
         }
@@ -811,10 +950,9 @@
                 return;
             }
 
-            const qty = Math.floor(Number(qtyInputEl.value));
+            const qty = Math.floor(Number(qtyDigits));
             if (!qty || qty < 1) {
-                showStatus('error', 'Add meg a darabszámot (legalább 1 db).');
-                qtyInputEl.focus();
+                showStatus('error', 'Add meg a darabszámot a számgombokkal (legalább 1 db).');
                 return;
             }
 
@@ -831,24 +969,19 @@
             saveSparState();
 
             selectedItemId = null;
+            qtyDigits = '';
+            updateQtyDisplay();
             bakePanelEl.classList.remove('active');
-            qtyInputEl.value = '';
             renderBakeryGrid();
             renderBakeLogs();
             showStatus('success', `${item.name} (${qty} db) sütése elmentve. Új sütés ehhez a pékáruhoz 1 óra múlva indítható.`);
         });
 
-        qtyInputEl.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                saveBakeBtn.click();
-            }
-        });
-
         cancelBakeBtn.addEventListener('click', () => {
             selectedItemId = null;
+            qtyDigits = '';
+            updateQtyDisplay();
             bakePanelEl.classList.remove('active');
-            qtyInputEl.value = '';
         });
 
         setInterval(renderBakeryGrid, 30000);
