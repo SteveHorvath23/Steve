@@ -52,16 +52,6 @@
         return map;
     }
 
-    function formatHungaryClock(epochMs) {
-        try {
-            const p = getZoneParts(epochMs, TIMEZONE);
-            const pad = (n) => String(n).padStart(2, '0');
-            return `${p.year}.${pad(p.month)}.${pad(p.day)}. ${pad(p.hour)}:${pad(p.minute)}:${pad(p.second)}`;
-        } catch (_) {
-            return '';
-        }
-    }
-
     function wallClockToEpochMs(wall, timeZone) {
         if (!wall) return NaN;
         const targetAsUtc = Date.UTC(
@@ -94,8 +84,6 @@
     let removeTimer = null;
     let checkTimer = null;
     let syncTimer = null;
-    let screenVerifiedAtMs = null;
-    let verifyStatusText = 'Képernyő-igazolás szükséges';
 
     // Fényjáték-videó állapot
     let videoRafId = null;
@@ -476,40 +464,6 @@
                 line-height: 1.48;
                 color: #e4e4e7;
             }
-            .steve-lock-verify-box {
-                margin-top: 6px;
-                padding: 14px 16px;
-                width: 100%;
-                max-width: 360px;
-                border-radius: 16px;
-                background: rgba(255, 255, 255, 0.08);
-                border: 1px solid rgba(255, 255, 255, 0.16);
-                backdrop-filter: blur(16px);
-                -webkit-backdrop-filter: blur(16px);
-                display: flex;
-                flex-direction: column;
-                gap: 10px;
-            }
-            .steve-lock-verify-meta {
-                font-size: 12px;
-                line-height: 1.4;
-                color: #d4d4d8;
-            }
-            .steve-lock-verify-btn {
-                appearance: none;
-                border: 0;
-                border-radius: 999px;
-                padding: 11px 18px;
-                font-size: 14px;
-                font-weight: 600;
-                color: #07070d;
-                background: #f5f5f7;
-                cursor: pointer;
-                transition: transform 0.15s ease, opacity 0.2s ease;
-            }
-            .steve-lock-verify-btn:active {
-                transform: scale(0.97);
-            }
             .steve-lock-copyright {
                 position: relative !important;
                 z-index: 1 !important;
@@ -525,19 +479,6 @@
         targetHead.appendChild(style);
     }
 
-    function updateVerifyDom(nowMs) {
-        const meta = document.getElementById('steveLockVerifyMeta');
-        const btn = document.getElementById('steveLockVerifyBtn');
-        const clockText = formatHungaryClock(nowMs || Date.now());
-        if (meta) {
-            const stamp = screenVerifiedAtMs ? ` • Igazolva: ${formatHungaryClock(screenVerifiedAtMs)}` : '';
-            meta.textContent = `${verifyStatusText}${clockText ? ` (${clockText})` : ''}${stamp}`;
-        }
-        if (btn) {
-            btn.textContent = screenVerifiedAtMs ? 'Állapot újraellenőrzése' : 'Képernyőről igazolom';
-        }
-    }
-
     function createOverlay(nowMsForYear) {
         if (removeTimer) {
             clearTimeout(removeTimer);
@@ -548,7 +489,6 @@
             el.classList.remove('is-unlocking');
             syncViewportBounds();
             startLockVideo(el);
-            updateVerifyDom(nowMsForYear);
             return el;
         }
         injectStyles();
@@ -578,40 +518,14 @@
                 <div class="steve-lock-mark">Steve</div>
                 <div class="steve-lock-title">${LOCK_TITLE}</div>
                 <div class="steve-lock-msg">${LOCK_MESSAGE}</div>
-                <div class="steve-lock-verify-box" id="steveLockVerifyBox">
-                    <div class="steve-lock-verify-meta" id="steveLockVerifyMeta">${verifyStatusText}</div>
-                    <button type="button" class="steve-lock-verify-btn" id="steveLockVerifyBtn">Képernyőről igazolom</button>
-                </div>
             </div>
             <div class="steve-lock-copyright" id="steveLockCopyright">Copyright © ${year} Steve Inc. Minden jog fenntartva.</div>
         `.trim();
-
-        const btn = el.querySelector('#steveLockVerifyBtn');
-        if (btn) {
-            btn.addEventListener('click', async () => {
-                verifyStatusText = 'Hálózati idő ellenőrzése...';
-                updateVerifyDom(getTrustedNowMs() || Date.now());
-                await syncNetworkTime();
-                const nowMs = getTrustedNowMs();
-                const stillLocked = nowMs !== null ? (nowMs >= startMs && nowMs < endMs) : FAIL_CLOSED_IF_NO_NET_TIME;
-                if (stillLocked) {
-                    screenVerifiedAtMs = nowMs || Date.now();
-                    verifyStatusText = 'Zárolás aktív — igazolva a kijelzőn';
-                    updateVerifyDom(screenVerifiedAtMs);
-                    renderLock(screenVerifiedAtMs);
-                } else {
-                    screenVerifiedAtMs = null;
-                    verifyStatusText = 'Zárolási idő lejárt';
-                    removeOverlay();
-                }
-            });
-        }
 
         const mountTarget = document.body || document.documentElement;
         if (mountTarget) mountTarget.appendChild(el);
         syncViewportBounds();
         startLockVideo(el);
-        updateVerifyDom(nowMsForYear);
         return el;
     }
 
@@ -642,7 +556,6 @@
             const text = `Copyright © ${getHungaryYear(nowMsForYear || Date.now())} Steve Inc. Minden jog fenntartva.`;
             if (cr.textContent !== text) cr.textContent = text;
         }
-        updateVerifyDom(nowMsForYear);
     }
 
     function tick() {
@@ -662,7 +575,6 @@
 
         if (wasLocked && trustedNow >= endMs) {
             wasLocked = false;
-            screenVerifiedAtMs = null;
             removeOverlay();
             return;
         }
