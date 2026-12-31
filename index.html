@@ -7,9 +7,17 @@
     content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
   />
   <title>steve.co.hu Beta Software program</title>
-  <link rel="icon" type="image/jpeg" href="./steve-favicon.jpg?v=2" sizes="any" />
-  <link rel="shortcut icon" type="image/jpeg" href="./steve-favicon.jpg?v=2" />
-  <link rel="apple-touch-icon" href="./steve-favicon.jpg?v=2" />
+
+  <!-- Beágyazott (feltöltés nélküli) lekerekített SVG favicon + Apple Touch Icon -->
+  <link
+    id="dynamicFavicon"
+    rel="icon"
+    type="image/svg+xml"
+    sizes="any"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect x='8' y='8' width='496' height='496' rx='112' ry='112' fill='%23ffffff' stroke='%23e5e5ea' stroke-width='12'/%3E%3Cpath d='M187 183c-24-5-53 10-63 32-11 24 6 47 34 57 30 11 58 23 55 51-3 26-34 45-68 44-22-1-42-10-49-23-5-10-2-27 8-38' fill='none' stroke='%23111111' stroke-width='20' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M235 162l-8 197M204 242l66 7' fill='none' stroke='%23111111' stroke-width='20' stroke-linecap='round'/%3E%3Cpath d='M260 288c22 25 58 24 72 4 11-16-4-34-26-31-25 3-37 32-31 59 6 29 38 45 72 37 15-4 28-13 36-26' fill='none' stroke='%23111111' stroke-width='19' stroke-linecap='round'/%3E%3Cpath d='M364 252c10 39 22 76 34 103 14-29 29-66 40-104' fill='none' stroke='%23111111' stroke-width='19' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M448 295c24-2 37-19 29-33-8-13-33-8-41 13-9 23 0 54 27 65 25 10 56 12 84 14' fill='none' stroke='%23111111' stroke-width='19' stroke-linecap='round'/%3E%3C/svg%3E"
+  />
+  <link id="dynamicAppleIcon" rel="apple-touch-icon" sizes="180x180" href="" />
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -802,6 +810,17 @@
   </section>
 
   <script>
+    // Apple Touch Icon szinkronizálása az SVG faviconnal (ha nincs külön base64/fájl)
+    const FAVICON_FALLBACK_OVERRIDE = ""; // Ide tehetsz saját "data:image/jpeg;base64,..." értéket, ha akarod
+    (function syncRoundedFavicon() {
+      const iconLink = document.getElementById("dynamicFavicon");
+      const appleLink = document.getElementById("dynamicAppleIcon");
+      const href = FAVICON_FALLBACK_OVERRIDE || (iconLink ? iconLink.href : "");
+      if (!href) return;
+      if (iconLink) iconLink.href = href;
+      if (appleLink) appleLink.href = href;
+    })();
+
     const THEME_STORAGE_KEY = 'steve_theme_mode';
     const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
