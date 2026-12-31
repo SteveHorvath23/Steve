@@ -311,7 +311,7 @@ authForm?.addEventListener("submit", async (e) => {
   }
 });
 
-// Elfogadás gomb -> menti az elfogadást, elindítja az 1 órás munkamenetet, átvisz a tartalmak.html-re
+// Elfogadás gomb -> menti az elfogadást, elindítja az 1 órás munkamenetet, átvisz a tartalmak.js-re
 document.querySelectorAll(".agree-trigger").forEach((btn) => {
   btn.addEventListener("click", () => {
     const user = auth.currentUser || pendingNewUser;
