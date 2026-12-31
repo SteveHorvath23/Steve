@@ -3,7 +3,7 @@
     const OVERLAY_ID = 'steveLockOverlay';
     const VIDEO_ID = 'steveLockVideo';
     const VIDEO_SCRIPT_ID = 'steveLockVideoScript';
-    const VIDEO_SCRIPT_SRC = './steve.lock.video.js';
+    const VIDEO_SCRIPT_SRC = '/steve.lock.video.js?v=20261231-2125';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
     const TIMEZONE = 'Europe/Budapest';
 
@@ -149,11 +149,8 @@
         if (VIDEO_SCRIPT_SRC.startsWith('http://') || VIDEO_SCRIPT_SRC.startsWith('https://')) {
             return VIDEO_SCRIPT_SRC;
         }
-        const current = document.currentScript && document.currentScript.src;
-        if (current) {
-            return new URL(VIDEO_SCRIPT_SRC, current).toString();
-        }
-        return new URL(VIDEO_SCRIPT_SRC, window.location.href).toString();
+        const clean = VIDEO_SCRIPT_SRC.replace(/^\.?\//, '');
+        return `${window.location.origin}/${clean}`;
     }
 
     function getExternalVideoApi() {
@@ -194,8 +191,12 @@
     }
 
     function startLockVideo(overlayEl) {
-        if (videoScriptReady || getExternalVideoApi()) {
-            callExternalVideoStart(overlayEl);
+        const root = overlayEl || document.getElementById(OVERLAY_ID);
+        if (!root) return;
+
+        const api = getExternalVideoApi();
+        if (videoScriptReady || api) {
+            callExternalVideoStart(root);
             return;
         }
 
@@ -205,17 +206,23 @@
             const currentOverlay = document.getElementById(OVERLAY_ID);
             if (currentOverlay) callExternalVideoStart(currentOverlay);
         };
+        const onError = () => {
+            if (script && script.parentNode) script.parentNode.removeChild(script);
+            videoScriptReady = false;
+        };
 
         if (!script) {
             script = document.createElement('script');
             script.id = VIDEO_SCRIPT_ID;
             script.src = resolveVideoScriptUrl();
-            script.async = true;
+            script.async = false;
             script.addEventListener('load', onReady, { once: true });
+            script.addEventListener('error', onError, { once: true });
             (document.head || document.documentElement).appendChild(script);
         } else if (!script.dataset.steveBound) {
             script.dataset.steveBound = '1';
             script.addEventListener('load', onReady, { once: true });
+            script.addEventListener('error', onError, { once: true });
         }
     }
 
