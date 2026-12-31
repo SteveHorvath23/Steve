@@ -1,7 +1,7 @@
 (function () {
     const FOOTER_ID = 'steveFooter';
     const STYLE_ID = 'steveSharedFooterStyles';
-    const RENDER_VERSION = '11';
+    const RENDER_VERSION = '12';
 
     let attachedTarget = null;
     let sentinel = null;
@@ -43,19 +43,23 @@
                 z-index: 5;
             }
             .steve-footer-inner {
-                padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+                padding: 28px 16px calc(30px + env(safe-area-inset-bottom));
                 font-size: 13px;
                 line-height: 1.5;
                 font-weight: 400;
+                text-align: center;
             }
             .steve-footer-bottom {
                 display: flex;
                 flex-direction: column;
-                align-items: flex-start;
+                align-items: center;
+                justify-content: center;
                 gap: 8px;
+                text-align: center;
             }
             .steve-footer-copy {
                 color: var(--text-secondary, #8e8e93);
+                text-align: center;
             }
         `;
     }
