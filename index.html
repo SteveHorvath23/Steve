@@ -17,7 +17,7 @@
   />
   <link id="dynamicAppleIcon" rel="apple-touch-icon" sizes="180x180" href="" />
 
-  <script src="./steve.footer.js" defer onerror="console.warn('steve.footer.js nem található')"></script>
+  <script src="./steve.footer.js" defer></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -42,6 +42,8 @@
       --popover-bg: #ffffff;
       --back-bg: rgba(0, 0, 0, 0.04);
       --back-border: rgba(0, 0, 0, 0.10);
+      --text-secondary: #6e6e73;
+      --line-color: rgba(128, 128, 128, 0.25);
     }
 
     body.theme-dark {
@@ -62,6 +64,8 @@
       --popover-bg: #18181d;
       --back-bg: rgba(255, 255, 255, 0.05);
       --back-border: rgba(255, 255, 255, 0.16);
+      --text-secondary: #a1a1a6;
+      --line-color: rgba(255, 255, 255, 0.16);
     }
 
     * {
@@ -86,6 +90,11 @@
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
       transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
     }
 
     header.steve-header {
@@ -312,7 +321,7 @@
 
     .view {
       display: none;
-      min-height: 100vh;
+      flex: 1 0 auto;
       width: 100%;
       padding-top: calc(84px + env(safe-area-inset-top));
     }
@@ -926,14 +935,6 @@
     let pendingNewUser = null;
     let isDecliningAgreement = false;
 
-    function syncFooterSafe() {
-      try {
-        window.SteveFooter?.sync?.();
-      } catch (err) {
-        console.warn("SteveFooter sync hiba:", err);
-      }
-    }
-
     function syncHeaderAuthUI(user) {
       const email = user && user.email ? user.email : "";
       if (email) {
@@ -983,11 +984,10 @@
       target.classList.add("active");
       syncHeaderNav(target);
       window.scrollTo(0, 0);
-      syncFooterSafe();
+      window.SteveFooter?.sync?.();
     }
 
     syncHeaderNav(viewLanding);
-    syncFooterSafe();
 
     headerBackBtn.addEventListener("click", () => {
       showView(viewLanding);
