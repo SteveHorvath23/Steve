@@ -1,6 +1,20 @@
 (function () {
     const STYLE_ID = 'steveProtectionAndScrollbarStyles';
 
+    function syncViewportNoZoom() {
+        if (!document.head) return;
+        let vp = document.querySelector('meta[name="viewport"]');
+        if (!vp) {
+            vp = document.createElement('meta');
+            vp.name = 'viewport';
+            document.head.appendChild(vp);
+        }
+        vp.setAttribute(
+            'content',
+            'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+        );
+    }
+
     function injectStyles() {
         if (!document.head || document.getElementById(STYLE_ID)) return;
         const style = document.createElement('style');
@@ -9,6 +23,8 @@
             html, body, :fullscreen, :-webkit-full-screen {
                 scrollbar-width: none;
                 -ms-overflow-style: none;
+                touch-action: pan-y;
+                -ms-touch-action: pan-y;
             }
             html::-webkit-scrollbar,
             body::-webkit-scrollbar,
@@ -127,13 +143,40 @@
             e.preventDefault();
         }, { capture: true });
 
+        document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false, capture: true });
+        document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false, capture: true });
+        document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false, capture: true });
+
+        document.addEventListener('touchmove', (e) => {
+            if (e.touches && e.touches.length > 1) {
+                e.preventDefault();
+            }
+        }, { passive: false, capture: true });
+
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            if (isEditableTarget(e.target)) return;
+            if (e.target && e.target.closest && e.target.closest('video')) return;
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, { passive: false, capture: true });
+
         document.addEventListener('keydown', (e) => {
             if (isEditableTarget(e.target)) return;
             const key = (e.key || '').toLowerCase();
-            if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'a', 's', 'u'].includes(key)) {
+            if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'a', 's', 'u', '+', '-', '=', '0'].includes(key)) {
                 e.preventDefault();
             }
         }, { capture: true });
+
+        document.addEventListener('wheel', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                e.preventDefault();
+            }
+        }, { passive: false, capture: true });
 
         const onFullscreenChange = () => {
             lockMediaElements();
@@ -150,6 +193,7 @@
     }
 
     function initGuard() {
+        syncViewportNoZoom();
         injectStyles();
         hookDomInsertionForInstantLock();
         lockMediaElements();
