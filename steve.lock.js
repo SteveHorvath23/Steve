@@ -118,44 +118,20 @@
         const el = document.getElementById(OVERLAY_ID);
         if (!el) return;
         const vv = window.visualViewport;
-        const width = Math.max(window.innerWidth || 0, vv ? Math.round(vv.width) : 0);
-        const visibleHeight = Math.max(window.innerHeight || 0, vv ? Math.round(vv.height) : 0);
-        const bleedTop = 120;
-        const bleedBottom = 220;
-        const totalHeight = visibleHeight + bleedTop + bleedBottom;
-        const offsetLeft = vv ? Math.min(0, Math.round(vv.offsetLeft)) : 0;
-        const offsetTop = (vv ? Math.min(0, Math.round(vv.offsetTop)) : 0) - bleedTop;
+        const width = vv ? Math.round(vv.width) : (window.innerWidth || document.documentElement.clientWidth || 0);
+        const height = vv ? Math.round(vv.height) : (window.innerHeight || document.documentElement.clientHeight || 0);
+        const offsetLeft = vv ? Math.round(vv.offsetLeft) : 0;
+        const offsetTop = vv ? Math.round(vv.offsetTop) : 0;
 
         el.style.setProperty('left', `${offsetLeft}px`, 'important');
         el.style.setProperty('top', `${offsetTop}px`, 'important');
-        el.style.setProperty('width', `${width + 24}px`, 'important');
-        el.style.setProperty('margin-left', '-12px', 'important');
-        el.style.setProperty('height', `${totalHeight}px`, 'important');
-        el.style.setProperty('min-width', `${width + 24}px`, 'important');
-        el.style.setProperty('min-height', `${totalHeight}px`, 'important');
+        el.style.setProperty('width', `${width}px`, 'important');
+        el.style.setProperty('height', `${height}px`, 'important');
+        el.style.setProperty('min-width', `${width}px`, 'important');
+        el.style.setProperty('min-height', `${height}px`, 'important');
         el.style.setProperty('max-width', 'none', 'important');
+        el.style.setProperty('margin', '0', 'important');
         el.style.setProperty('padding', '0', 'important');
-
-        const frame = el.querySelector('.steve-lock-frame');
-        if (frame) {
-            frame.style.setProperty('margin-top', `${bleedTop}px`, 'important');
-            frame.style.setProperty('height', `${visibleHeight}px`, 'important');
-            frame.style.setProperty('min-height', `${visibleHeight}px`, 'important');
-            frame.style.setProperty('max-height', `${visibleHeight}px`, 'important');
-            frame.style.setProperty('width', `${width}px`, 'important');
-        }
-
-        const cr = el.querySelector('.steve-lock-copyright');
-        if (cr) {
-            const bottomOffset = vv
-                ? Math.max(0, Math.round((window.innerHeight || visibleHeight) - (vv.height + vv.offsetTop)))
-                : 0;
-            cr.style.setProperty(
-                'bottom',
-                `calc(14px + env(safe-area-inset-bottom) + ${bottomOffset}px)`,
-                'important'
-            );
-        }
     }
 
     function setTrustedTime(epochMs, perfNow) {
@@ -238,23 +214,16 @@
                 position: fixed !important;
                 inset: 0 !important;
                 width: 100% !important;
-                height: 100lvh !important;
                 height: 100dvh !important;
                 margin: 0 !important;
                 padding: 0 !important;
-                max-width: none !important;
                 background: #07070d !important;
             }
             #${OVERLAY_ID} {
                 position: fixed !important;
-                top: -120px !important;
-                right: -12px !important;
-                bottom: -220px !important;
-                left: -12px !important;
-                width: calc(100vw + 24px) !important;
-                min-width: calc(100% + 24px) !important;
-                max-width: none !important;
-                min-height: calc(100lvh + 340px) !important;
+                inset: 0 !important;
+                width: 100vw !important;
+                height: 100dvh !important;
                 transform: none !important;
                 z-index: 2147483647 !important;
                 isolation: isolate !important;
@@ -262,7 +231,7 @@
                 display: flex !important;
                 flex-direction: column !important;
                 align-items: center !important;
-                justify-content: flex-start !important;
+                justify-content: center !important;
                 box-sizing: border-box !important;
                 background: #07070d !important;
                 color: #f5f5f7 !important;
@@ -272,18 +241,6 @@
                 transition: opacity 0.25s ease !important;
             }
             #${OVERLAY_ID}.is-unlocking { opacity: 0 !important; pointer-events: none !important; }
-            .steve-lock-frame {
-                position: relative !important;
-                z-index: 1 !important;
-                display: flex !important;
-                flex-direction: column !important;
-                align-items: center !important;
-                justify-content: center !important;
-                box-sizing: border-box !important;
-                width: 100% !important;
-                height: 100dvh !important;
-                padding: calc(28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(56px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)) !important;
-            }
             .steve-lock-center {
                 position: relative !important;
                 z-index: 1 !important;
@@ -294,6 +251,7 @@
                 gap: 18px;
                 width: 100%;
                 max-width: 440px;
+                padding: 0 24px calc(48px + env(safe-area-inset-bottom));
             }
             .steve-lock-mark {
                 font-family: 'Caveat', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -314,13 +272,13 @@
                 color: #e4e4e7;
             }
             .steve-lock-copyright {
-                position: fixed !important;
+                position: absolute !important;
                 left: 0 !important;
                 right: 0 !important;
-                bottom: calc(14px + env(safe-area-inset-bottom)) !important;
-                z-index: 2147483647 !important;
+                bottom: max(12px, env(safe-area-inset-bottom)) !important;
+                z-index: 2 !important;
                 width: 100% !important;
-                padding: 8px 16px 0 !important;
+                padding: 0 16px !important;
                 text-align: center !important;
                 font-size: 12px !important;
                 line-height: 1.4 !important;
@@ -361,12 +319,10 @@
 
         const year = getHungaryYear(nowMsForYear || Date.now());
         el.innerHTML = `
-            <div class="steve-lock-frame">
-                <div class="steve-lock-center">
-                    <div class="steve-lock-mark">Steve</div>
-                    <div class="steve-lock-title">${LOCK_TITLE}</div>
-                    <div class="steve-lock-msg">${LOCK_MESSAGE}</div>
-                </div>
+            <div class="steve-lock-center">
+                <div class="steve-lock-mark">Steve</div>
+                <div class="steve-lock-title">${LOCK_TITLE}</div>
+                <div class="steve-lock-msg">${LOCK_MESSAGE}</div>
             </div>
             <div class="steve-lock-copyright" id="steveLockCopyright">Copyright © ${year} Steve Inc. Minden jog fenntartva.</div>
         `.trim();
