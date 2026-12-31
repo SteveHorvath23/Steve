@@ -1,7 +1,6 @@
 (function () {
     const STYLE_ID = 'steve404Styles';
     const ROOT_ID = 'steve404Root';
-    const FOOTER_ID = 'steve404Footer';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
     const systemDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
@@ -40,26 +39,12 @@
         return Boolean(systemDarkQuery && systemDarkQuery.matches);
     }
 
-    function applyThemeColor(isDark) {
-        if (!document.head) return;
-        const color = isDark ? '#07070a' : '#f5f5f7';
-        const barStyle = isDark ? 'black-translucent' : 'default';
-
-        let themeMeta = document.querySelector('meta[name="theme-color"]');
-        if (!themeMeta) {
-            themeMeta = document.createElement('meta');
-            themeMeta.name = 'theme-color';
-            document.head.appendChild(themeMeta);
-        }
-        themeMeta.content = color;
-
-        let iosMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-        if (!iosMeta) {
-            iosMeta = document.createElement('meta');
-            iosMeta.name = 'apple-mobile-web-app-status-bar-style';
-            document.head.appendChild(iosMeta);
-        }
-        iosMeta.content = barStyle;
+    function escapeAttr(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
     }
 
     function injectStyles() {
@@ -67,44 +52,35 @@
         const style = document.createElement('style');
         style.id = STYLE_ID;
         style.textContent = `
-            :root {
-                --e404-bg: #f5f5f7;
+            body.e404-page {
                 --e404-card: #ffffff;
                 --e404-text: #1d1d1f;
                 --e404-muted: #6e6e73;
                 --e404-border: rgba(0, 0, 0, 0.10);
                 --e404-accent: #0071e3;
+                display: flex;
+                flex-direction: column;
+                min-height: 100vh;
+                margin: 0;
             }
-            body.theme-dark {
-                --e404-bg: #07070a;
+            body.e404-page.theme-dark {
                 --e404-card: #141418;
                 --e404-text: #f5f5f7;
                 --e404-muted: #a1a1a6;
                 --e404-border: rgba(255, 255, 255, 0.14);
                 --e404-accent: #2997ff;
             }
-            html, body {
-                min-height: 100%;
-                margin: 0;
-                background: var(--e404-bg);
-                color: var(--e404-text);
-                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-            }
-            body.e404-page {
-                display: flex;
-                flex-direction: column;
-                min-height: 100vh;
-            }
             #${ROOT_ID} {
                 flex: 1 0 auto;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                padding: calc(92px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));
+                padding: calc(96px + env(safe-area-inset-top)) 20px calc(36px + env(safe-area-inset-bottom));
             }
             .e404-card {
                 width: min(520px, 100%);
                 background: var(--e404-card);
+                color: var(--e404-text);
                 border: 1px solid var(--e404-border);
                 border-radius: 28px;
                 padding: 36px 28px;
@@ -167,92 +143,64 @@
                 color: var(--e404-text);
                 border: 1px solid var(--e404-border);
             }
-            .e404-footer {
-                flex-shrink: 0;
-                width: min(980px, calc(100% - 24px));
-                margin: 0 auto calc(18px + env(safe-area-inset-bottom));
-                padding: 14px 20px;
-                border-radius: 22px;
-                background: var(--e404-card);
-                border: 1px solid var(--e404-border);
-                color: var(--e404-muted);
-                font-size: 13px;
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 12px;
-                flex-wrap: wrap;
-            }
-            .e404-footer-links {
-                display: flex;
-                gap: 14px;
-                flex-wrap: wrap;
-            }
-            .e404-footer a {
-                color: var(--e404-text);
-                text-decoration: none;
-                font-weight: 500;
-            }
-            .e404-footer a:hover {
-                color: var(--e404-accent);
-            }
         `;
         document.head.appendChild(style);
     }
 
-    function escapeAttr(str) {
-        return String(str)
-            .replace(/&/g, '&amp;')
-            .replace(/"/g, '&quot;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;');
+    function ensureSharedFooter() {
+        const footerApi = window.SteveFooter;
+        if (!footerApi) return;
+        if (typeof footerApi.init === 'function') {
+            footerApi.init();
+        } else if (typeof footerApi.ensure === 'function') {
+            footerApi.ensure();
+        } else if (typeof footerApi.render === 'function') {
+            footerApi.render();
+        }
     }
 
-    function syncThemeFromHeader(detail) {
-        const mode = (detail && detail.mode) || getSavedThemeMode();
-        const isDark = detail && typeof detail.isDark === 'boolean'
-            ? detail.isDark
-            : resolveIsDark(mode);
+    function isProtectedBodyNode(el) {
+        if (!el || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return true;
+        if (el.id === 'steveHeader' || el.id === ROOT_ID) return true;
+        if (el.tagName === 'FOOTER') return true;
+        const id = (el.id || '').toLowerCase();
+        const cls = (el.className || '').toString().toLowerCase();
+        return id.includes('footer') || cls.includes('footer') || el.hasAttribute('data-steve-footer');
+    }
 
-        if (document.body) {
-            document.body.classList.toggle('theme-dark', isDark);
+    function syncHeaderAndTheme() {
+        const mode = getSavedThemeMode();
+        if (window.SteveHeader) {
+            if (typeof window.SteveHeader.init === 'function') {
+                window.SteveHeader.init({
+                    onBack: function () {
+                        if (window.history.length > 1) {
+                            window.history.back();
+                        } else {
+                            window.location.href = './index.html';
+                        }
+                    }
+                });
+            }
+            if (typeof window.SteveHeader.setBackVisible === 'function') {
+                window.SteveHeader.setBackVisible(false);
+            }
+            if (typeof window.SteveHeader.applyThemeMode === 'function') {
+                window.SteveHeader.applyThemeMode(mode);
+            }
+        } else if (document.body) {
+            document.body.classList.toggle('theme-dark', resolveIsDark(mode));
         }
-        if (!window.SteveHeader) {
-            applyThemeColor(isDark);
-        }
-        document.querySelectorAll('#headerThemeSegmented .theme-seg-btn').forEach((btn) => {
-            btn.classList.toggle('active', btn.dataset.theme === mode);
-        });
     }
 
     function render404() {
-        if (isKnownRoute()) return;
+        if (isKnownRoute() || !document.body) return;
 
         document.title = '404 — Steve - Official';
+        document.body.classList.add('e404-page');
         injectStyles();
-        if (document.body) {
-            document.body.classList.add('e404-page');
-        }
 
-        if (window.SteveHeader && typeof window.SteveHeader.init === 'function') {
-            window.SteveHeader.init({
-                onBack: function () {
-                    if (window.history.length > 1) {
-                        window.history.back();
-                    } else {
-                        window.location.href = './index.html';
-                    }
-                }
-            });
-            window.SteveHeader.setBackVisible(false);
-        }
-
-        Array.from(document.body.children).forEach((el) => {
-            const isFooter = el.tagName === 'FOOTER' || el.id === FOOTER_ID;
-            if (el.id !== 'steveHeader' && el.id !== ROOT_ID && !isFooter && el.tagName !== 'SCRIPT') {
-                el.style.display = 'none';
-            }
-        });
+        syncHeaderAndTheme();
 
         let root = document.getElementById(ROOT_ID);
         if (!root) {
@@ -277,30 +225,6 @@
             </div>
         `.trim();
 
-        const hasExternalFooter = Array.from(document.body.querySelectorAll('footer')).some(
-            (el) => el.id !== FOOTER_ID
-        );
-
-        let footer = document.getElementById(FOOTER_ID);
-        if (!hasExternalFooter) {
-            if (!footer) {
-                footer = document.createElement('footer');
-                footer.id = FOOTER_ID;
-                footer.className = 'e404-footer';
-                document.body.appendChild(footer);
-            }
-            const year = new Date().getFullYear();
-            footer.innerHTML = `
-                <span>© ${year} Steve - Official</span>
-                <nav class="e404-footer-links" aria-label="Lábléc navigáció">
-                    <a href="./index.html">Főoldal</a>
-                    <a href="./video.html">Videólejátszó</a>
-                </nav>
-            `.trim();
-        } else if (footer) {
-            footer.remove();
-        }
-
         const backBtn = document.getElementById('e404BackBtn');
         if (backBtn) {
             backBtn.addEventListener('click', () => {
@@ -312,44 +236,37 @@
             });
         }
 
-        window.addEventListener('steve:themechange', (e) => {
-            syncThemeFromHeader(e && e.detail);
+        ensureSharedFooter();
+
+        Array.from(document.body.children).forEach((el) => {
+            if (!isProtectedBodyNode(el)) {
+                el.style.display = 'none';
+            }
         });
 
-        if (window.SteveHeader && typeof window.SteveHeader.applyThemeMode === 'function') {
-            window.SteveHeader.applyThemeMode(getSavedThemeMode());
-        } else {
-            syncThemeFromHeader();
-        }
+        window.addEventListener('steve:themechange', () => {
+            ensureSharedFooter();
+        });
 
         if (systemDarkQuery && typeof systemDarkQuery.addEventListener === 'function') {
             systemDarkQuery.addEventListener('change', () => {
                 if (getSavedThemeMode() === 'auto') {
-                    if (window.SteveHeader && typeof window.SteveHeader.applyThemeMode === 'function') {
-                        window.SteveHeader.applyThemeMode('auto');
-                    } else {
-                        syncThemeFromHeader({ mode: 'auto', isDark: systemDarkQuery.matches });
-                    }
+                    syncHeaderAndTheme();
+                    ensureSharedFooter();
                 }
             });
         }
+
         window.addEventListener('storage', (e) => {
             if (!e || e.key === THEME_STORAGE_KEY) {
-                const mode = getSavedThemeMode();
-                if (window.SteveHeader && typeof window.SteveHeader.applyThemeMode === 'function') {
-                    window.SteveHeader.applyThemeMode(mode);
-                } else {
-                    syncThemeFromHeader({ mode, isDark: resolveIsDark(mode) });
-                }
+                syncHeaderAndTheme();
+                ensureSharedFooter();
             }
         });
+
         window.addEventListener('pageshow', () => {
-            const mode = getSavedThemeMode();
-            if (window.SteveHeader && typeof window.SteveHeader.applyThemeMode === 'function') {
-                window.SteveHeader.applyThemeMode(mode);
-            } else {
-                syncThemeFromHeader({ mode, isDark: resolveIsDark(mode) });
-            }
+            syncHeaderAndTheme();
+            ensureSharedFooter();
         }, { passive: true });
     }
 
