@@ -1,9 +1,10 @@
 (function () {
     const STYLE_ID = 'steveLockStyles';
     const OVERLAY_ID = 'steveLockOverlay';
-    const VIDEO_ID = 'steveLockVideo';
-    const VIDEO_SCRIPT_ID = 'steveLockVideoScript';
-    const VIDEO_SCRIPT_SRC = '/steve.lock.video.js?v=20261231-2125';
+    const BACKDROP_ID = 'steveLockBackdrop';
+    const BG_SCRIPT_ID = 'steveLockBgScript';
+    const BG_SCRIPT_FILE = 'steve.lock.video.js';
+    const BG_SCRIPT_VERSION = '20261231-2135';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
     const TIMEZONE = 'Europe/Budapest';
 
@@ -88,7 +89,9 @@
     let syncTimer = null;
     let prevHtmlBg = '';
     let prevBodyBg = '';
-    let videoScriptReady = false;
+    let bgScriptReady = false;
+    let bgLoadFailed = false;
+    let bgRetryCount = 0;
 
     function resolveIsDark() {
         if (document.body && document.body.classList.contains('theme-dark')) return true;
@@ -145,76 +148,105 @@
         );
     }
 
-    function resolveVideoScriptUrl() {
-        if (VIDEO_SCRIPT_SRC.startsWith('http://') || VIDEO_SCRIPT_SRC.startsWith('https://')) {
-            return VIDEO_SCRIPT_SRC;
+    function findHostScriptBaseUrl() {
+        if (document.currentScript && document.currentScript.src) {
+            return new URL('.', document.currentScript.src).toString();
         }
-        const clean = VIDEO_SCRIPT_SRC.replace(/^\.?\//, '');
-        return `${window.location.origin}/${clean}`;
+        const scripts = document.getElementsByTagName('script');
+        for (let i = scripts.length - 1; i >= 0; i--) {
+            const src = scripts[i] && scripts[i].src ? scripts[i].src : '';
+            if (src.indexOf('steve.lock.js') !== -1) {
+                return new URL('.', src).toString();
+            }
+        }
+        return `${window.location.origin}/`;
     }
 
-    function getExternalVideoApi() {
-        return window.SteveLockVideo || window.steveLockVideo || null;
+    function resolveBgScriptUrl() {
+        const base = findHostScriptBaseUrl();
+        const tag = `${BG_SCRIPT_VERSION}_${bgRetryCount}`;
+        return `${new URL(BG_SCRIPT_FILE, base).toString()}?v=${encodeURIComponent(tag)}`;
     }
 
-    function callExternalVideoStart(overlayEl) {
-        const videoEl = overlayEl ? overlayEl.querySelector('#' + VIDEO_ID) : document.getElementById(VIDEO_ID);
-        const api = getExternalVideoApi();
+    function getExternalBgApi() {
+        return window.SteveLockBg || window.steveLockBg || window.SteveLockVideo || window.steveLockVideo || null;
+    }
+
+    function applyBackdropFallback(overlayEl) {
+        const root = overlayEl || document.getElementById(OVERLAY_ID);
+        if (!root) return;
+        const host = root.querySelector('#' + BACKDROP_ID);
+        if (!host) return;
+        host.style.setProperty(
+            'background',
+            'radial-gradient(circle at 22% 24%, rgba(139, 92, 246, 0.55), transparent 52%), radial-gradient(circle at 78% 68%, rgba(14, 165, 233, 0.48), transparent 55%), radial-gradient(circle at 52% 48%, rgba(236, 72, 153, 0.34), #07070d 78%)',
+            'important'
+        );
+    }
+
+    function callExternalBgStart(overlayEl) {
+        const hostEl = overlayEl ? overlayEl.querySelector('#' + BACKDROP_ID) : document.getElementById(BACKDROP_ID);
+        const api = getExternalBgApi();
+        let handled = false;
         if (api) {
-            if (typeof api.mount === 'function') api.mount({ overlay: overlayEl, video: videoEl });
-            if (typeof api.start === 'function') api.start({ overlay: overlayEl, video: videoEl });
-            else if (typeof api.play === 'function') api.play({ overlay: overlayEl, video: videoEl });
-            else if (typeof api === 'function') api({ overlay: overlayEl, video: videoEl });
+            if (typeof api.mount === 'function') { api.mount({ overlay: overlayEl, container: hostEl }); handled = true; }
+            if (typeof api.start === 'function') { api.start({ overlay: overlayEl, container: hostEl }); handled = true; }
+            else if (typeof api.play === 'function') { api.play({ overlay: overlayEl, container: hostEl }); handled = true; }
+            else if (typeof api === 'function') { api({ overlay: overlayEl, container: hostEl }); handled = true; }
         }
-        window.dispatchEvent(new CustomEvent('steve:lock-video-start', {
-            detail: { overlay: overlayEl, video: videoEl }
+        window.dispatchEvent(new CustomEvent('steve:lock-bg-start', {
+            detail: { overlay: overlayEl, container: hostEl }
+        }));
+        if (!handled && bgLoadFailed) {
+            applyBackdropFallback(overlayEl);
+        }
+    }
+
+    function callExternalBgStop(overlayEl) {
+        const hostEl = overlayEl ? overlayEl.querySelector('#' + BACKDROP_ID) : document.getElementById(BACKDROP_ID);
+        const api = getExternalBgApi();
+        if (api) {
+            if (typeof api.stop === 'function') api.stop({ overlay: overlayEl, container: hostEl });
+            else if (typeof api.pause === 'function') api.pause({ overlay: overlayEl, container: hostEl });
+            if (typeof api.unmount === 'function') api.unmount({ overlay: overlayEl, container: hostEl });
+        }
+        window.dispatchEvent(new CustomEvent('steve:lock-bg-stop', {
+            detail: { overlay: overlayEl, container: hostEl }
         }));
     }
 
-    function callExternalVideoStop(overlayEl) {
-        const videoEl = overlayEl ? overlayEl.querySelector('#' + VIDEO_ID) : document.getElementById(VIDEO_ID);
-        const api = getExternalVideoApi();
-        if (api) {
-            if (typeof api.stop === 'function') api.stop({ overlay: overlayEl, video: videoEl });
-            else if (typeof api.pause === 'function') api.pause({ overlay: overlayEl, video: videoEl });
-            if (typeof api.unmount === 'function') api.unmount({ overlay: overlayEl, video: videoEl });
-        }
-        if (videoEl) {
-            try {
-                videoEl.pause();
-                videoEl.srcObject = null;
-            } catch (_) {}
-        }
-        window.dispatchEvent(new CustomEvent('steve:lock-video-stop', {
-            detail: { overlay: overlayEl, video: videoEl }
-        }));
-    }
-
-    function startLockVideo(overlayEl) {
+    function startLockBackdrop(overlayEl) {
         const root = overlayEl || document.getElementById(OVERLAY_ID);
         if (!root) return;
 
-        const api = getExternalVideoApi();
-        if (videoScriptReady || api) {
-            callExternalVideoStart(root);
+        applyBackdropFallback(root);
+
+        const api = getExternalBgApi();
+        if (bgScriptReady || api) {
+            callExternalBgStart(root);
             return;
         }
 
-        let script = document.getElementById(VIDEO_SCRIPT_ID);
+        let script = document.getElementById(BG_SCRIPT_ID);
         const onReady = () => {
-            videoScriptReady = true;
+            bgScriptReady = true;
+            bgLoadFailed = false;
             const currentOverlay = document.getElementById(OVERLAY_ID);
-            if (currentOverlay) callExternalVideoStart(currentOverlay);
+            if (currentOverlay) callExternalBgStart(currentOverlay);
         };
         const onError = () => {
+            bgLoadFailed = true;
+            bgRetryCount += 1;
             if (script && script.parentNode) script.parentNode.removeChild(script);
-            videoScriptReady = false;
+            bgScriptReady = false;
+            const currentOverlay = document.getElementById(OVERLAY_ID);
+            if (currentOverlay) applyBackdropFallback(currentOverlay);
         };
 
         if (!script) {
             script = document.createElement('script');
-            script.id = VIDEO_SCRIPT_ID;
-            script.src = resolveVideoScriptUrl();
+            script.id = BG_SCRIPT_ID;
+            script.src = resolveBgScriptUrl();
             script.async = false;
             script.addEventListener('load', onReady, { once: true });
             script.addEventListener('error', onError, { once: true });
@@ -226,9 +258,9 @@
         }
     }
 
-    function stopLockVideo() {
+    function stopLockBackdrop() {
         const overlayEl = document.getElementById(OVERLAY_ID);
-        callExternalVideoStop(overlayEl);
+        callExternalBgStop(overlayEl);
     }
 
     function setTrustedTime(epochMs, perfNow) {
@@ -345,7 +377,7 @@
                 transition: opacity 0.25s ease !important;
             }
             #${OVERLAY_ID}.is-unlocking { opacity: 0 !important; pointer-events: none !important; }
-            .steve-lock-video-wrap {
+            #${BACKDROP_ID} {
                 position: absolute !important;
                 inset: 0 !important;
                 width: 100% !important;
@@ -353,14 +385,6 @@
                 z-index: 0 !important;
                 pointer-events: none !important;
                 overflow: hidden !important;
-            }
-            #${VIDEO_ID} {
-                position: absolute !important;
-                inset: 0 !important;
-                width: 100% !important;
-                height: 100% !important;
-                object-fit: cover !important;
-                display: block !important;
             }
             .steve-lock-veil {
                 position: absolute !important;
@@ -423,7 +447,7 @@
         if (el) {
             el.classList.remove('is-unlocking');
             syncViewportBounds();
-            startLockVideo(el);
+            startLockBackdrop(el);
             return el;
         }
         injectStyles();
@@ -445,9 +469,7 @@
 
         const year = getHungaryYear(nowMsForYear || Date.now());
         el.innerHTML = `
-            <div class="steve-lock-video-wrap" aria-hidden="true">
-                <video id="${VIDEO_ID}" autoplay loop muted playsinline webkit-playsinline preload="auto"></video>
-            </div>
+            <div id="${BACKDROP_ID}" aria-hidden="true"></div>
             <div class="steve-lock-veil" aria-hidden="true"></div>
             <div class="steve-lock-center">
                 <div class="steve-lock-mark">Steve</div>
@@ -460,12 +482,12 @@
         const mountTarget = document.body || document.documentElement;
         if (mountTarget) mountTarget.appendChild(el);
         syncViewportBounds();
-        startLockVideo(el);
+        startLockBackdrop(el);
         return el;
     }
 
     function removeOverlay() {
-        stopLockVideo();
+        stopLockBackdrop();
         const el = document.getElementById(OVERLAY_ID);
         if (document.documentElement) {
             document.documentElement.classList.remove('steve-lock-active');
@@ -517,19 +539,20 @@
     }
 
     function startLoop() {
+        tick();
         syncNetworkTime();
         if (!checkTimer) checkTimer = window.setInterval(tick, 1000);
         if (!syncTimer) syncTimer = window.setInterval(syncNetworkTime, 30000);
         document.addEventListener('visibilitychange', () => {
             syncNetworkTime();
             tick();
-            if (document.getElementById(OVERLAY_ID)) startLockVideo();
-            else stopLockVideo();
+            if (document.getElementById(OVERLAY_ID)) startLockBackdrop();
+            else stopLockBackdrop();
         });
         window.addEventListener('focus', () => {
             syncNetworkTime();
             tick();
-            if (document.getElementById(OVERLAY_ID)) startLockVideo();
+            if (document.getElementById(OVERLAY_ID)) startLockBackdrop();
         });
         window.addEventListener('resize', syncViewportBounds);
         window.addEventListener('orientationchange', syncViewportBounds);
