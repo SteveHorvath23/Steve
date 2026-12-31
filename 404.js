@@ -2,9 +2,9 @@
     const STYLE_ID = 'steve404Styles';
     const ROOT_ID = 'steve404Root';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
+    const REDIRECT_SECONDS = 5;
     const systemDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-    // Ide írd fel a ténylegesen létező útvonalaidat (ha üres, a gyökér kivételével minden 404-es nézetet mutat)
     const KNOWN_PATHS = [
         '/',
         '/index.html',
@@ -13,7 +13,7 @@
 
     function normalizePath(pathname) {
         if (!pathname) return '/';
-        let p = pathname.replace(/\/+$/, '');
+        const p = pathname.replace(/\/+$/, '');
         return p === '' ? '/' : p;
     }
 
@@ -129,22 +129,28 @@
                 padding: 6px 12px;
                 border-radius: 999px;
                 background: rgba(128, 128, 128, 0.12);
-                margin-bottom: 24px;
+                margin-bottom: 18px;
                 max-width: 100%;
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
             }
+            .e404-countdown {
+                font-size: 14px;
+                font-weight: 600;
+                color: var(--e404-muted);
+                margin-bottom: 22px;
+            }
             .e404-actions {
                 display: flex;
-                gap: 12px;
+                gap: 10px;
                 justify-content: center;
                 flex-wrap: wrap;
             }
             .e404-btn {
                 border: 0;
                 border-radius: 999px;
-                padding: 12px 22px;
+                padding: 12px 20px;
                 font-size: 15px;
                 font-weight: 600;
                 cursor: pointer;
@@ -159,8 +165,29 @@
                 color: var(--e404-text);
                 border: 1px solid var(--e404-border);
             }
+            .e404-btn-cancel {
+                background: rgba(217, 45, 32, 0.12);
+                color: #d92d20;
+            }
+            body.theme-dark .e404-btn-cancel {
+                background: rgba(255, 69, 58, 0.18);
+                color: #ff453a;
+            }
+            .e404-btn-restart {
+                background: transparent;
+                color: var(--e404-accent);
+                border: 1px solid var(--e404-accent);
+            }
         `;
         document.head.appendChild(style);
+    }
+
+    function escapeAttr(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
     }
 
     function syncTheme() {
@@ -181,7 +208,6 @@
         document.title = '404 — Steve - Official';
         injectStyles();
 
-        // Elrejtjük az esetleges más nézeteket, ha a 404.js egy meglévő oldalra is rákerülne
         Array.from(document.body.children).forEach((el) => {
             if (el.id !== 'steveHeader' && el.id !== ROOT_ID && el.tagName !== 'SCRIPT') {
                 el.style.display = 'none';
@@ -196,22 +222,100 @@
         }
 
         const requestedPath = window.location.pathname + window.location.search;
+        const safePath = escapeAttr(requestedPath);
+
         root.innerHTML = `
             <div class="e404-card">
                 <div class="e404-code">404</div>
                 <h1 class="e404-title">Ez az oldal nem található</h1>
                 <p class="e404-desc">A megadott cím nem létezik a steve.co.hu oldalon, vagy áthelyezésre került.</p>
-                <div class="e404-path" title="${requestedPath.replace(/"/g, '&quot;')}">${requestedPath}</div>
+                <div class="e404-path" title="${safePath}">${safePath}</div>
+                <div class="e404-countdown" id="e404Countdown">Automatikus átirányítás a főoldalra: ${REDIRECT_SECONDS} mp</div>
                 <div class="e404-actions">
-                    <a class="e404-btn e404-btn-primary" href="./index.html">Vissza a főoldalra</a>
+                    <a class="e404-btn e404-btn-primary" id="e404HomeBtn" href="./index.html">Vissza a főoldalra</a>
                     <button type="button" class="e404-btn e404-btn-secondary" id="e404BackBtn">Előző oldal</button>
+                    <button type="button" class="e404-btn e404-btn-cancel" id="e404ToggleTimerBtn">Megszakítás</button>
                 </div>
             </div>
         `.trim();
 
+        let remaining = REDIRECT_SECONDS;
+        let isRunning = false;
+        const countdownEl = document.getElementById('e404Countdown');
+        const toggleBtn = document.getElementById('e404ToggleTimerBtn');
         const backBtn = document.getElementById('e404BackBtn');
+        const homeBtn = document.getElementById('e404HomeBtn');
+
+        function clearTimerOnly() {
+            if (window.__steve404Timer) {
+                clearInterval(window.__steve404Timer);
+                window.__steve404Timer = null;
+            }
+        }
+
+        function setToggleButtonState(running) {
+            if (!toggleBtn) return;
+            if (running) {
+                toggleBtn.textContent = 'Megszakítás';
+                toggleBtn.classList.remove('e404-btn-restart');
+                toggleBtn.classList.add('e404-btn-cancel');
+            } else {
+                toggleBtn.textContent = 'Újraindítás';
+                toggleBtn.classList.remove('e404-btn-cancel');
+                toggleBtn.classList.add('e404-btn-restart');
+            }
+        }
+
+        function goHome() {
+            clearTimerOnly();
+            isRunning = false;
+            if (countdownEl) {
+                countdownEl.textContent = 'Átirányítás folyamatban...';
+            }
+            window.location.href = './index.html';
+        }
+
+        function stopCountdown(message) {
+            clearTimerOnly();
+            isRunning = false;
+            setToggleButtonState(false);
+            if (countdownEl && message) {
+                countdownEl.textContent = message;
+            }
+        }
+
+        function startCountdown(seconds) {
+            clearTimerOnly();
+            remaining = typeof seconds === 'number' && seconds > 0 ? seconds : REDIRECT_SECONDS;
+            isRunning = true;
+            setToggleButtonState(true);
+            if (countdownEl) {
+                countdownEl.textContent = `Automatikus átirányítás a főoldalra: ${remaining} mp`;
+            }
+
+            window.__steve404Timer = setInterval(() => {
+                if (!isRunning) return;
+                remaining -= 1;
+                if (remaining <= 0) {
+                    goHome();
+                    return;
+                }
+                if (countdownEl) {
+                    countdownEl.textContent = `Automatikus átirányítás a főoldalra: ${remaining} mp`;
+                }
+            }, 1000);
+        }
+
+        if (homeBtn) {
+            homeBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                goHome();
+            });
+        }
+
         if (backBtn) {
             backBtn.addEventListener('click', () => {
+                stopCountdown('Átirányítás megszakítva.');
                 if (window.history.length > 1) {
                     window.history.back();
                 } else {
@@ -219,6 +323,20 @@
                 }
             });
         }
+
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', () => {
+                if (isRunning) {
+                    stopCountdown('Automatikus átirányítás megszakítva.');
+                } else {
+                    startCountdown(REDIRECT_SECONDS);
+                }
+            });
+        }
+
+        startCountdown(REDIRECT_SECONDS);
+
+        window.addEventListener('pagehide', () => stopCountdown(), { once: true });
 
         syncTheme();
 
