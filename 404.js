@@ -23,15 +23,18 @@
     }
 
     function getSavedThemeMode() {
+        if (window.SteveHeader && typeof window.SteveHeader.getThemeMode === 'function') {
+            return window.SteveHeader.getThemeMode();
+        }
         try {
-            return localStorage.getItem(THEME_STORAGE_KEY) || 'auto';
+            const val = localStorage.getItem(THEME_STORAGE_KEY);
+            return val === 'light' || val === 'dark' || val === 'auto' ? val : 'auto';
         } catch (_) {
             return 'auto';
         }
     }
 
-    function resolveIsDark() {
-        const mode = getSavedThemeMode();
+    function resolveIsDark(mode) {
         if (mode === 'dark') return true;
         if (mode === 'light') return false;
         return Boolean(systemDarkQuery && systemDarkQuery.matches);
@@ -205,16 +208,21 @@
             .replace(/>/g, '&gt;');
     }
 
-    function syncTheme() {
-        const isDark = resolveIsDark();
+    function syncThemeFromHeader(detail) {
+        const mode = (detail && detail.mode) || getSavedThemeMode();
+        const isDark = detail && typeof detail.isDark === 'boolean'
+            ? detail.isDark
+            : resolveIsDark(mode);
+
         if (document.body) {
             document.body.classList.toggle('theme-dark', isDark);
         }
-        if (window.SteveHeader && typeof window.SteveHeader.applyThemeMode === 'function') {
-            window.SteveHeader.applyThemeMode(getSavedThemeMode());
-        } else {
+        if (!window.SteveHeader) {
             applyThemeColor(isDark);
         }
+        document.querySelectorAll('#headerThemeSegmented .theme-seg-btn').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.theme === mode);
+        });
     }
 
     function render404() {
@@ -224,6 +232,19 @@
         injectStyles();
         if (document.body) {
             document.body.classList.add('e404-page');
+        }
+
+        if (window.SteveHeader && typeof window.SteveHeader.init === 'function') {
+            window.SteveHeader.init({
+                onBack: function () {
+                    if (window.history.length > 1) {
+                        window.history.back();
+                    } else {
+                        window.location.href = './index.html';
+                    }
+                }
+            });
+            window.SteveHeader.setBackVisible(false);
         }
 
         Array.from(document.body.children).forEach((el) => {
@@ -291,16 +312,45 @@
             });
         }
 
-        syncTheme();
+        window.addEventListener('steve:themechange', (e) => {
+            syncThemeFromHeader(e && e.detail);
+        });
+
+        if (window.SteveHeader && typeof window.SteveHeader.applyThemeMode === 'function') {
+            window.SteveHeader.applyThemeMode(getSavedThemeMode());
+        } else {
+            syncThemeFromHeader();
+        }
 
         if (systemDarkQuery && typeof systemDarkQuery.addEventListener === 'function') {
             systemDarkQuery.addEventListener('change', () => {
-                if (getSavedThemeMode() === 'auto') syncTheme();
+                if (getSavedThemeMode() === 'auto') {
+                    if (window.SteveHeader && typeof window.SteveHeader.applyThemeMode === 'function') {
+                        window.SteveHeader.applyThemeMode('auto');
+                    } else {
+                        syncThemeFromHeader({ mode: 'auto', isDark: systemDarkQuery.matches });
+                    }
+                }
             });
         }
         window.addEventListener('storage', (e) => {
-            if (!e || e.key === THEME_STORAGE_KEY) syncTheme();
+            if (!e || e.key === THEME_STORAGE_KEY) {
+                const mode = getSavedThemeMode();
+                if (window.SteveHeader && typeof window.SteveHeader.applyThemeMode === 'function') {
+                    window.SteveHeader.applyThemeMode(mode);
+                } else {
+                    syncThemeFromHeader({ mode, isDark: resolveIsDark(mode) });
+                }
+            }
         });
+        window.addEventListener('pageshow', () => {
+            const mode = getSavedThemeMode();
+            if (window.SteveHeader && typeof window.SteveHeader.applyThemeMode === 'function') {
+                window.SteveHeader.applyThemeMode(mode);
+            } else {
+                syncThemeFromHeader({ mode, isDark: resolveIsDark(mode) });
+            }
+        }, { passive: true });
     }
 
     if (document.readyState === 'loading') {
