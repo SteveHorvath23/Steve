@@ -251,7 +251,7 @@
                 gap: 18px;
                 width: 100%;
                 max-width: 440px;
-                padding: 0 24px calc(48px + env(safe-area-inset-bottom));
+                padding: 0 24px calc(36px + env(safe-area-inset-bottom));
             }
             .steve-lock-mark {
                 font-family: 'Caveat', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -275,7 +275,7 @@
                 position: absolute !important;
                 left: 0 !important;
                 right: 0 !important;
-                bottom: max(12px, env(safe-area-inset-bottom)) !important;
+                bottom: max(2px, calc(env(safe-area-inset-bottom) - 6px)) !important;
                 z-index: 2 !important;
                 width: 100% !important;
                 padding: 0 16px !important;
