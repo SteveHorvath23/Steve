@@ -6,11 +6,11 @@
 
     // Magyarországi időpontok (nyári/téli óraátállást automatikusan kezeli)
     // Formátum: 'YYYY-MM-DD HH:mm' vagy 'YYYY-MM-DD HH:mm:ss'
-    const LOCK_START = '2026-12-31 20:15';
-    const LOCK_END   = '2026-12-31 20:16';
+    const LOCK_START = '2026-12-31 20:20';
+    const LOCK_END   = '2026-12-31 20:25';
 
-    // Ha nem sikerül hálózati időt lekérni, zárva tartja az oldalt (eszközóra-csalás ellen)
-    const FAIL_CLOSED_IF_NO_NET_TIME = true;
+    // Csak akkor zárja be a nézetet, ha a szinkronizált idő ténylegesen a zárolási ablakban van
+    const FAIL_CLOSED_IF_NO_NET_TIME = false;
 
     const LOCK_TITLE = 'Karbantartás alatt';
     const LOCK_MESSAGE = 'A weboldal jelenleg átmenetileg zárolva van. A megadott idő letelte után a zárolás automatikusan megszűnik, és ott folytathatod, ahol abbahagytad.';
@@ -80,6 +80,7 @@
     let trustedPerfMs = null;
     let syncInFlight = false;
     let wasLocked = false;
+    let removeTimer = null;
     let checkTimer = null;
     let syncTimer = null;
 
@@ -109,6 +110,24 @@
             return trustedEpochMs + (performance.now() - trustedPerfMs);
         }
         return null;
+    }
+
+    function syncViewportBounds() {
+        const el = document.getElementById(OVERLAY_ID);
+        if (!el) return;
+        const vv = window.visualViewport;
+        const width = vv ? Math.round(vv.width) : window.innerWidth;
+        const height = vv ? Math.round(vv.height) : window.innerHeight;
+        const offsetLeft = vv ? Math.round(vv.offsetLeft) : 0;
+        const offsetTop = vv ? Math.round(vv.offsetTop) : 0;
+
+        el.style.setProperty('left', `${offsetLeft}px`, 'important');
+        el.style.setProperty('top', `${offsetTop}px`, 'important');
+        el.style.setProperty('width', `${width}px`, 'important');
+        el.style.setProperty('height', `${height}px`, 'important');
+        el.style.setProperty('min-width', `${width}px`, 'important');
+        el.style.setProperty('min-height', `${height}px`, 'important');
+        el.style.setProperty('max-width', 'none', 'important');
     }
 
     async function syncNetworkTime() {
@@ -167,29 +186,42 @@
                 position: fixed !important;
                 inset: 0 !important;
                 width: 100% !important;
+                height: 100lvh !important;
                 height: 100dvh !important;
                 margin: 0 !important;
+                padding: 0 !important;
+                max-width: none !important;
             }
             #${OVERLAY_ID} {
                 position: fixed !important;
+                top: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                left: 0 !important;
                 inset: 0 !important;
-                width: 100% !important;
+                width: 100vw !important;
+                min-width: 100% !important;
+                max-width: none !important;
+                height: 100lvh !important;
                 height: 100dvh !important;
+                min-height: 100% !important;
+                transform: none !important;
                 z-index: 2147483647 !important;
                 isolation: isolate !important;
                 overflow: hidden !important;
+                clip-path: inset(0) !important;
                 display: flex !important;
                 flex-direction: column !important;
                 align-items: center !important;
                 justify-content: space-between !important;
                 box-sizing: border-box !important;
-                padding: calc(28px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom)) !important;
+                padding: calc(28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)) !important;
                 background: #f5f5f7 !important;
                 color: #1d1d1f !important;
                 text-align: center !important;
                 font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif !important;
                 opacity: 1 !important;
-                transition: opacity 0.3s ease !important;
+                transition: opacity 0.25s ease !important;
             }
             #${OVERLAY_ID}.is-dark { background: #07070a !important; color: #f5f5f7 !important; }
             #${OVERLAY_ID}.is-unlocking { opacity: 0 !important; pointer-events: none !important; }
@@ -198,6 +230,8 @@
                 inset: -32% !important;
                 z-index: 0 !important;
                 pointer-events: none !important;
+                overflow: hidden !important;
+                clip-path: inset(0) !important;
                 filter: blur(52px) saturate(165%) !important;
             }
             .steve-lock-orb { position: absolute !important; border-radius: 999px !important; mix-blend-mode: multiply; }
@@ -224,9 +258,14 @@
     }
 
     function createOverlay(nowMsForYear) {
+        if (removeTimer) {
+            clearTimeout(removeTimer);
+            removeTimer = null;
+        }
         let el = document.getElementById(OVERLAY_ID);
         if (el) {
             el.classList.remove('is-unlocking');
+            syncViewportBounds();
             return el;
         }
         injectStyles();
@@ -257,6 +296,7 @@
 
         const mountTarget = document.body || document.documentElement;
         if (mountTarget) mountTarget.appendChild(el);
+        syncViewportBounds();
         return el;
     }
 
@@ -265,9 +305,10 @@
         if (document.documentElement) document.documentElement.classList.remove('steve-lock-active');
         if (!el || !el.parentNode) return;
         el.classList.add('is-unlocking');
-        window.setTimeout(() => {
+        removeTimer = window.setTimeout(() => {
+            removeTimer = null;
             if (el.parentNode) el.parentNode.removeChild(el);
-        }, 320);
+        }, 260);
     }
 
     function renderLock(nowMsForYear) {
@@ -299,10 +340,6 @@
         if (wasLocked && trustedNow >= endMs) {
             wasLocked = false;
             removeOverlay();
-            clearInterval(checkTimer);
-            clearInterval(syncTimer);
-            checkTimer = null;
-            syncTimer = null;
             return;
         }
         removeOverlay();
@@ -310,11 +347,16 @@
 
     function startLoop() {
         syncNetworkTime();
-        tick();
         if (!checkTimer) checkTimer = window.setInterval(tick, 1000);
         if (!syncTimer) syncTimer = window.setInterval(syncNetworkTime, 30000);
         document.addEventListener('visibilitychange', () => { syncNetworkTime(); tick(); });
         window.addEventListener('focus', () => { syncNetworkTime(); tick(); });
+        window.addEventListener('resize', syncViewportBounds);
+        window.addEventListener('orientationchange', syncViewportBounds);
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', syncViewportBounds);
+            window.visualViewport.addEventListener('scroll', syncViewportBounds);
+        }
     }
 
     startLoop();
