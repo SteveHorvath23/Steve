@@ -18,6 +18,8 @@
   />
   <link id="dynamicAppleIcon" rel="apple-touch-icon" sizes="180x180" href="" />
 
+  <script src="./steve.footer.js" defer></script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -810,7 +812,6 @@
   </section>
 
   <script>
-    // Apple Touch Icon szinkronizálása az SVG faviconnal (ha nincs külön base64/fájl)
     const FAVICON_FALLBACK_OVERRIDE = ""; // Ide tehetsz saját "data:image/jpeg;base64,..." értéket, ha akarod
     (function syncRoundedFavicon() {
       const iconLink = document.getElementById("dynamicFavicon");
