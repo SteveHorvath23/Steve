@@ -126,55 +126,16 @@
         }
     }
 
-    function isEditableTarget(target) {
-        if (!target || !target.closest) return false;
-        return Boolean(target.closest('input, textarea, [contenteditable="true"]'));
-    }
-
-    function lockMediaProtection() {
-        document.querySelectorAll('video').forEach((video) => {
-            video.setAttribute('controlsList', 'nodownload noplaybackrate');
-            video.setAttribute('disablePictureInPicture', '');
-            video.setAttribute('playsinline', '');
-            video.setAttribute('draggable', 'false');
-            try {
-                video.controlsList.add('nodownload', 'noplaybackrate');
-            } catch (_) {}
-        });
-        document.querySelectorAll('img').forEach((img) => {
-            img.setAttribute('draggable', 'false');
-        });
-    }
-
-    function bindProtectionGuards() {
-        if (window.__steveVideoGuardsBound) return;
-        window.__steveVideoGuardsBound = true;
-
-        document.addEventListener('contextmenu', (e) => {
-            if (isEditableTarget(e.target)) return;
-            e.preventDefault();
-        }, { capture: true });
-
-        ['copy', 'cut', 'dragstart', 'selectstart'].forEach((evtName) => {
-            document.addEventListener(evtName, (e) => {
-                if (isEditableTarget(e.target)) return;
-                e.preventDefault();
-            }, { capture: true });
-        });
-
-        document.addEventListener('dblclick', (e) => {
-            if (isEditableTarget(e.target)) return;
-            if (e.target && e.target.closest && e.target.closest('video')) return;
-            e.preventDefault();
-        }, { capture: true });
-
-        document.addEventListener('keydown', (e) => {
-            if (isEditableTarget(e.target)) return;
-            const key = (e.key || '').toLowerCase();
-            if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'a', 's', 'u'].includes(key)) {
-                e.preventDefault();
-            }
-        }, { capture: true });
+    function applyVideoGuardFallback(videoEl) {
+        if (!videoEl) return;
+        if (window.SteveGuard && typeof window.SteveGuard.lockElement === 'function') {
+            window.SteveGuard.lockElement(videoEl);
+            return;
+        }
+        videoEl.setAttribute('controlsList', 'nodownload noplaybackrate');
+        videoEl.setAttribute('disablePictureInPicture', '');
+        videoEl.setAttribute('playsinline', '');
+        videoEl.setAttribute('draggable', 'false');
     }
 
     function injectStyles() {
@@ -234,30 +195,10 @@
                 color: var(--vp-text);
                 font-family: ${BASE_FONT};
                 overflow: hidden;
-                -webkit-user-select: none;
-                -moz-user-select: none;
-                -ms-user-select: none;
-                user-select: none;
-                -webkit-touch-callout: none;
                 transition: background-color 0.25s ease, color 0.25s ease;
             }
             body *:not(.logo-handwriting):not(.brand) {
                 font-family: inherit;
-            }
-            body *:not(input):not(textarea):not([contenteditable="true"]) {
-                -webkit-user-select: none;
-                -moz-user-select: none;
-                -ms-user-select: none;
-                user-select: none;
-                -webkit-touch-callout: none;
-            }
-            img, video, picture, source {
-                -webkit-user-drag: none;
-                -khtml-user-drag: none;
-                -moz-user-drag: none;
-                -o-user-drag: none;
-                user-drag: none;
-                -webkit-touch-callout: none;
             }
             .topbar {
                 position: fixed;
@@ -336,7 +277,6 @@
                 border-radius: 22px;
                 background: #000;
                 box-shadow: var(--vp-shadow);
-                controlsList: nodownload noplaybackrate;
             }
             .sound-gate {
                 position: fixed;
@@ -398,7 +338,7 @@
                     <button type="button" class="brand" id="brandBtn" aria-label="Vissza a főoldalra">Steve</button>
                 </header>
                 <main class="player-shell">
-                    <video id="player" controls autoplay playsinline preload="metadata" controlsList="nodownload noplaybackrate" disablePictureInPicture draggable="false"></video>
+                    <video id="player" controls autoplay playsinline preload="metadata"></video>
                     <button type="button" class="sound-gate" id="soundGate">Hang bekapcsolása</button>
                     <div class="error-box" id="errorBox">
                         <p>A videó nem tölthető be beágyazva ezen az eszközön.</p>
@@ -429,14 +369,6 @@
         ensureFontLink();
         injectStyles();
         ensurePlayerDom();
-        lockMediaProtection();
-        bindProtectionGuards();
-
-        if (document.body && typeof MutationObserver === 'function' && !window.__steveVideoMediaObserver) {
-            const mediaObserver = new MutationObserver(lockMediaProtection);
-            mediaObserver.observe(document.body, { childList: true, subtree: true });
-            window.__steveVideoMediaObserver = mediaObserver;
-        }
 
         const params = new URLSearchParams(location.search);
         const src = (params.get('src') || '').trim();
@@ -457,6 +389,8 @@
 
         if (titleEl) titleEl.textContent = title;
         if (subEl) subEl.textContent = subtitle || 'Steve Videó';
+
+        applyVideoGuardFallback(player);
 
         function handleBackClick(e) {
             if (e && typeof e.preventDefault === 'function') e.preventDefault();
@@ -511,11 +445,11 @@
                 }
             });
 
-            const onFullscreenChange = () => {
-                lockMediaProtection();
-            };
-            document.addEventListener('fullscreenchange', onFullscreenChange, { capture: true });
-            document.addEventListener('webkitfullscreenchange', onFullscreenChange, { capture: true });
+            if (!window.SteveGuard) {
+                const onFullscreenChange = () => applyVideoGuardFallback(player);
+                document.addEventListener('fullscreenchange', onFullscreenChange, { capture: true });
+                document.addEventListener('webkitfullscreenchange', onFullscreenChange, { capture: true });
+            }
 
             player.addEventListener('volumechange', () => {
                 if (!player.muted && soundGate) soundGate.classList.remove('show');
@@ -531,6 +465,7 @@
                 player.muted = false;
                 player.volume = 1;
                 player.src = src;
+                applyVideoGuardFallback(player);
 
                 player.play().then(() => {
                     if (soundGate) soundGate.classList.remove('show');
