@@ -97,6 +97,7 @@
     let screenVerifiedAtMs = null;
     let verifyStatusText = 'Képernyő-igazolás szükséges';
 
+    // Fényjáték-videó állapot
     let videoRafId = null;
     let videoStream = null;
     let canvasEl = null;
@@ -258,6 +259,7 @@
             const t = (now - startTime) / 1000;
             drawLightShowFrame(t);
             if (!videoStream && canvasCtx) {
+                // Fallback ha nincs captureStream: a vásznat közvetlenül a videó mögött tartjuk
                 canvasEl.className = 'steve-lock-canvas-fallback';
                 if (!canvasEl.parentNode) {
                     const wrap = root.querySelector('.steve-lock-video-wrap');
@@ -364,6 +366,7 @@
             });
             setTrustedTime(winner.epochMs, winner.perfNow);
         } catch (_) {
+            // Ha egyik forrás sem elérhető, a FAIL_CLOSED_IF_NO_NET_TIME dönt
         } finally {
             syncInFlight = false;
         }
