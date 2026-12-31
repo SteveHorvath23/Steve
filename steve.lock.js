@@ -291,7 +291,7 @@
                 position: absolute !important;
                 left: 0 !important;
                 right: 0 !important;
-                bottom: calc(max(2px, calc(env(safe-area-inset-bottom) - 6px)) + 20px) !important;
+                bottom: calc(max(2px, calc(env(safe-area-inset-bottom) - 6px)) + 28px) !important;
                 z-index: 2 !important;
                 width: 100% !important;
                 padding: 0 16px !important;
@@ -302,7 +302,7 @@
                 pointer-events: none !important;
             }
             #${OVERLAY_ID}.is-webapp .steve-lock-copyright {
-                bottom: calc(max(2px, calc(env(safe-area-inset-bottom) - 6px)) - 40px) !important;
+                bottom: calc(max(2px, calc(env(safe-area-inset-bottom) - 6px)) - 32px) !important;
             }
         `;
         targetHead.appendChild(style);
