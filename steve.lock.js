@@ -9,8 +9,8 @@
     const LOCK_START = '2026-12-31 19:00';
     const LOCK_END   = '2027-01-01 00:30';
 
-    // Csak akkor zárja be a nézetet, ha a szinkronizált idő ténylegesen a zárolási ablakban van
-    const FAIL_CLOSED_IF_NO_NET_TIME = false;
+    // Ha true, hálózati idő hiányában is zárva tartja az oldalt (teszthez/biztonsághoz)
+    const FAIL_CLOSED_IF_NO_NET_TIME = true;
 
     const LOCK_TITLE = 'Karbantartás alatt';
     const LOCK_MESSAGE = 'A weboldal jelenleg átmenetileg zárolva van. A megadott idő letelte után a zárolás automatikusan megszűnik, és ott folytathatod, ahol abbahagytad.';
