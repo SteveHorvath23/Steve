@@ -53,6 +53,20 @@
         style.id = STYLE_ID;
         style.textContent = `
             body.e404-page {
+                --bg: #f5f5f7;
+                --text: #1d1d1f;
+                --muted: #6e6e73;
+                --border: #d2d2d7;
+                --accent: #0071e3;
+                --danger: #d92d20;
+                --danger-bg: rgba(217, 45, 32, 0.08);
+                --liquid-bg: rgba(255, 255, 255, 0.84);
+                --liquid-border: rgba(255, 255, 255, 0.94);
+                --liquid-ring: rgba(0, 0, 0, 0.06);
+                --back-bg: rgba(0, 0, 0, 0.04);
+                --back-border: rgba(0, 0, 0, 0.10);
+                --popover-bg: #ffffff;
+                --section-alt: #ffffff;
                 --e404-card: #ffffff;
                 --e404-text: #1d1d1f;
                 --e404-muted: #6e6e73;
@@ -62,8 +76,25 @@
                 flex-direction: column;
                 min-height: 100vh;
                 margin: 0;
+                background: var(--bg);
+                color: var(--text);
+                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
             }
             body.e404-page.theme-dark {
+                --bg: #07070a;
+                --text: #f5f5f7;
+                --muted: #a1a1a6;
+                --border: rgba(255, 255, 255, 0.14);
+                --accent: #2997ff;
+                --danger: #ff453a;
+                --danger-bg: rgba(255, 69, 58, 0.16);
+                --liquid-bg: rgba(24, 24, 28, 0.84);
+                --liquid-border: rgba(255, 255, 255, 0.14);
+                --liquid-ring: rgba(255, 255, 255, 0.08);
+                --back-bg: rgba(255, 255, 255, 0.08);
+                --back-border: rgba(255, 255, 255, 0.14);
+                --popover-bg: #141418;
+                --section-alt: #1c1c21;
                 --e404-card: #141418;
                 --e404-text: #f5f5f7;
                 --e404-muted: #a1a1a6;
