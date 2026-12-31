@@ -136,9 +136,18 @@
         el.style.setProperty('max-width', 'none', 'important');
         el.style.setProperty(
             'padding',
-            `calc(${bleedTop}px + 28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(${bleedBottom}px + 28px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))`,
+            `calc(${bleedTop}px + 28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(${bleedBottom}px + 20px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))`,
             'important'
         );
+
+        const cr = el.querySelector('.steve-lock-copyright');
+        if (cr) {
+            cr.style.setProperty(
+                'margin-bottom',
+                `calc(${bleedBottom}px - 8px)`,
+                'important'
+            );
+        }
     }
 
     function setTrustedTime(epochMs, perfNow) {
@@ -291,7 +300,7 @@
                 flex: 0 0 auto;
                 width: 100%;
                 padding-top: 16px;
-                padding-bottom: env(safe-area-inset-bottom);
+                margin-bottom: 212px;
                 text-align: center;
                 font-size: 12px;
                 line-height: 1.4;
