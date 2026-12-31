@@ -3,6 +3,8 @@
     const HEADER_ID = 'steveHeader';
     const STYLE_ID = 'steveSharedHeaderStyles';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
+    const FAVICON_URL =
+        'https://avatars.githubusercontent.com/u/99100310?s=400&u=3261094028fb7e801b7d3d77457d004376afb938&v=4';
     const ACCOUNT_ICON_URL =
         'https://appleseedcdn.apple.com/sp/assets/icons/icon-account-a8926e59fcb1875eca8281945685915b2759c9058eea15f4767dec42104d0889.svg';
     const SIGN_OUT_ICON_URL =
@@ -13,42 +15,22 @@
     let onLogoutCallback = null;
     let boundEvents = false;
     let applyingFavicon = false;
-    let lastFaviconThemeKey = '';
+    let lastFaviconKey = '';
     let lastManifestBlobUrl = '';
 
     function getThemePalette(isDark) {
         if (isDark) {
             return {
-                bg: '#141418',
-                border: '#2c2c34',
-                fg: '#f5f5f7',
                 manifestBg: '#07070a',
                 manifestTheme: '#07070a',
                 iosStatusBarStyle: 'black-translucent'
             };
         }
         return {
-            bg: '#ffffff',
-            border: '#e5e5ea',
-            fg: '#111111',
             manifestBg: '#f5f5f7',
             manifestTheme: '#f5f5f7',
             iosStatusBarStyle: 'default'
         };
-    }
-
-    function buildFaviconSvg(isDark) {
-        const p = getThemePalette(isDark);
-        return (
-            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'>" +
-            `<rect x='8' y='8' width='496' height='496' rx='112' ry='112' fill='${p.bg}' stroke='${p.border}' stroke-width='12'/>` +
-            "<g transform='translate(256 266) rotate(-2.5)'>" +
-            "<text x='0' y='0' text-anchor='middle' dominant-baseline='central' " +
-            "font-family='\"Caveat\", \"Segoe Script\", \"Bradley Hand\", cursive' " +
-            `font-style='italic' font-size='154' font-weight='700' letter-spacing='-2' fill='${p.fg}'>Steve</text>` +
-            '</g>' +
-            '</svg>'
-        );
     }
 
     function upsertMeta(name, content) {
@@ -111,59 +93,37 @@
         ctx.closePath();
     }
 
-    function drawCenteredCanvasIcon(size, fontFamily, isDark, fallbackSvgUrl) {
+    function loadAvatarImage(done) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.decoding = 'async';
+        img.onload = function () {
+            done(img);
+        };
+        img.onerror = function () {
+            done(null);
+        };
+        img.src = FAVICON_URL;
+    }
+
+    function renderRoundedAvatarPng(img, size) {
         const canvas = document.createElement('canvas');
         canvas.width = size;
         canvas.height = size;
         const ctx = canvas.getContext('2d');
-        if (!ctx) return fallbackSvgUrl;
+        if (!ctx) return null;
 
-        const p = getThemePalette(isDark);
-        const pad = Math.round(size * 0.0156);
-        const radius = Math.round(size * 0.21875);
-        const strokeW = Math.max(2, Math.round(size * 0.0234));
-
+        const radius = Math.round(size * 0.22);
         ctx.clearRect(0, 0, size, size);
-
-        drawRoundRectPath(ctx, pad, pad, size - pad * 2, size - pad * 2, radius);
-        ctx.fillStyle = p.bg;
-        ctx.fill();
-        ctx.lineWidth = strokeW;
-        ctx.strokeStyle = p.border;
-        ctx.stroke();
-
+        drawRoundRectPath(ctx, 0, 0, size, size, radius);
         ctx.save();
-        ctx.translate(size * 0.5, size * 0.52);
-        ctx.rotate((-2.5 * Math.PI) / 180);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = p.fg;
-        ctx.font = `700 italic ${Math.round(size * 0.30)}px ${fontFamily}`;
-        ctx.fillText('Steve', 0, 0);
+        ctx.clip();
+        ctx.drawImage(img, 0, 0, size, size);
         ctx.restore();
-
         return canvas.toDataURL('image/png');
     }
 
-    function waitForCaveatFont(done) {
-        const fallbackFont = '"Segoe Script", "Bradley Hand", "Comic Sans MS", cursive';
-        if (!document.fonts || typeof document.fonts.load !== 'function') {
-            return done(fallbackFont);
-        }
-        Promise.race([
-            document.fonts.load('700 48px "Caveat"'),
-            new Promise((resolve) => setTimeout(resolve, 1200))
-        ])
-            .then(() => {
-                const loaded = Array.from(document.fonts).some(
-                    (f) => f.family && f.family.toLowerCase().includes('caveat') && f.status === 'loaded'
-                );
-                done(loaded ? '"Caveat", ' + fallbackFont : fallbackFont);
-            })
-            .catch(() => done(fallbackFont));
-    }
-
-    function syncManifestIcon(png192, png512, isDark) {
+    function syncManifestIcon(icon192, icon512, isDark) {
         if (!document.head) return;
         const p = getThemePalette(isDark);
         const manifestObj = {
@@ -174,8 +134,8 @@
             background_color: p.manifestBg,
             theme_color: p.manifestTheme,
             icons: [
-                { src: png192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-                { src: png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
             ]
         };
         try {
@@ -207,7 +167,7 @@
     function applyBrandAndFavicon(force, modeOverride) {
         if (!document.head) return;
         const isDark = resolveIsDark(modeOverride);
-        const themeKey = isDark ? 'dark' : 'light';
+        const faviconKey = `${isDark ? 'dark' : 'light'}|${FAVICON_URL}`;
 
         document.title = SITE_TITLE;
         upsertMeta('apple-mobile-web-app-title', SITE_TITLE);
@@ -215,30 +175,33 @@
         upsertMeta('apple-mobile-web-app-capable', 'yes');
         applyThemeColorMeta(isDark);
 
-        if (!force && (applyingFavicon || lastFaviconThemeKey === themeKey)) return;
+        if (!force && (applyingFavicon || lastFaviconKey === faviconKey)) return;
 
         applyingFavicon = true;
-        lastFaviconThemeKey = themeKey;
-
-        const svgMarkup = buildFaviconSvg(isDark);
-        const svgDataUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svgMarkup);
+        lastFaviconKey = faviconKey;
 
         removeForeignIcons();
-        upsertLink('dynamicFavicon', 'icon', svgDataUrl, 'any', 'image/svg+xml');
-        upsertLink('dynamicShortcutIcon', 'shortcut icon', svgDataUrl, 'any', 'image/svg+xml');
-        upsertLink('dynamicAppleIcon', 'apple-touch-icon', svgDataUrl, '180x180', 'image/png');
+        upsertLink('dynamicFavicon', 'icon', FAVICON_URL, 'any', 'image/png');
+        upsertLink('dynamicShortcutIcon', 'shortcut icon', FAVICON_URL, 'any', 'image/png');
+        upsertLink('dynamicAppleIcon', 'apple-touch-icon', FAVICON_URL, '180x180', 'image/png');
+        upsertLink('dynamicApplePrecomposed', 'apple-touch-icon-precomposed', FAVICON_URL, '180x180', 'image/png');
+        syncManifestIcon(FAVICON_URL, FAVICON_URL, isDark);
 
-        waitForCaveatFont(function (fontFamily) {
+        loadAvatarImage(function (img) {
             try {
-                const png180 = drawCenteredCanvasIcon(180, fontFamily, isDark, svgDataUrl);
-                const png192 = drawCenteredCanvasIcon(192, fontFamily, isDark, svgDataUrl);
-                const png512 = drawCenteredCanvasIcon(512, fontFamily, isDark, svgDataUrl);
+                if (!img) return;
+                const png180 = renderRoundedAvatarPng(img, 180);
+                const png192 = renderRoundedAvatarPng(img, 192);
+                const png512 = renderRoundedAvatarPng(img, 512);
+                if (!png180 || !png192 || !png512) return;
 
+                upsertLink('dynamicFavicon', 'icon', png192, '192x192', 'image/png');
+                upsertLink('dynamicShortcutIcon', 'shortcut icon', png180, '180x180', 'image/png');
                 upsertLink('dynamicAppleIcon', 'apple-touch-icon', png180, '180x180', 'image/png');
                 upsertLink('dynamicApplePrecomposed', 'apple-touch-icon-precomposed', png180, '180x180', 'image/png');
-                upsertLink('dynamicPng180', 'icon', png180, '180x180', 'image/png');
-                upsertLink('dynamicShortcutIcon', 'shortcut icon', png180, '180x180', 'image/png');
                 syncManifestIcon(png192, png512, isDark);
+            } catch (_) {
+                // CORS vagy canvas hiba esetén marad a közvetlen FAVICON_URL
             } finally {
                 applyingFavicon = false;
             }
