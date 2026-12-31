@@ -11,11 +11,11 @@
     const FAVICON_SVG =
         "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'>" +
         "<rect x='8' y='8' width='496' height='496' rx='112' ry='112' fill='#ffffff' stroke='#e5e5ea' stroke-width='12'/>" +
-        "<path d='M187 183c-24-5-53 10-63 32-11 24 6 47 34 57 30 11 58 23 55 51-3 26-34 45-68 44-22-1-42-10-49-23-5-10-2-27 8-38' fill='none' stroke='#111111' stroke-width='20' stroke-linecap='round' stroke-linejoin='round'/>" +
-        "<path d='M235 162l-8 197M204 242l66 7' fill='none' stroke='#111111' stroke-width='20' stroke-linecap='round'/>" +
-        "<path d='M260 288c22 25 58 24 72 4 11-16-4-34-26-31-25 3-37 32-31 59 6 29 38 45 72 37 15-4 28-13 36-26' fill='none' stroke='#111111' stroke-width='19' stroke-linecap='round'/>" +
-        "<path d='M364 252c10 39 22 76 34 103 14-29 29-66 40-104' fill='none' stroke='#111111' stroke-width='19' stroke-linecap='round' stroke-linejoin='round'/>" +
-        "<path d='M448 295c24-2 37-19 29-33-8-13-33-8-41 13-9 23 0 54 27 65 25 10 56 12 84 14' fill='none' stroke='#111111' stroke-width='19' stroke-linecap='round'/>" +
+        "<g transform='translate(256 266)'>" +
+        "<text x='0' y='0' text-anchor='middle' dominant-baseline='central' " +
+        "font-family='-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", Roboto, sans-serif' " +
+        "font-size='132' font-weight='700' letter-spacing='-4' fill='#111111'>Steve</text>" +
+        "</g>" +
         "</svg>";
 
     const SVG_DATA_URL = 'data:image/svg+xml;utf8,' + encodeURIComponent(FAVICON_SVG);
