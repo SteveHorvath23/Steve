@@ -7,7 +7,7 @@
     // Csak nap és idő (magyarországi idő szerint, nyári/téli óraátállást automatikusan kezeli):
     // Formátum: 'YYYY-MM-DD HH:mm' vagy 'YYYY-MM-DD HH:mm:ss'
     const LOCK_START = '2026-12-31 19:00';
-    const LOCK_END   = '2027-12-31 19:45';
+    const LOCK_END   = '2026-12-31 19:55';
 
     // Ha nem sikerül hálózati időt lekérni, zárva tartja az oldalt (eszközóra-csalás ellen)
     const FAIL_CLOSED_IF_NO_NET_TIME = true;
@@ -167,30 +167,57 @@
             html.steve-lock-active,
             html.steve-lock-active body {
                 overflow: hidden !important;
+                overscroll-behavior: none !important;
+                position: fixed !important;
+                top: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                left: 0 !important;
+                width: 100% !important;
+                height: 100% !important;
+                height: 100dvh !important;
+                margin: 0 !important;
             }
             #${OVERLAY_ID} {
                 position: fixed !important;
+                top: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                left: 0 !important;
                 inset: 0 !important;
-                width: 100vw !important;
-                height: 100vh !important;
+                width: 100% !important;
+                height: 100% !important;
+                min-height: 100svh !important;
+                min-height: 100dvh !important;
                 z-index: 2147483647 !important;
                 display: flex !important;
+                flex-direction: column !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                box-sizing: border-box !important;
+                padding: calc(28px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom)) !important;
+                background: #f5f5f7 !important;
+                color: #1d1d1f !important;
+                text-align: center !important;
+                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif !important;
+                -webkit-user-select: none !important;
+                user-select: none !important;
+                -webkit-touch-callout: none !important;
+                touch-action: none !important;
+            }
+            #${OVERLAY_ID}.is-dark {
+                background: #07070a !important;
+                color: #f5f5f7 !important;
+            }
+            .steve-lock-center {
+                flex: 1 1 auto;
+                display: flex;
                 flex-direction: column;
                 align-items: center;
                 justify-content: center;
                 gap: 18px;
-                padding: calc(24px + env(safe-area-inset-top)) 24px calc(56px + env(safe-area-inset-bottom));
-                background: #f5f5f7;
-                color: #1d1d1f;
-                text-align: center;
-                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-                -webkit-user-select: none;
-                user-select: none;
-                -webkit-touch-callout: none;
-            }
-            #${OVERLAY_ID}.is-dark {
-                background: #07070a;
-                color: #f5f5f7;
+                width: 100%;
+                max-width: 440px;
             }
             .steve-lock-mark {
                 font-family: 'Caveat', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -214,10 +241,9 @@
                 color: #a1a1a6;
             }
             .steve-lock-copyright {
-                position: absolute;
-                left: 24px;
-                right: 24px;
-                bottom: calc(20px + env(safe-area-inset-bottom));
+                flex: 0 0 auto;
+                width: 100%;
+                padding-top: 16px;
                 text-align: center;
                 font-size: 12px;
                 line-height: 1.4;
@@ -247,9 +273,11 @@
 
         const year = getHungaryYear(nowMsForYear || Date.now());
         el.innerHTML = `
-            <div class="steve-lock-mark">Steve</div>
-            <div class="steve-lock-title">${LOCK_TITLE}</div>
-            <div class="steve-lock-msg">${LOCK_MESSAGE}</div>
+            <div class="steve-lock-center">
+                <div class="steve-lock-mark">Steve</div>
+                <div class="steve-lock-title">${LOCK_TITLE}</div>
+                <div class="steve-lock-msg">${LOCK_MESSAGE}</div>
+            </div>
             <div class="steve-lock-copyright" id="steveLockCopyright">Copyright © ${year} Steve Inc. Minden jog fenntartva.</div>
         `.trim();
 
@@ -257,6 +285,7 @@
         el.addEventListener('contextmenu', blockEvent, { capture: true });
         el.addEventListener('selectstart', blockEvent, { capture: true });
         el.addEventListener('dragstart', blockEvent, { capture: true });
+        el.addEventListener('touchmove', blockEvent, { passive: false, capture: true });
 
         const mountTarget = document.body || document.documentElement;
         if (mountTarget) {
