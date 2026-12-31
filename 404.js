@@ -1,8 +1,8 @@
 (function () {
     const STYLE_ID = 'steve404Styles';
     const ROOT_ID = 'steve404Root';
+    const FOOTER_ID = 'steve404Footer';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
-    const REDIRECT_SECONDS = 5;
     const systemDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
     const KNOWN_PATHS = [
@@ -87,12 +87,17 @@
                 color: var(--e404-text);
                 font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
             }
-            #${ROOT_ID} {
+            body.e404-page {
+                display: flex;
+                flex-direction: column;
                 min-height: 100vh;
+            }
+            #${ROOT_ID} {
+                flex: 1 0 auto;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                padding: calc(92px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));
+                padding: calc(92px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));
             }
             .e404-card {
                 width: min(520px, 100%);
@@ -129,17 +134,11 @@
                 padding: 6px 12px;
                 border-radius: 999px;
                 background: rgba(128, 128, 128, 0.12);
-                margin-bottom: 18px;
+                margin-bottom: 24px;
                 max-width: 100%;
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
-            }
-            .e404-countdown {
-                font-size: 14px;
-                font-weight: 600;
-                color: var(--e404-muted);
-                margin-bottom: 22px;
             }
             .e404-actions {
                 display: flex;
@@ -165,18 +164,34 @@
                 color: var(--e404-text);
                 border: 1px solid var(--e404-border);
             }
-            .e404-btn-cancel {
-                background: rgba(217, 45, 32, 0.12);
-                color: #d92d20;
+            .e404-footer {
+                flex-shrink: 0;
+                width: min(980px, calc(100% - 24px));
+                margin: 0 auto calc(18px + env(safe-area-inset-bottom));
+                padding: 14px 20px;
+                border-radius: 22px;
+                background: var(--e404-card);
+                border: 1px solid var(--e404-border);
+                color: var(--e404-muted);
+                font-size: 13px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                flex-wrap: wrap;
             }
-            body.theme-dark .e404-btn-cancel {
-                background: rgba(255, 69, 58, 0.18);
-                color: #ff453a;
+            .e404-footer-links {
+                display: flex;
+                gap: 14px;
+                flex-wrap: wrap;
             }
-            .e404-btn-restart {
-                background: transparent;
+            .e404-footer a {
+                color: var(--e404-text);
+                text-decoration: none;
+                font-weight: 500;
+            }
+            .e404-footer a:hover {
                 color: var(--e404-accent);
-                border: 1px solid var(--e404-accent);
             }
         `;
         document.head.appendChild(style);
@@ -207,9 +222,13 @@
 
         document.title = '404 — Steve - Official';
         injectStyles();
+        if (document.body) {
+            document.body.classList.add('e404-page');
+        }
 
         Array.from(document.body.children).forEach((el) => {
-            if (el.id !== 'steveHeader' && el.id !== ROOT_ID && el.tagName !== 'SCRIPT') {
+            const isFooter = el.tagName === 'FOOTER' || el.id === FOOTER_ID;
+            if (el.id !== 'steveHeader' && el.id !== ROOT_ID && !isFooter && el.tagName !== 'SCRIPT') {
                 el.style.display = 'none';
             }
         });
@@ -230,92 +249,40 @@
                 <h1 class="e404-title">Ez az oldal nem található</h1>
                 <p class="e404-desc">A megadott cím nem létezik a steve.co.hu oldalon, vagy áthelyezésre került.</p>
                 <div class="e404-path" title="${safePath}">${safePath}</div>
-                <div class="e404-countdown" id="e404Countdown">Automatikus átirányítás a főoldalra: ${REDIRECT_SECONDS} mp</div>
                 <div class="e404-actions">
                     <a class="e404-btn e404-btn-primary" id="e404HomeBtn" href="./index.html">Vissza a főoldalra</a>
                     <button type="button" class="e404-btn e404-btn-secondary" id="e404BackBtn">Előző oldal</button>
-                    <button type="button" class="e404-btn e404-btn-cancel" id="e404ToggleTimerBtn">Megszakítás</button>
                 </div>
             </div>
         `.trim();
 
-        let remaining = REDIRECT_SECONDS;
-        let isRunning = false;
-        const countdownEl = document.getElementById('e404Countdown');
-        const toggleBtn = document.getElementById('e404ToggleTimerBtn');
+        const hasExternalFooter = Array.from(document.body.querySelectorAll('footer')).some(
+            (el) => el.id !== FOOTER_ID
+        );
+
+        let footer = document.getElementById(FOOTER_ID);
+        if (!hasExternalFooter) {
+            if (!footer) {
+                footer = document.createElement('footer');
+                footer.id = FOOTER_ID;
+                footer.className = 'e404-footer';
+                document.body.appendChild(footer);
+            }
+            const year = new Date().getFullYear();
+            footer.innerHTML = `
+                <span>© ${year} Steve - Official</span>
+                <nav class="e404-footer-links" aria-label="Lábléc navigáció">
+                    <a href="./index.html">Főoldal</a>
+                    <a href="./video.html">Videólejátszó</a>
+                </nav>
+            `.trim();
+        } else if (footer) {
+            footer.remove();
+        }
+
         const backBtn = document.getElementById('e404BackBtn');
-        const homeBtn = document.getElementById('e404HomeBtn');
-
-        function clearTimerOnly() {
-            if (window.__steve404Timer) {
-                clearInterval(window.__steve404Timer);
-                window.__steve404Timer = null;
-            }
-        }
-
-        function setToggleButtonState(running) {
-            if (!toggleBtn) return;
-            if (running) {
-                toggleBtn.textContent = 'Megszakítás';
-                toggleBtn.classList.remove('e404-btn-restart');
-                toggleBtn.classList.add('e404-btn-cancel');
-            } else {
-                toggleBtn.textContent = 'Újraindítás';
-                toggleBtn.classList.remove('e404-btn-cancel');
-                toggleBtn.classList.add('e404-btn-restart');
-            }
-        }
-
-        function goHome() {
-            clearTimerOnly();
-            isRunning = false;
-            if (countdownEl) {
-                countdownEl.textContent = 'Átirányítás folyamatban...';
-            }
-            window.location.href = './index.html';
-        }
-
-        function stopCountdown(message) {
-            clearTimerOnly();
-            isRunning = false;
-            setToggleButtonState(false);
-            if (countdownEl && message) {
-                countdownEl.textContent = message;
-            }
-        }
-
-        function startCountdown(seconds) {
-            clearTimerOnly();
-            remaining = typeof seconds === 'number' && seconds > 0 ? seconds : REDIRECT_SECONDS;
-            isRunning = true;
-            setToggleButtonState(true);
-            if (countdownEl) {
-                countdownEl.textContent = `Automatikus átirányítás a főoldalra: ${remaining} mp`;
-            }
-
-            window.__steve404Timer = setInterval(() => {
-                if (!isRunning) return;
-                remaining -= 1;
-                if (remaining <= 0) {
-                    goHome();
-                    return;
-                }
-                if (countdownEl) {
-                    countdownEl.textContent = `Automatikus átirányítás a főoldalra: ${remaining} mp`;
-                }
-            }, 1000);
-        }
-
-        if (homeBtn) {
-            homeBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                goHome();
-            });
-        }
-
         if (backBtn) {
             backBtn.addEventListener('click', () => {
-                stopCountdown('Átirányítás megszakítva.');
                 if (window.history.length > 1) {
                     window.history.back();
                 } else {
@@ -323,20 +290,6 @@
                 }
             });
         }
-
-        if (toggleBtn) {
-            toggleBtn.addEventListener('click', () => {
-                if (isRunning) {
-                    stopCountdown('Automatikus átirányítás megszakítva.');
-                } else {
-                    startCountdown(REDIRECT_SECONDS);
-                }
-            });
-        }
-
-        startCountdown(REDIRECT_SECONDS);
-
-        window.addEventListener('pagehide', () => stopCountdown(), { once: true });
 
         syncTheme();
 
