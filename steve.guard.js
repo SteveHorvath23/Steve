@@ -46,6 +46,16 @@
         document.head.appendChild(style);
     }
 
+    function isEditableTarget(target) {
+        if (!target || !target.closest) return false;
+        return Boolean(target.closest('input, textarea, [contenteditable="true"]'));
+    }
+
+    function blockProtectedEvent(e) {
+        if (isEditableTarget(e.target)) return;
+        e.preventDefault();
+    }
+
     function lockSingleElement(el) {
         if (!el || el.nodeType !== 1) return;
 
@@ -59,8 +69,8 @@
             } catch (_) {}
             if (el.dataset.steveFsGuard !== '1') {
                 el.dataset.steveFsGuard = '1';
-                el.addEventListener('contextmenu', (e) => e.preventDefault(), { capture: true });
-                el.addEventListener('dragstart', (e) => e.preventDefault(), { capture: true });
+                el.addEventListener('contextmenu', blockProtectedEvent, { capture: true });
+                el.addEventListener('dragstart', blockProtectedEvent, { capture: true });
             }
         } else if (el.tagName === 'IMG' || el.tagName === 'PICTURE' || el.tagName === 'SOURCE') {
             el.setAttribute('draggable', 'false');
@@ -81,11 +91,6 @@
         lockMediaTree(document.documentElement);
         const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
         if (fsEl) lockMediaTree(fsEl);
-    }
-
-    function isEditableTarget(target) {
-        if (!target || !target.closest) return false;
-        return Boolean(target.closest('input, textarea, [contenteditable="true"]'));
     }
 
     function hookDomInsertionForInstantLock() {
@@ -111,14 +116,9 @@
         if (window.__steveGuardEventsBound) return;
         window.__steveGuardEventsBound = true;
 
-        const blockEvent = (e) => {
-            if (isEditableTarget(e.target)) return;
-            e.preventDefault();
-        };
-
-        document.addEventListener('contextmenu', blockEvent, { capture: true });
+        document.addEventListener('contextmenu', blockProtectedEvent, { capture: true });
         ['copy', 'cut', 'dragstart', 'selectstart'].forEach((evtName) => {
-            document.addEventListener(evtName, blockEvent, { capture: true });
+            document.addEventListener(evtName, blockProtectedEvent, { capture: true });
         });
 
         document.addEventListener('dblclick', (e) => {
@@ -140,8 +140,8 @@
             const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
             if (fsEl && fsEl.dataset.steveFsBound !== '1') {
                 fsEl.dataset.steveFsBound = '1';
-                fsEl.addEventListener('contextmenu', blockEvent, { capture: true });
-                fsEl.addEventListener('dragstart', blockEvent, { capture: true });
+                fsEl.addEventListener('contextmenu', blockProtectedEvent, { capture: true });
+                fsEl.addEventListener('dragstart', blockProtectedEvent, { capture: true });
             }
         };
 
@@ -169,6 +169,13 @@
             window.__steveGuardObserver = observer;
         }
     }
+
+    window.SteveGuard = {
+        active: true,
+        lockElement: lockSingleElement,
+        lockTree: lockMediaTree,
+        refresh: lockMediaElements
+    };
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initGuard, { once: true });
