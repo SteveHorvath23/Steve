@@ -6,11 +6,12 @@
 
     // Magyarországi időpontok (nyári/téli óraátállást automatikusan kezeli)
     // Formátum: 'YYYY-MM-DD HH:mm' vagy 'YYYY-MM-DD HH:mm:ss'
-    const LOCK_START = '2026-12-31 22:34';
-    const LOCK_END   = '2026-12-31 22:36';
+    const LOCK_START = '2026-12-31 22:40';
+    const LOCK_END   = '2026-12-31 22:42';
 
-    // Ha true, hálózati idő hiányában is zárva tartja az oldalt
-    const FAIL_CLOSED_IF_NO_NET_TIME = true;
+    // Ha true, hálózati idő hiányában is zárva tartja az oldalt.
+    // Ha false, csak akkor zár, ha van megbízható idő és az ablakon belül vagyunk.
+    const FAIL_CLOSED_IF_NO_NET_TIME = false;
 
     const LOCK_TITLE = 'Karbantartás alatt';
     const LOCK_MESSAGE = 'A weboldal jelenleg átmenetileg zárolva van. A megadott idő letelte után a zárolás automatikusan megszűnik, és ott folytathatod, ahol abbahagytad.';
@@ -85,6 +86,7 @@
     let syncTimer = null;
     let prevHtmlBg = '';
     let prevBodyBg = '';
+    let hasSavedBg = false;
 
     function isStandaloneWebApp() {
         try {
@@ -320,13 +322,16 @@
             return el;
         }
         injectStyles();
+        if (!hasSavedBg) {
+            prevHtmlBg = document.documentElement ? document.documentElement.style.backgroundColor : '';
+            prevBodyBg = document.body ? document.body.style.backgroundColor : '';
+            hasSavedBg = true;
+        }
         if (document.documentElement) {
-            prevHtmlBg = document.documentElement.style.backgroundColor;
             document.documentElement.style.backgroundColor = '#07070d';
             document.documentElement.classList.add('steve-lock-active');
         }
         if (document.body) {
-            prevBodyBg = document.body.style.backgroundColor;
             document.body.style.backgroundColor = '#07070d';
         }
 
@@ -356,12 +361,17 @@
         const el = document.getElementById(OVERLAY_ID);
         if (document.documentElement) {
             document.documentElement.classList.remove('steve-lock-active');
-            document.documentElement.style.backgroundColor = prevHtmlBg;
+            if (hasSavedBg) document.documentElement.style.backgroundColor = prevHtmlBg;
         }
-        if (document.body) {
+        if (document.body && hasSavedBg) {
             document.body.style.backgroundColor = prevBodyBg;
         }
+        hasSavedBg = false;
         if (!el || !el.parentNode) return;
+        if (removeTimer) {
+            clearTimeout(removeTimer);
+            removeTimer = null;
+        }
         el.classList.add('is-unlocking');
         removeTimer = window.setTimeout(() => {
             removeTimer = null;
@@ -381,11 +391,20 @@
     }
 
     function tick() {
-        if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs <= startMs) return;
+        if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs <= startMs) {
+            wasLocked = false;
+            removeOverlay();
+            return;
+        }
 
         const trustedNow = getTrustedNowMs();
         if (trustedNow === null) {
-            if (FAIL_CLOSED_IF_NO_NET_TIME) renderLock(Date.now());
+            if (FAIL_CLOSED_IF_NO_NET_TIME) {
+                renderLock(Date.now());
+            } else {
+                wasLocked = false;
+                removeOverlay();
+            }
             return;
         }
 
@@ -395,11 +414,7 @@
             return;
         }
 
-        if (wasLocked && trustedNow >= endMs) {
-            wasLocked = false;
-            removeOverlay();
-            return;
-        }
+        wasLocked = false;
         removeOverlay();
     }
 
