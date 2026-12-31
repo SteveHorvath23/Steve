@@ -2,6 +2,7 @@
     const STYLE_ID = 'steve404Styles';
     const ROOT_ID = 'steve404Root';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
+    const BASE_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif';
     const systemDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
     const KNOWN_PATHS = [
@@ -78,6 +79,7 @@
                 margin: 0;
                 background: var(--bg);
                 color: var(--text);
+                font-family: ${BASE_FONT};
             }
             body.e404-page.theme-dark {
                 --bg: #07070a;
@@ -99,6 +101,9 @@
                 --e404-muted: #a1a1a6;
                 --e404-border: rgba(255, 255, 255, 0.14);
                 --e404-accent: #2997ff;
+            }
+            body.e404-page *:not(.logo-handwriting):not(.brand) {
+                font-family: inherit;
             }
             #${ROOT_ID} {
                 flex: 1 0 auto;
@@ -138,7 +143,6 @@
             }
             .e404-path {
                 display: inline-block;
-                font-family: inherit;
                 font-size: 13px;
                 padding: 6px 12px;
                 border-radius: 999px;
@@ -161,7 +165,6 @@
                 padding: 12px 20px;
                 font-size: 15px;
                 font-weight: 600;
-                font-family: inherit;
                 cursor: pointer;
                 text-decoration: none;
             }
