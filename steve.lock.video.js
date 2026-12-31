@@ -147,7 +147,6 @@
             drawLightShowFrame(t);
 
             if (!videoStream && canvasCtx && activeOverlay) {
-                // Fallback ha nincs captureStream: a vásznat közvetlenül a videó mögött tartjuk
                 canvasEl.className = CANVAS_CLASS;
                 canvasEl.style.setProperty('position', 'absolute', 'important');
                 canvasEl.style.setProperty('inset', '0', 'important');
