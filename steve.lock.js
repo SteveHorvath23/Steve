@@ -1,6 +1,7 @@
 (function () {
     const STYLE_ID = 'steveLockStyles';
     const OVERLAY_ID = 'steveLockOverlay';
+    const VIDEO_ID = 'steveLockVideo';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
     const TIMEZONE = 'Europe/Budapest';
 
@@ -8,11 +9,6 @@
     // Formátum: 'YYYY-MM-DD HH:mm' vagy 'YYYY-MM-DD HH:mm:ss'
     const LOCK_START = '2026-12-31 19:00';
     const LOCK_END   = '2027-01-01 00:30';
-
-    // Háttérvideó (töltsd fel a tárhelyre, pl. /assets/steve-lock-bg.mp4)
-    const LOCK_VIDEO_MP4  = '/assets/steve-lock-bg.mp4';
-    const LOCK_VIDEO_WEBM = '';
-    const LOCK_VIDEO_POSTER = '';
 
     // Ha true, hálózati idő hiányában is zárva tartja az oldalt
     const FAIL_CLOSED_IF_NO_NET_TIME = true;
@@ -89,6 +85,14 @@
     let checkTimer = null;
     let syncTimer = null;
 
+    // Fényjáték-videó állapot
+    let videoRafId = null;
+    let videoStream = null;
+    let canvasEl = null;
+    let canvasCtx = null;
+    let prevHtmlBg = '';
+    let prevBodyBg = '';
+
     function resolveIsDark() {
         if (document.body && document.body.classList.contains('theme-dark')) return true;
         if (document.documentElement && document.documentElement.dataset.playerTheme === 'dark') return true;
@@ -123,26 +127,96 @@
         const vv = window.visualViewport;
         const width = Math.max(window.innerWidth || 0, vv ? Math.round(vv.width) : 0);
         const baseHeight = Math.max(window.innerHeight || 0, vv ? Math.round(vv.height) : 0);
-        const bleedBottom = 160;
-        const height = baseHeight + bleedBottom;
+        const bleedTop = 120;
+        const bleedBottom = 220;
+        const totalHeight = baseHeight + bleedTop + bleedBottom;
         const offsetLeft = vv ? Math.min(0, Math.round(vv.offsetLeft)) : 0;
-        const offsetTop = vv ? Math.min(0, Math.round(vv.offsetTop)) : 0;
+        const offsetTop = (vv ? Math.min(0, Math.round(vv.offsetTop)) : 0) - bleedTop;
 
         el.style.setProperty('left', `${offsetLeft}px`, 'important');
         el.style.setProperty('top', `${offsetTop}px`, 'important');
-        el.style.setProperty('width', `${width}px`, 'important');
-        el.style.setProperty('height', `${height}px`, 'important');
-        el.style.setProperty('min-width', `${width}px`, 'important');
-        el.style.setProperty('min-height', `${height}px`, 'important');
+        el.style.setProperty('width', `${width + 24}px`, 'important');
+        el.style.setProperty('margin-left', '-12px', 'important');
+        el.style.setProperty('height', `${totalHeight}px`, 'important');
+        el.style.setProperty('min-width', `${width + 24}px`, 'important');
+        el.style.setProperty('min-height', `${totalHeight}px`, 'important');
         el.style.setProperty('max-width', 'none', 'important');
-        el.style.setProperty('padding-bottom', `calc(28px + env(safe-area-inset-bottom) + ${bleedBottom}px)`, 'important');
+        el.style.setProperty(
+            'padding',
+            `calc(${bleedTop}px + 28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(${bleedBottom}px + 28px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))`,
+            'important'
+        );
+
+        if (canvasEl) {
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            const cw = Math.max(360, Math.round((width + 24) * dpr * 0.5));
+            const ch = Math.max(640, Math.round(totalHeight * dpr * 0.5));
+            if (canvasEl.width !== cw || canvasEl.height !== ch) {
+                canvasEl.width = cw;
+                canvasEl.height = ch;
+            }
+        }
     }
 
-    function forceVideoAutostart(overlayEl) {
+    function drawLightShowFrame(nowSec) {
+        if (!canvasCtx || !canvasEl) return;
+        const w = canvasEl.width;
+        const h = canvasEl.height;
+        const ctx = canvasCtx;
+
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#07070d';
+        ctx.fillRect(0, 0, w, h);
+
+        const orbs = [
+            {
+                x: w * (0.5 + 0.36 * Math.sin(nowSec * 0.52)),
+                y: h * (0.28 + 0.22 * Math.cos(nowSec * 0.41)),
+                r: Math.max(w, h) * 0.56,
+                c: 'rgba(139, 92, 246, 0.62)'
+            },
+            {
+                x: w * (0.5 + 0.42 * Math.cos(nowSec * 0.64 + 1.4)),
+                y: h * (0.52 + 0.30 * Math.sin(nowSec * 0.49 + 0.8)),
+                r: Math.max(w, h) * 0.50,
+                c: 'rgba(236, 72, 153, 0.40)'
+            },
+            {
+                x: w * (0.5 + 0.38 * Math.sin(nowSec * 0.46 + 2.7)),
+                y: h * (0.78 + 0.20 * Math.cos(nowSec * 0.58 + 2.1)),
+                r: Math.max(w, h) * 0.58,
+                c: 'rgba(14, 165, 233, 0.52)'
+            },
+            {
+                x: w * (0.5 + 0.30 * Math.cos(nowSec * 0.77 + 4.0)),
+                y: h * (0.44 + 0.26 * Math.sin(nowSec * 0.69 + 3.2)),
+                r: Math.max(w, h) * 0.42,
+                c: 'rgba(251, 146, 60, 0.28)'
+            }
+        ];
+
+        ctx.globalCompositeOperation = 'screen';
+        for (let i = 0; i < orbs.length; i++) {
+            const o = orbs[i];
+            const g = ctx.createRadialGradient(o.x, o.y, o.r * 0.04, o.x, o.y, o.r);
+            g.addColorStop(0, o.c);
+            g.addColorStop(1, 'rgba(7, 7, 13, 0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, w, h);
+        }
+    }
+
+    function startLockVideo(overlayEl) {
         const root = overlayEl || document.getElementById(OVERLAY_ID);
         if (!root) return;
-        const video = root.querySelector('video');
+        const video = root.querySelector('#' + VIDEO_ID);
         if (!video) return;
+
+        if (!canvasEl) {
+            canvasEl = document.createElement('canvas');
+            canvasCtx = canvasEl.getContext('2d', { alpha: false });
+        }
+        syncViewportBounds();
 
         video.muted = true;
         video.defaultMuted = true;
@@ -155,24 +229,68 @@
         video.setAttribute('playsinline', '');
         video.setAttribute('webkit-playsinline', '');
 
-        const tryPlay = () => {
-            if (!video.paused) return;
-            const p = video.play();
-            if (p && typeof p.catch === 'function') {
-                p.catch(() => {});
+        if (!videoStream && canvasEl && typeof canvasEl.captureStream === 'function') {
+            try {
+                videoStream = canvasEl.captureStream(30);
+                video.srcObject = videoStream;
+            } catch (_) {
+                videoStream = null;
             }
-        };
-
-        if (!video.dataset.steveAutostartBound) {
-            video.dataset.steveAutostartBound = '1';
-            video.addEventListener('loadedmetadata', tryPlay, { passive: true });
-            video.addEventListener('canplay', tryPlay, { passive: true });
-            video.addEventListener('canplaythrough', tryPlay, { passive: true });
-            root.addEventListener('touchstart', tryPlay, { passive: true });
-            root.addEventListener('pointerdown', tryPlay, { passive: true });
         }
 
-        tryPlay();
+        const startTime = performance.now();
+        const renderLoop = (now) => {
+            if (!document.getElementById(OVERLAY_ID)) {
+                stopLockVideo();
+                return;
+            }
+            const t = (now - startTime) / 1000;
+            drawLightShowFrame(t);
+            if (!videoStream && canvasCtx) {
+                // Fallback ha nincs captureStream: a vásznat közvetlenül a videó mögött tartjuk
+                canvasEl.className = 'steve-lock-canvas-fallback';
+                if (!canvasEl.parentNode) {
+                    const wrap = root.querySelector('.steve-lock-video-wrap');
+                    if (wrap) wrap.appendChild(canvasEl);
+                }
+            }
+            videoRafId = window.requestAnimationFrame(renderLoop);
+        };
+
+        if (!videoRafId) {
+            drawLightShowFrame(0);
+            videoRafId = window.requestAnimationFrame(renderLoop);
+        }
+
+        if (videoStream && video.paused) {
+            const p = video.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+    }
+
+    function stopLockVideo() {
+        if (videoRafId) {
+            window.cancelAnimationFrame(videoRafId);
+            videoRafId = null;
+        }
+        const video = document.getElementById(VIDEO_ID);
+        if (video) {
+            try {
+                video.pause();
+                video.srcObject = null;
+                video.removeAttribute('src');
+                video.load();
+            } catch (_) {}
+        }
+        if (videoStream) {
+            try {
+                videoStream.getTracks().forEach((tr) => tr.stop());
+            } catch (_) {}
+            videoStream = null;
+        }
+        if (canvasEl && canvasEl.parentNode) {
+            canvasEl.parentNode.removeChild(canvasEl);
+        }
     }
 
     function setTrustedTime(epochMs, perfNow) {
@@ -260,18 +378,18 @@
                 margin: 0 !important;
                 padding: 0 !important;
                 max-width: none !important;
-                background: #07070a !important;
+                background: #07070d !important;
             }
             #${OVERLAY_ID} {
                 position: fixed !important;
-                top: 0 !important;
-                right: 0 !important;
-                bottom: calc(-1 * env(safe-area-inset-bottom) - 160px) !important;
-                left: 0 !important;
-                width: 100vw !important;
-                min-width: 100% !important;
+                top: -120px !important;
+                right: -12px !important;
+                bottom: -220px !important;
+                left: -12px !important;
+                width: calc(100vw + 24px) !important;
+                min-width: calc(100% + 24px) !important;
                 max-width: none !important;
-                min-height: calc(100lvh + 160px) !important;
+                min-height: calc(100lvh + 340px) !important;
                 transform: none !important;
                 z-index: 2147483647 !important;
                 isolation: isolate !important;
@@ -281,8 +399,7 @@
                 align-items: center !important;
                 justify-content: space-between !important;
                 box-sizing: border-box !important;
-                padding: calc(28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom) + 160px) calc(24px + env(safe-area-inset-left)) !important;
-                background: #07070a radial-gradient(circle at 50% 24%, rgba(124, 58, 237, 0.42), rgba(7, 7, 10, 0.94) 58%, rgba(14, 116, 144, 0.35) 100%) !important;
+                background: #07070d !important;
                 color: #f5f5f7 !important;
                 text-align: center !important;
                 font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif !important;
@@ -299,23 +416,23 @@
                 pointer-events: none !important;
                 overflow: hidden !important;
             }
-            .steve-lock-video {
+            #${VIDEO_ID},
+            .steve-lock-canvas-fallback {
                 position: absolute !important;
                 inset: 0 !important;
                 width: 100% !important;
                 height: 100% !important;
-                min-width: 100% !important;
-                min-height: 100% !important;
                 object-fit: cover !important;
-                object-position: center !important;
                 display: block !important;
+                filter: blur(28px) saturate(135%) !important;
+                transform: scale(1.08) !important;
             }
             .steve-lock-veil {
                 position: absolute !important;
                 inset: 0 !important;
                 z-index: 0 !important;
                 pointer-events: none !important;
-                background: radial-gradient(circle at 50% 26%, rgba(139, 92, 246, 0.22), rgba(7, 7, 10, 0.56) 62%, rgba(8, 47, 73, 0.48) 100%) !important;
+                background: radial-gradient(circle at 50% 44%, rgba(7, 7, 13, 0.28), rgba(7, 7, 13, 0.62) 72%, rgba(7, 7, 13, 0.78) 100%) !important;
             }
             .steve-lock-center {
                 position: relative !important;
@@ -345,7 +462,7 @@
                 max-width: 440px;
                 font-size: 16px;
                 line-height: 1.48;
-                color: #d4d4d8;
+                color: #e4e4e7;
             }
             .steve-lock-copyright {
                 position: relative !important;
@@ -356,25 +473,10 @@
                 text-align: center;
                 font-size: 12px;
                 line-height: 1.4;
-                color: #b8b8c0;
+                color: #c4c4cc;
             }
         `;
         targetHead.appendChild(style);
-    }
-
-    function buildVideoMarkup() {
-        if (!LOCK_VIDEO_MP4 && !LOCK_VIDEO_WEBM) return '';
-        const sources = [];
-        if (LOCK_VIDEO_WEBM) sources.push(`<source src="${LOCK_VIDEO_WEBM}" type="video/webm">`);
-        if (LOCK_VIDEO_MP4) sources.push(`<source src="${LOCK_VIDEO_MP4}" type="video/mp4">`);
-        const posterAttr = LOCK_VIDEO_POSTER ? ` poster="${LOCK_VIDEO_POSTER}"` : '';
-        return `
-            <div class="steve-lock-video-wrap" aria-hidden="true">
-                <video class="steve-lock-video" autoplay loop muted playsinline webkit-playsinline preload="auto"${posterAttr}>
-                    ${sources.join('')}
-                </video>
-            </div>
-        `.trim();
     }
 
     function createOverlay(nowMsForYear) {
@@ -386,11 +488,19 @@
         if (el) {
             el.classList.remove('is-unlocking');
             syncViewportBounds();
-            forceVideoAutostart(el);
+            startLockVideo(el);
             return el;
         }
         injectStyles();
-        if (document.documentElement) document.documentElement.classList.add('steve-lock-active');
+        if (document.documentElement) {
+            prevHtmlBg = document.documentElement.style.backgroundColor;
+            document.documentElement.style.backgroundColor = '#07070d';
+            document.documentElement.classList.add('steve-lock-active');
+        }
+        if (document.body) {
+            prevBodyBg = document.body.style.backgroundColor;
+            document.body.style.backgroundColor = '#07070d';
+        }
 
         el = document.createElement('div');
         el.id = OVERLAY_ID;
@@ -400,7 +510,9 @@
 
         const year = getHungaryYear(nowMsForYear || Date.now());
         el.innerHTML = `
-            ${buildVideoMarkup()}
+            <div class="steve-lock-video-wrap" aria-hidden="true">
+                <video id="${VIDEO_ID}" autoplay loop muted playsinline webkit-playsinline preload="auto"></video>
+            </div>
             <div class="steve-lock-veil" aria-hidden="true"></div>
             <div class="steve-lock-center">
                 <div class="steve-lock-mark">Steve</div>
@@ -413,13 +525,20 @@
         const mountTarget = document.body || document.documentElement;
         if (mountTarget) mountTarget.appendChild(el);
         syncViewportBounds();
-        forceVideoAutostart(el);
+        startLockVideo(el);
         return el;
     }
 
     function removeOverlay() {
+        stopLockVideo();
         const el = document.getElementById(OVERLAY_ID);
-        if (document.documentElement) document.documentElement.classList.remove('steve-lock-active');
+        if (document.documentElement) {
+            document.documentElement.classList.remove('steve-lock-active');
+            document.documentElement.style.backgroundColor = prevHtmlBg;
+        }
+        if (document.body) {
+            document.body.style.backgroundColor = prevBodyBg;
+        }
         if (!el || !el.parentNode) return;
         el.classList.add('is-unlocking');
         removeTimer = window.setTimeout(() => {
@@ -469,12 +588,13 @@
         document.addEventListener('visibilitychange', () => {
             syncNetworkTime();
             tick();
-            forceVideoAutostart();
+            if (document.getElementById(OVERLAY_ID)) startLockVideo();
+            else stopLockVideo();
         });
         window.addEventListener('focus', () => {
             syncNetworkTime();
             tick();
-            forceVideoAutostart();
+            if (document.getElementById(OVERLAY_ID)) startLockVideo();
         });
         window.addEventListener('resize', syncViewportBounds);
         window.addEventListener('orientationchange', syncViewportBounds);
