@@ -3,7 +3,7 @@
     const OVERLAY_ID = 'steveLockOverlay';
     const VIDEO_ID = 'steveLockVideo';
     const VIDEO_SCRIPT_ID = 'steveLockVideoScript';
-    const VIDEO_SCRIPT_SRC = '/steve.lock.video.js';
+    const VIDEO_SCRIPT_SRC = './steve.lock.video.js';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
     const TIMEZONE = 'Europe/Budapest';
 
@@ -88,6 +88,7 @@
     let syncTimer = null;
     let prevHtmlBg = '';
     let prevBodyBg = '';
+    let videoScriptReady = false;
 
     function resolveIsDark() {
         if (document.body && document.body.classList.contains('theme-dark')) return true;
@@ -144,33 +145,42 @@
         );
     }
 
-    function getVideoController() {
-        const api = window.SteveLockVideo || window.steveLockVideo;
-        if (!api) return null;
-        if (typeof api === 'function') return { start: api };
-        return api;
+    function resolveVideoScriptUrl() {
+        if (VIDEO_SCRIPT_SRC.startsWith('http://') || VIDEO_SCRIPT_SRC.startsWith('https://')) {
+            return VIDEO_SCRIPT_SRC;
+        }
+        const current = document.currentScript && document.currentScript.src;
+        if (current) {
+            return new URL(VIDEO_SCRIPT_SRC, current).toString();
+        }
+        return new URL(VIDEO_SCRIPT_SRC, window.location.href).toString();
     }
 
-    function invokeVideoStart(overlayEl) {
-        const ctrl = getVideoController();
+    function getExternalVideoApi() {
+        return window.SteveLockVideo || window.steveLockVideo || null;
+    }
+
+    function callExternalVideoStart(overlayEl) {
         const videoEl = overlayEl ? overlayEl.querySelector('#' + VIDEO_ID) : document.getElementById(VIDEO_ID);
-        if (ctrl) {
-            if (typeof ctrl.mount === 'function') ctrl.mount({ overlay: overlayEl, video: videoEl });
-            if (typeof ctrl.start === 'function') ctrl.start({ overlay: overlayEl, video: videoEl });
-            else if (typeof ctrl.play === 'function') ctrl.play({ overlay: overlayEl, video: videoEl });
+        const api = getExternalVideoApi();
+        if (api) {
+            if (typeof api.mount === 'function') api.mount({ overlay: overlayEl, video: videoEl });
+            if (typeof api.start === 'function') api.start({ overlay: overlayEl, video: videoEl });
+            else if (typeof api.play === 'function') api.play({ overlay: overlayEl, video: videoEl });
+            else if (typeof api === 'function') api({ overlay: overlayEl, video: videoEl });
         }
         window.dispatchEvent(new CustomEvent('steve:lock-video-start', {
             detail: { overlay: overlayEl, video: videoEl }
         }));
     }
 
-    function invokeVideoStop(overlayEl) {
-        const ctrl = getVideoController();
+    function callExternalVideoStop(overlayEl) {
         const videoEl = overlayEl ? overlayEl.querySelector('#' + VIDEO_ID) : document.getElementById(VIDEO_ID);
-        if (ctrl) {
-            if (typeof ctrl.stop === 'function') ctrl.stop({ overlay: overlayEl, video: videoEl });
-            else if (typeof ctrl.pause === 'function') ctrl.pause({ overlay: overlayEl, video: videoEl });
-            if (typeof ctrl.unmount === 'function') ctrl.unmount({ overlay: overlayEl, video: videoEl });
+        const api = getExternalVideoApi();
+        if (api) {
+            if (typeof api.stop === 'function') api.stop({ overlay: overlayEl, video: videoEl });
+            else if (typeof api.pause === 'function') api.pause({ overlay: overlayEl, video: videoEl });
+            if (typeof api.unmount === 'function') api.unmount({ overlay: overlayEl, video: videoEl });
         }
         if (videoEl) {
             try {
@@ -183,41 +193,35 @@
         }));
     }
 
-    function ensureVideoModule(overlayEl) {
-        const existingCtrl = getVideoController();
-        if (existingCtrl) {
-            invokeVideoStart(overlayEl);
+    function startLockVideo(overlayEl) {
+        if (videoScriptReady || getExternalVideoApi()) {
+            callExternalVideoStart(overlayEl);
             return;
         }
 
         let script = document.getElementById(VIDEO_SCRIPT_ID);
-        if (!script) {
-            const base = document.currentScript && document.currentScript.src
-                ? new URL('.', document.currentScript.src).toString()
-                : `${window.location.origin}/`;
-            const resolvedSrc = VIDEO_SCRIPT_SRC.startsWith('http')
-                ? VIDEO_SCRIPT_SRC
-                : new URL(VIDEO_SCRIPT_SRC.replace(/^\//, ''), base).toString();
+        const onReady = () => {
+            videoScriptReady = true;
+            const currentOverlay = document.getElementById(OVERLAY_ID);
+            if (currentOverlay) callExternalVideoStart(currentOverlay);
+        };
 
+        if (!script) {
             script = document.createElement('script');
             script.id = VIDEO_SCRIPT_ID;
-            script.src = resolvedSrc;
+            script.src = resolveVideoScriptUrl();
             script.async = true;
-            script.dataset.steveLockHost = '1';
-            script.addEventListener('load', () => {
-                if (document.getElementById(OVERLAY_ID)) {
-                    invokeVideoStart(document.getElementById(OVERLAY_ID));
-                }
-            }, { once: true });
+            script.addEventListener('load', onReady, { once: true });
             (document.head || document.documentElement).appendChild(script);
-        } else if (!script.dataset.steveLoadBound) {
-            script.dataset.steveLoadBound = '1';
-            script.addEventListener('load', () => {
-                if (document.getElementById(OVERLAY_ID)) {
-                    invokeVideoStart(document.getElementById(OVERLAY_ID));
-                }
-            }, { once: true });
+        } else if (!script.dataset.steveBound) {
+            script.dataset.steveBound = '1';
+            script.addEventListener('load', onReady, { once: true });
         }
+    }
+
+    function stopLockVideo() {
+        const overlayEl = document.getElementById(OVERLAY_ID);
+        callExternalVideoStop(overlayEl);
     }
 
     function setTrustedTime(epochMs, perfNow) {
@@ -412,7 +416,7 @@
         if (el) {
             el.classList.remove('is-unlocking');
             syncViewportBounds();
-            ensureVideoModule(el);
+            startLockVideo(el);
             return el;
         }
         injectStyles();
@@ -449,13 +453,13 @@
         const mountTarget = document.body || document.documentElement;
         if (mountTarget) mountTarget.appendChild(el);
         syncViewportBounds();
-        ensureVideoModule(el);
+        startLockVideo(el);
         return el;
     }
 
     function removeOverlay() {
+        stopLockVideo();
         const el = document.getElementById(OVERLAY_ID);
-        invokeVideoStop(el);
         if (document.documentElement) {
             document.documentElement.classList.remove('steve-lock-active');
             document.documentElement.style.backgroundColor = prevHtmlBg;
@@ -512,15 +516,13 @@
         document.addEventListener('visibilitychange', () => {
             syncNetworkTime();
             tick();
-            const overlay = document.getElementById(OVERLAY_ID);
-            if (overlay) ensureVideoModule(overlay);
-            else invokeVideoStop(null);
+            if (document.getElementById(OVERLAY_ID)) startLockVideo();
+            else stopLockVideo();
         });
         window.addEventListener('focus', () => {
             syncNetworkTime();
             tick();
-            const overlay = document.getElementById(OVERLAY_ID);
-            if (overlay) ensureVideoModule(overlay);
+            if (document.getElementById(OVERLAY_ID)) startLockVideo();
         });
         window.addEventListener('resize', syncViewportBounds);
         window.addEventListener('orientationchange', syncViewportBounds);
