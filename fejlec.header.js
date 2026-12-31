@@ -155,6 +155,15 @@
         } catch (_) {}
     }
 
+    function getSavedThemeMode() {
+        try {
+            const val = localStorage.getItem(THEME_STORAGE_KEY);
+            return val === 'light' || val === 'dark' || val === 'auto' ? val : 'auto';
+        } catch (_) {
+            return 'auto';
+        }
+    }
+
     function resolveIsDark(modeOverride) {
         const mode = modeOverride === 'light' || modeOverride === 'dark' || modeOverride === 'auto'
             ? modeOverride
@@ -201,7 +210,6 @@
                 upsertLink('dynamicApplePrecomposed', 'apple-touch-icon-precomposed', png180, '180x180', 'image/png');
                 syncManifestIcon(png192, png512, isDark);
             } catch (_) {
-                // CORS vagy canvas hiba esetén marad a közvetlen FAVICON_URL
             } finally {
                 applyingFavicon = false;
             }
@@ -230,6 +238,11 @@
                 gap: 10px;
                 z-index: 1000;
             }
+            body.theme-dark header.steve-header {
+                background: var(--liquid-bg, rgba(24, 24, 28, 0.84));
+                border-color: var(--liquid-border, rgba(255, 255, 255, 0.14));
+                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), 0 0 0 0.5px var(--liquid-ring, rgba(255, 255, 255, 0.08));
+            }
             body.device-webapp header.steve-header {
                 top: calc(8px + env(safe-area-inset-top));
                 width: min(980px, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
@@ -246,6 +259,9 @@
                 cursor: pointer;
                 display: inline-flex;
                 align-items: center;
+            }
+            body.theme-dark .logo {
+                color: var(--text, #f5f5f7);
             }
             .logo.is-hidden {
                 display: none;
@@ -422,14 +438,6 @@
         }
     }
 
-    function getSavedThemeMode() {
-        try {
-            return localStorage.getItem(THEME_STORAGE_KEY) || 'auto';
-        } catch (_) {
-            return 'auto';
-        }
-    }
-
     function applyThemeMode(mode) {
         const normalized = mode === 'light' || mode === 'dark' ? mode : 'auto';
         try {
@@ -444,9 +452,13 @@
         });
         applyThemeColorMeta(isDark);
         applyBrandAndFavicon(false, normalized);
+        window.dispatchEvent(new CustomEvent('steve:themechange', {
+            detail: { mode: normalized, isDark }
+        }));
     }
 
     function ensureHeaderElement() {
+        if (!document.body) return null;
         applyThemeColorMeta(resolveIsDark());
         applyBrandAndFavicon(false);
         injectStyles();
@@ -591,7 +603,8 @@
         ensure: ensureHeaderElement,
         setBackVisible,
         setAuthUser,
-        applyThemeMode
+        applyThemeMode,
+        getThemeMode: getSavedThemeMode
     };
     window.SteveFavicon = { apply: () => applyBrandAndFavicon(true) };
 })();
