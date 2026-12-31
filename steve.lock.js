@@ -144,6 +144,18 @@
             frame.style.setProperty('max-height', `${visibleHeight}px`, 'important');
             frame.style.setProperty('width', `${width}px`, 'important');
         }
+
+        const cr = el.querySelector('.steve-lock-copyright');
+        if (cr) {
+            const bottomOffset = vv
+                ? Math.max(0, Math.round((window.innerHeight || visibleHeight) - (vv.height + vv.offsetTop)))
+                : 0;
+            cr.style.setProperty(
+                'bottom',
+                `calc(14px + env(safe-area-inset-bottom) + ${bottomOffset}px)`,
+                'important'
+            );
+        }
     }
 
     function setTrustedTime(epochMs, perfNow) {
@@ -266,16 +278,15 @@
                 display: flex !important;
                 flex-direction: column !important;
                 align-items: center !important;
-                justify-content: space-between !important;
+                justify-content: center !important;
                 box-sizing: border-box !important;
                 width: 100% !important;
                 height: 100dvh !important;
-                padding: calc(28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)) !important;
+                padding: calc(28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(56px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)) !important;
             }
             .steve-lock-center {
                 position: relative !important;
                 z-index: 1 !important;
-                flex: 1 1 auto;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
@@ -303,15 +314,18 @@
                 color: #e4e4e7;
             }
             .steve-lock-copyright {
-                position: relative !important;
-                z-index: 1 !important;
-                flex: 0 0 auto;
-                width: 100%;
-                padding-top: 16px;
-                text-align: center;
-                font-size: 12px;
-                line-height: 1.4;
-                color: #c4c4cc;
+                position: fixed !important;
+                left: 0 !important;
+                right: 0 !important;
+                bottom: calc(14px + env(safe-area-inset-bottom)) !important;
+                z-index: 2147483647 !important;
+                width: 100% !important;
+                padding: 8px 16px 0 !important;
+                text-align: center !important;
+                font-size: 12px !important;
+                line-height: 1.4 !important;
+                color: #c4c4cc !important;
+                pointer-events: none !important;
             }
         `;
         targetHead.appendChild(style);
@@ -353,8 +367,8 @@
                     <div class="steve-lock-title">${LOCK_TITLE}</div>
                     <div class="steve-lock-msg">${LOCK_MESSAGE}</div>
                 </div>
-                <div class="steve-lock-copyright" id="steveLockCopyright">Copyright © ${year} Steve Inc. Minden jog fenntartva.</div>
             </div>
+            <div class="steve-lock-copyright" id="steveLockCopyright">Copyright © ${year} Steve Inc. Minden jog fenntartva.</div>
         `.trim();
 
         const mountTarget = document.body || document.documentElement;
