@@ -8,7 +8,6 @@
   />
   <title>steve.co.hu Beta Software program</title>
 
-  <!-- Beágyazott (feltöltés nélküli) lekerekített SVG favicon + Apple Touch Icon -->
   <link
     id="dynamicFavicon"
     rel="icon"
@@ -18,7 +17,7 @@
   />
   <link id="dynamicAppleIcon" rel="apple-touch-icon" sizes="180x180" href="" />
 
-  <script src="./steve.footer.js" defer></script>
+  <script src="./steve.footer.js" defer onerror="console.warn('steve.footer.js nem található')"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -812,7 +811,7 @@
   </section>
 
   <script>
-    const FAVICON_FALLBACK_OVERRIDE = ""; // Ide tehetsz saját "data:image/jpeg;base64,..." értéket, ha akarod
+    const FAVICON_FALLBACK_OVERRIDE = "";
     (function syncRoundedFavicon() {
       const iconLink = document.getElementById("dynamicFavicon");
       const appleLink = document.getElementById("dynamicAppleIcon");
@@ -927,6 +926,14 @@
     let pendingNewUser = null;
     let isDecliningAgreement = false;
 
+    function syncFooterSafe() {
+      try {
+        window.SteveFooter?.sync?.();
+      } catch (err) {
+        console.warn("SteveFooter sync hiba:", err);
+      }
+    }
+
     function syncHeaderAuthUI(user) {
       const email = user && user.email ? user.email : "";
       if (email) {
@@ -976,10 +983,11 @@
       target.classList.add("active");
       syncHeaderNav(target);
       window.scrollTo(0, 0);
-      window.SteveFooter?.sync();
+      syncFooterSafe();
     }
 
     syncHeaderNav(viewLanding);
+    syncFooterSafe();
 
     headerBackBtn.addEventListener("click", () => {
       showView(viewLanding);
