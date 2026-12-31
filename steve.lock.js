@@ -3,15 +3,15 @@
     const OVERLAY_ID = 'steveLockOverlay';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
 
-    // Itt állítsd be a zárolás kezdetét és végét (ISO formátum, magyar időzóna: +01:00 télen, +02:00 nyáron)
-    const LOCK_START = '2026-12-31T19:00:00+01:00';
-    const LOCK_END   = '2026-12-31T19:25:00+01:00';
+    // Világóra (UTC) időpontok: Z a végén, nincs téli/nyári időszámítás-eltolás
+    const LOCK_START_UTC = '2026-12-31T19:00:00Z';
+    const LOCK_END_UTC   = '2026-12-31T20:00:00Z';
 
     const LOCK_TITLE = 'Karbantartás alatt';
     const LOCK_MESSAGE = 'A weboldal jelenleg átmenetileg zárolva van. A megadott idő letelte után az oldal automatikusan újratöltődik, és ott folytathatod, ahol abbahagytad.';
 
-    const startMs = new Date(LOCK_START).getTime();
-    const endMs = new Date(LOCK_END).getTime();
+    const startMs = Date.parse(LOCK_START_UTC);
+    const endMs = Date.parse(LOCK_END_UTC);
 
     let wasLocked = false;
     let checkTimer = null;
@@ -27,6 +27,10 @@
         return typeof window.matchMedia === 'function'
             ? window.matchMedia('(prefers-color-scheme: dark)').matches
             : false;
+    }
+
+    function getUtcYear(nowUtcMs) {
+        return new Date(nowUtcMs).getUTCFullYear();
     }
 
     function injectStyles() {
@@ -47,7 +51,7 @@
                 align-items: center;
                 justify-content: center;
                 gap: 18px;
-                padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+                padding: calc(24px + env(safe-area-inset-top)) 24px calc(56px + env(safe-area-inset-bottom));
                 background: #f5f5f7;
                 color: #1d1d1f;
                 text-align: center;
@@ -81,34 +85,24 @@
             #${OVERLAY_ID}.is-dark .steve-lock-msg {
                 color: #a1a1a6;
             }
-            .steve-lock-countdown {
-                margin-top: 6px;
-                padding: 12px 24px;
-                border-radius: 999px;
-                font-size: 22px;
-                font-weight: 700;
-                font-variant-numeric: tabular-nums;
-                background: rgba(0, 0, 0, 0.06);
-                color: #1d1d1f;
+            .steve-lock-copyright {
+                position: absolute;
+                left: 24px;
+                right: 24px;
+                bottom: calc(20px + env(safe-area-inset-bottom));
+                text-align: center;
+                font-size: 12px;
+                line-height: 1.4;
+                color: #86868b;
             }
-            #${OVERLAY_ID}.is-dark .steve-lock-countdown {
-                background: rgba(255, 255, 255, 0.12);
-                color: #f5f5f7;
+            #${OVERLAY_ID}.is-dark .steve-lock-copyright {
+                color: #a1a1a6;
             }
         `;
         document.head.appendChild(style);
     }
 
-    function formatRemaining(ms) {
-        const totalSec = Math.max(0, Math.ceil(ms / 1000));
-        const h = Math.floor(totalSec / 3600);
-        const m = Math.floor((totalSec % 3600) / 60);
-        const s = totalSec % 60;
-        const pad = (n) => String(n).padStart(2, '0');
-        return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
-    }
-
-    function createOverlay() {
+    function createOverlay(nowUtcMs) {
         let el = document.getElementById(OVERLAY_ID);
         if (el) return el;
 
@@ -121,11 +115,12 @@
         el.setAttribute('aria-modal', 'true');
         el.classList.toggle('is-dark', resolveIsDark());
 
+        const year = getUtcYear(nowUtcMs);
         el.innerHTML = `
             <div class="steve-lock-mark">Steve</div>
             <div class="steve-lock-title">${LOCK_TITLE}</div>
             <div class="steve-lock-msg">${LOCK_MESSAGE}</div>
-            <div class="steve-lock-countdown" id="steveLockCountdown">--:--</div>
+            <div class="steve-lock-copyright" id="steveLockCopyright">Copyright © ${year} Steve Inc. Minden jog fenntartva.</div>
         `.trim();
 
         const blockEvent = (e) => e.preventDefault();
@@ -137,26 +132,40 @@
         return el;
     }
 
+    function removeOverlay() {
+        const el = document.getElementById(OVERLAY_ID);
+        if (el && el.parentNode) {
+            el.parentNode.removeChild(el);
+        }
+        document.documentElement.classList.remove('steve-lock-active');
+    }
+
     function tick() {
         if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs <= startMs) return;
 
-        const now = Date.now();
-        const isLockedNow = now >= startMs && now < endMs;
+        // Aktuális világóra (UTC epoch ms)
+        const nowUtcMs = Date.now();
+        const isLockedNow = nowUtcMs >= startMs && nowUtcMs < endMs;
 
         if (isLockedNow) {
             wasLocked = true;
-            const el = createOverlay();
+            const el = createOverlay(nowUtcMs);
             el.classList.toggle('is-dark', resolveIsDark());
 
-            const cd = document.getElementById('steveLockCountdown');
-            if (cd) {
-                cd.textContent = formatRemaining(endMs - now);
+            const cr = document.getElementById('steveLockCopyright');
+            if (cr) {
+                const year = getUtcYear(nowUtcMs);
+                const text = `Copyright © ${year} Steve Inc. Minden jog fenntartva.`;
+                if (cr.textContent !== text) {
+                    cr.textContent = text;
+                }
             }
             return;
         }
 
-        if (wasLocked && now >= endMs) {
+        if (wasLocked && nowUtcMs >= endMs) {
             wasLocked = false;
+            removeOverlay();
             if (checkTimer) {
                 clearInterval(checkTimer);
                 checkTimer = null;
