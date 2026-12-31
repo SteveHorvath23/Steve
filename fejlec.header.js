@@ -218,12 +218,21 @@
 
     function getStyleCssText() {
         return `
+            header.steve-header,
+            header.steve-header *,
+            header.steve-header *::before,
+            header.steve-header *::after {
+                box-sizing: border-box;
+            }
             header.steve-header {
+                --steve-header-max: 980px;
+                --steve-header-gutter: 24px;
                 position: fixed;
                 top: calc(12px + env(safe-area-inset-top));
                 left: 50%;
                 transform: translateX(-50%);
-                width: min(980px, calc(100% - 24px));
+                width: min(var(--steve-header-max), calc(100vw - var(--steve-header-gutter) - env(safe-area-inset-left) - env(safe-area-inset-right)));
+                max-width: min(var(--steve-header-max), calc(100vw - var(--steve-header-gutter) - env(safe-area-inset-left) - env(safe-area-inset-right)));
                 height: 54px;
                 padding: 0 12px 0 22px;
                 border-radius: 999px;
@@ -244,8 +253,8 @@
                 box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), 0 0 0 0.5px var(--liquid-ring, rgba(255, 255, 255, 0.08));
             }
             body.device-webapp header.steve-header {
+                --steve-header-gutter: 16px;
                 top: calc(8px + env(safe-area-inset-top));
-                width: min(980px, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
             }
             .header-left {
                 display: flex;
