@@ -22,7 +22,6 @@
 
   <script src="/steve.guard.js" defer></script>
   <script src="/steve.splash.js" defer></script>
-  <script src="/steve.lock.video.js?v=20261231-1" defer></script>
   <script src="/steve.lock.js?v=20261231-1" defer></script>
   <script src="./fejlec.header.js" defer></script>
   <script src="./steve.footer.js" defer></script>
@@ -589,5 +588,48 @@
   </script>
 
   <script type="module" src="./bejelentkezes.js"></script>
+  <script type="module">
+    import { getAuth, onAuthStateChanged } from "firebase/auth";
+
+    const viewLanding = document.getElementById("viewLanding");
+    const viewAuth = document.getElementById("viewAuth");
+    const authHeading = document.getElementById("authHeading");
+    const passwordInput = document.getElementById("passwordInput");
+    const continueBtn = document.getElementById("continueBtn");
+    const authStatus = document.getElementById("authStatus");
+    const goRegisterBtn = document.getElementById("goRegisterBtn");
+    const goLoginBtn = document.getElementById("goLoginBtn");
+
+    function switchToAuthView(mode) {
+      if (authStatus) authStatus.textContent = "";
+      if (mode === "register") {
+        if (authHeading) authHeading.textContent = "Regisztráljon a bétaszoftver-programhoz";
+        if (passwordInput) passwordInput.autocomplete = "new-password";
+        if (continueBtn) continueBtn.textContent = "Fiók létrehozása";
+      } else {
+        if (authHeading) authHeading.textContent = "Jelentkezzen be a bétaszoftver-programhoz használt fiókjába";
+        if (passwordInput) passwordInput.autocomplete = "current-password";
+        if (continueBtn) continueBtn.textContent = "Folytatás";
+      }
+      viewLanding?.classList.remove("active");
+      viewAuth?.classList.add("active");
+      window.SteveHeader?.setBackVisible(true);
+      window.scrollTo(0, 0);
+      window.SteveFooter?.sync?.();
+    }
+
+    // Ha a bejelentkezes.js még nem kötötte rá a gombokat, azonnali nézetváltás biztosítva
+    goRegisterBtn?.addEventListener("click", () => switchToAuthView("register"), { once: false });
+    goLoginBtn?.addEventListener("click", () => switchToAuthView("login"), { once: false });
+
+    try {
+      const auth = getAuth();
+      onAuthStateChanged(auth, (user) => {
+        if (user && localStorage.getItem(`steve_agreement_accepted_${user.uid}`) === "1") {
+          window.location.replace("./tartalmak.html");
+        }
+      });
+    } catch (_) {}
+  </script>
 </body>
 </html>
