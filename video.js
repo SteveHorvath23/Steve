@@ -137,6 +137,9 @@
             video.setAttribute('disablePictureInPicture', '');
             video.setAttribute('playsinline', '');
             video.setAttribute('draggable', 'false');
+            try {
+                video.controlsList.add('nodownload', 'noplaybackrate');
+            } catch (_) {}
         });
         document.querySelectorAll('img').forEach((img) => {
             img.setAttribute('draggable', 'false');
@@ -161,6 +164,7 @@
 
         document.addEventListener('dblclick', (e) => {
             if (isEditableTarget(e.target)) return;
+            if (e.target && e.target.closest && e.target.closest('video')) return;
             e.preventDefault();
         }, { capture: true });
 
@@ -187,7 +191,9 @@
             }
             *::-webkit-scrollbar,
             html::-webkit-scrollbar,
-            body::-webkit-scrollbar {
+            body::-webkit-scrollbar,
+            :fullscreen::-webkit-scrollbar,
+            :-webkit-full-screen::-webkit-scrollbar {
                 width: 0;
                 height: 0;
                 display: none;
@@ -487,6 +493,30 @@
         }
 
         if (player) {
+            player.addEventListener('dblclick', (e) => {
+                e.preventDefault();
+                const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+                if (fsEl) {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen().catch(() => {});
+                    } else if (document.webkitExitFullscreen) {
+                        document.webkitExitFullscreen();
+                    }
+                    return;
+                }
+                if (player.requestFullscreen) {
+                    player.requestFullscreen().catch(() => {});
+                } else if (player.webkitRequestFullscreen) {
+                    player.webkitRequestFullscreen();
+                }
+            });
+
+            const onFullscreenChange = () => {
+                lockMediaProtection();
+            };
+            document.addEventListener('fullscreenchange', onFullscreenChange, { capture: true });
+            document.addEventListener('webkitfullscreenchange', onFullscreenChange, { capture: true });
+
             player.addEventListener('volumechange', () => {
                 if (!player.muted && soundGate) soundGate.classList.remove('show');
             });
