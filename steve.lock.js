@@ -4,8 +4,8 @@
     const THEME_STORAGE_KEY = 'steve_theme_mode';
 
     // Itt állítsd be a zárolás kezdetét és végét (ISO formátum, magyar időzóna: +01:00 télen, +02:00 nyáron)
-    const LOCK_START = '2026-12-31T20:00:00+01:00';
-    const LOCK_END   = '2026-12-31T21:00:00+01:00';
+    const LOCK_START = '2026-12-31T19:00:00+01:00';
+    const LOCK_END   = '2026-12-31T19:25:00+01:00';
 
     const LOCK_TITLE = 'Karbantartás alatt';
     const LOCK_MESSAGE = 'A weboldal jelenleg átmenetileg zárolva van. A megadott idő letelte után az oldal automatikusan újratöltődik, és ott folytathatod, ahol abbahagytad.';
