@@ -275,7 +275,7 @@
                 position: absolute !important;
                 left: 0 !important;
                 right: 0 !important;
-                bottom: max(2px, calc(env(safe-area-inset-bottom) - 6px)) !important;
+                bottom: calc(max(2px, calc(env(safe-area-inset-bottom) - 6px)) - 20px) !important;
                 z-index: 2 !important;
                 width: 100% !important;
                 padding: 0 16px !important;
