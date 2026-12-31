@@ -7,13 +7,13 @@
     // Csak nap és idő (magyarországi idő szerint, nyári/téli óraátállást automatikusan kezeli):
     // Formátum: 'YYYY-MM-DD HH:mm' vagy 'YYYY-MM-DD HH:mm:ss'
     const LOCK_START = '2026-12-31 19:00';
-    const LOCK_END   = '2026-12-31 19:55';
+    const LOCK_END   = '2026-12-31 20:02';
 
     // Ha nem sikerül hálózati időt lekérni, zárva tartja az oldalt (eszközóra-csalás ellen)
     const FAIL_CLOSED_IF_NO_NET_TIME = true;
 
     const LOCK_TITLE = 'Karbantartás alatt';
-    const LOCK_MESSAGE = 'A weboldal jelenleg átmenetileg zárolva van. A megadott idő letelte után az oldal automatikusan újratöltődik, és ott folytathatod, ahol abbahagytad.';
+    const LOCK_MESSAGE = 'A weboldal jelenleg átmenetileg zárolva van. A megadott idő letelte után a zárolás automatikusan megszűnik, és ott folytathatod, ahol abbahagytad.';
 
     function parseLocalWallClock(str) {
         const match = String(str || '').trim().match(
@@ -190,6 +190,8 @@
                 min-height: 100svh !important;
                 min-height: 100dvh !important;
                 z-index: 2147483647 !important;
+                isolation: isolate !important;
+                overflow: hidden !important;
                 display: flex !important;
                 flex-direction: column !important;
                 align-items: center !important;
@@ -204,12 +206,100 @@
                 user-select: none !important;
                 -webkit-touch-callout: none !important;
                 touch-action: none !important;
+                opacity: 1 !important;
+                transition: opacity 0.3s ease !important;
             }
             #${OVERLAY_ID}.is-dark {
                 background: #07070a !important;
                 color: #f5f5f7 !important;
             }
+            #${OVERLAY_ID}.is-unlocking {
+                opacity: 0 !important;
+                pointer-events: none !important;
+            }
+            .steve-lock-ambient {
+                position: absolute !important;
+                inset: -24% !important;
+                z-index: 0 !important;
+                pointer-events: none !important;
+                overflow: hidden !important;
+                filter: blur(56px) saturate(145%) !important;
+                transform: translateZ(0);
+            }
+            .steve-lock-orb {
+                position: absolute !important;
+                border-radius: 999px !important;
+                will-change: transform, opacity !important;
+                mix-blend-mode: multiply;
+            }
+            #${OVERLAY_ID}.is-dark .steve-lock-orb {
+                mix-blend-mode: screen;
+            }
+            .steve-lock-orb--1 {
+                width: 68vmax;
+                height: 68vmax;
+                top: -16%;
+                left: -14%;
+                background: radial-gradient(circle at 35% 35%, rgba(41, 151, 255, 0.42), rgba(0, 113, 227, 0.06) 72%);
+                animation: steveOrbDriftA 18s ease-in-out infinite alternate;
+            }
+            .steve-lock-orb--2 {
+                width: 62vmax;
+                height: 62vmax;
+                right: -18%;
+                top: 12%;
+                background: radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.30), rgba(99, 102, 241, 0.04) 72%);
+                animation: steveOrbDriftB 22s ease-in-out infinite alternate;
+            }
+            .steve-lock-orb--3 {
+                width: 72vmax;
+                height: 72vmax;
+                bottom: -24%;
+                left: 14%;
+                background: radial-gradient(circle at 50% 60%, rgba(56, 189, 248, 0.34), rgba(14, 165, 233, 0.04) 74%);
+                animation: steveOrbDriftC 26s ease-in-out infinite alternate;
+            }
+            #${OVERLAY_ID}.is-dark .steve-lock-orb--1 {
+                background: radial-gradient(circle at 35% 35%, rgba(41, 151, 255, 0.34), rgba(0, 113, 227, 0) 72%);
+            }
+            #${OVERLAY_ID}.is-dark .steve-lock-orb--2 {
+                background: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.28), rgba(79, 70, 229, 0) 72%);
+            }
+            #${OVERLAY_ID}.is-dark .steve-lock-orb--3 {
+                background: radial-gradient(circle at 50% 60%, rgba(34, 211, 238, 0.22), rgba(14, 165, 233, 0) 74%);
+            }
+            .steve-lock-veil {
+                position: absolute !important;
+                inset: 0 !important;
+                z-index: 0 !important;
+                pointer-events: none !important;
+                background: radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.56), rgba(245, 245, 247, 0.22) 68%, rgba(245, 245, 247, 0.45) 100%);
+            }
+            #${OVERLAY_ID}.is-dark .steve-lock-veil {
+                background: radial-gradient(circle at 50% 48%, rgba(7, 7, 10, 0.48), rgba(7, 7, 10, 0.24) 68%, rgba(7, 7, 10, 0.62) 100%);
+            }
+            @keyframes steveOrbDriftA {
+                0% { transform: translate3d(-4%, -3%, 0) scale(1); }
+                50% { transform: translate3d(14%, 8%, 0) scale(1.12); }
+                100% { transform: translate3d(6%, 16%, 0) scale(0.96); }
+            }
+            @keyframes steveOrbDriftB {
+                0% { transform: translate3d(6%, -4%, 0) scale(1.04); }
+                50% { transform: translate3d(-16%, 12%, 0) scale(0.92); }
+                100% { transform: translate3d(-8%, -12%, 0) scale(1.14); }
+            }
+            @keyframes steveOrbDriftC {
+                0% { transform: translate3d(-6%, 8%, 0) scale(0.95); }
+                50% { transform: translate3d(12%, -10%, 0) scale(1.15); }
+                100% { transform: translate3d(-12%, -4%, 0) scale(1); }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .steve-lock-orb { animation: none !important; }
+                #${OVERLAY_ID} { transition: none !important; }
+            }
             .steve-lock-center {
+                position: relative !important;
+                z-index: 1 !important;
                 flex: 1 1 auto;
                 display: flex;
                 flex-direction: column;
@@ -235,19 +325,21 @@
                 max-width: 440px;
                 font-size: 16px;
                 line-height: 1.48;
-                color: #6e6e73;
+                color: #4a4a50;
             }
             #${OVERLAY_ID}.is-dark .steve-lock-msg {
-                color: #a1a1a6;
+                color: #b8b8c0;
             }
             .steve-lock-copyright {
+                position: relative !important;
+                z-index: 1 !important;
                 flex: 0 0 auto;
                 width: 100%;
                 padding-top: 16px;
                 text-align: center;
                 font-size: 12px;
                 line-height: 1.4;
-                color: #86868b;
+                color: #6e6e73;
             }
             #${OVERLAY_ID}.is-dark .steve-lock-copyright {
                 color: #a1a1a6;
@@ -258,7 +350,10 @@
 
     function createOverlay(nowMsForYear) {
         let el = document.getElementById(OVERLAY_ID);
-        if (el) return el;
+        if (el) {
+            el.classList.remove('is-unlocking');
+            return el;
+        }
 
         injectStyles();
         if (document.documentElement) {
@@ -273,6 +368,12 @@
 
         const year = getHungaryYear(nowMsForYear || Date.now());
         el.innerHTML = `
+            <div class="steve-lock-ambient" aria-hidden="true">
+                <div class="steve-lock-orb steve-lock-orb--1"></div>
+                <div class="steve-lock-orb steve-lock-orb--2"></div>
+                <div class="steve-lock-orb steve-lock-orb--3"></div>
+            </div>
+            <div class="steve-lock-veil" aria-hidden="true"></div>
             <div class="steve-lock-center">
                 <div class="steve-lock-mark">Steve</div>
                 <div class="steve-lock-title">${LOCK_TITLE}</div>
@@ -296,12 +397,17 @@
 
     function removeOverlay() {
         const el = document.getElementById(OVERLAY_ID);
-        if (el && el.parentNode) {
-            el.parentNode.removeChild(el);
-        }
         if (document.documentElement) {
             document.documentElement.classList.remove('steve-lock-active');
         }
+        if (!el || !el.parentNode) return;
+
+        el.classList.add('is-unlocking');
+        window.setTimeout(() => {
+            if (el.parentNode) {
+                el.parentNode.removeChild(el);
+            }
+        }, 320);
     }
 
     function renderLock(nowMsForYear) {
@@ -354,10 +460,10 @@
                 clearInterval(syncTimer);
                 syncTimer = null;
             }
-            window.location.reload();
-        } else {
-            removeOverlay();
+            return;
         }
+
+        removeOverlay();
     }
 
     function startLoop() {
