@@ -8,7 +8,7 @@
     // Magyarországi időpontok (nyári/téli óraátállást automatikusan kezeli)
     // Formátum: 'YYYY-MM-DD HH:mm' vagy 'YYYY-MM-DD HH:mm:ss'
     const LOCK_START = '2026-12-31 19:00';
-    const LOCK_END   = '2026-12-31 21:30';
+    const LOCK_END   = '2027-01-01 00:30';
 
     // Ha true, hálózati idő hiányában is zárva tartja az oldalt
     const FAIL_CLOSED_IF_NO_NET_TIME = true;
@@ -121,8 +121,8 @@
         const vv = window.visualViewport;
         const width = Math.max(window.innerWidth || 0, vv ? Math.round(vv.width) : 0);
         const baseHeight = Math.max(window.innerHeight || 0, vv ? Math.round(vv.height) : 0);
-        const bleedTop = 120;
-        const bleedBottom = 220;
+        const bleedTop = 140;
+        const bleedBottom = 280;
         const totalHeight = baseHeight + bleedTop + bleedBottom;
         const offsetLeft = vv ? Math.min(0, Math.round(vv.offsetLeft)) : 0;
         const offsetTop = (vv ? Math.min(0, Math.round(vv.offsetTop)) : 0) - bleedTop;
@@ -227,18 +227,18 @@
                 margin: 0 !important;
                 padding: 0 !important;
                 max-width: none !important;
-                background: #07070d !important;
+                background: #070912 !important;
             }
             #${OVERLAY_ID} {
                 position: fixed !important;
-                top: -120px !important;
+                top: -140px !important;
                 right: -12px !important;
-                bottom: -220px !important;
+                bottom: -280px !important;
                 left: -12px !important;
                 width: calc(100vw + 24px) !important;
                 min-width: calc(100% + 24px) !important;
                 max-width: none !important;
-                min-height: calc(100lvh + 340px) !important;
+                min-height: calc(100lvh + 420px) !important;
                 transform: none !important;
                 z-index: 2147483647 !important;
                 isolation: isolate !important;
@@ -248,7 +248,7 @@
                 align-items: center !important;
                 justify-content: space-between !important;
                 box-sizing: border-box !important;
-                background: #07070d !important;
+                background: #070912 !important;
                 color: #f5f5f7 !important;
                 text-align: center !important;
                 font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif !important;
@@ -264,16 +264,22 @@
                 z-index: 0 !important;
                 pointer-events: none !important;
                 background:
-                    radial-gradient(circle at 22% 24%, rgba(139, 92, 246, 0.52), transparent 52%),
-                    radial-gradient(circle at 78% 68%, rgba(14, 165, 233, 0.45), transparent 55%),
-                    radial-gradient(circle at 52% 48%, rgba(236, 72, 153, 0.30), #07070d 78%) !important;
+                    radial-gradient(circle at 24% 20%, rgba(139, 92, 246, 0.50), transparent 56%),
+                    radial-gradient(circle at 78% 58%, rgba(14, 165, 233, 0.42), transparent 62%),
+                    radial-gradient(circle at 50% 88%, rgba(14, 165, 233, 0.24), transparent 65%),
+                    linear-gradient(180deg, #0b0917 0%, #090812 58%, #070912 100%) !important;
             }
             .steve-lock-veil {
                 position: absolute !important;
                 inset: 0 !important;
                 z-index: 0 !important;
                 pointer-events: none !important;
-                background: radial-gradient(circle at 50% 44%, rgba(7, 7, 13, 0.24), rgba(7, 7, 13, 0.58) 72%, rgba(7, 7, 13, 0.76) 100%) !important;
+                background: radial-gradient(
+                    ellipse 120% 95% at 50% 48%,
+                    rgba(7, 7, 13, 0.14) 0%,
+                    rgba(7, 7, 13, 0.42) 68%,
+                    rgba(7, 7, 13, 0.62) 100%
+                ) !important;
             }
             .steve-lock-center {
                 position: relative !important;
@@ -311,6 +317,7 @@
                 flex: 0 0 auto;
                 width: 100%;
                 padding-top: 16px;
+                padding-bottom: env(safe-area-inset-bottom);
                 text-align: center;
                 font-size: 12px;
                 line-height: 1.4;
@@ -334,12 +341,12 @@
         injectStyles();
         if (document.documentElement) {
             prevHtmlBg = document.documentElement.style.backgroundColor;
-            document.documentElement.style.backgroundColor = '#07070d';
+            document.documentElement.style.backgroundColor = '#070912';
             document.documentElement.classList.add('steve-lock-active');
         }
         if (document.body) {
             prevBodyBg = document.body.style.backgroundColor;
-            document.body.style.backgroundColor = '#07070d';
+            document.body.style.backgroundColor = '#070912';
         }
 
         el = document.createElement('div');
