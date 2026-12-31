@@ -123,7 +123,7 @@
         const vv = window.visualViewport;
         const width = Math.max(window.innerWidth || 0, vv ? Math.round(vv.width) : 0);
         const baseHeight = Math.max(window.innerHeight || 0, vv ? Math.round(vv.height) : 0);
-        const bleedBottom = 140;
+        const bleedBottom = 160;
         const height = baseHeight + bleedBottom;
         const offsetLeft = vv ? Math.min(0, Math.round(vv.offsetLeft)) : 0;
         const offsetTop = vv ? Math.min(0, Math.round(vv.offsetTop)) : 0;
@@ -136,6 +136,43 @@
         el.style.setProperty('min-height', `${height}px`, 'important');
         el.style.setProperty('max-width', 'none', 'important');
         el.style.setProperty('padding-bottom', `calc(28px + env(safe-area-inset-bottom) + ${bleedBottom}px)`, 'important');
+    }
+
+    function forceVideoAutostart(overlayEl) {
+        const root = overlayEl || document.getElementById(OVERLAY_ID);
+        if (!root) return;
+        const video = root.querySelector('video');
+        if (!video) return;
+
+        video.muted = true;
+        video.defaultMuted = true;
+        video.loop = true;
+        video.autoplay = true;
+        video.playsInline = true;
+        video.setAttribute('muted', '');
+        video.setAttribute('autoplay', '');
+        video.setAttribute('loop', '');
+        video.setAttribute('playsinline', '');
+        video.setAttribute('webkit-playsinline', '');
+
+        const tryPlay = () => {
+            if (!video.paused) return;
+            const p = video.play();
+            if (p && typeof p.catch === 'function') {
+                p.catch(() => {});
+            }
+        };
+
+        if (!video.dataset.steveAutostartBound) {
+            video.dataset.steveAutostartBound = '1';
+            video.addEventListener('loadedmetadata', tryPlay, { passive: true });
+            video.addEventListener('canplay', tryPlay, { passive: true });
+            video.addEventListener('canplaythrough', tryPlay, { passive: true });
+            root.addEventListener('touchstart', tryPlay, { passive: true });
+            root.addEventListener('pointerdown', tryPlay, { passive: true });
+        }
+
+        tryPlay();
     }
 
     function setTrustedTime(epochMs, perfNow) {
@@ -229,12 +266,12 @@
                 position: fixed !important;
                 top: 0 !important;
                 right: 0 !important;
-                bottom: calc(-1 * env(safe-area-inset-bottom) - 140px) !important;
+                bottom: calc(-1 * env(safe-area-inset-bottom) - 160px) !important;
                 left: 0 !important;
                 width: 100vw !important;
                 min-width: 100% !important;
                 max-width: none !important;
-                min-height: calc(100lvh + 140px) !important;
+                min-height: calc(100lvh + 160px) !important;
                 transform: none !important;
                 z-index: 2147483647 !important;
                 isolation: isolate !important;
@@ -244,7 +281,7 @@
                 align-items: center !important;
                 justify-content: space-between !important;
                 box-sizing: border-box !important;
-                padding: calc(28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom) + 140px) calc(24px + env(safe-area-inset-left)) !important;
+                padding: calc(28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom) + 160px) calc(24px + env(safe-area-inset-left)) !important;
                 background: #07070a radial-gradient(circle at 50% 24%, rgba(124, 58, 237, 0.42), rgba(7, 7, 10, 0.94) 58%, rgba(14, 116, 144, 0.35) 100%) !important;
                 color: #f5f5f7 !important;
                 text-align: center !important;
@@ -263,8 +300,12 @@
                 overflow: hidden !important;
             }
             .steve-lock-video {
+                position: absolute !important;
+                inset: 0 !important;
                 width: 100% !important;
                 height: 100% !important;
+                min-width: 100% !important;
+                min-height: 100% !important;
                 object-fit: cover !important;
                 object-position: center !important;
                 display: block !important;
@@ -345,6 +386,7 @@
         if (el) {
             el.classList.remove('is-unlocking');
             syncViewportBounds();
+            forceVideoAutostart(el);
             return el;
         }
         injectStyles();
@@ -370,11 +412,8 @@
 
         const mountTarget = document.body || document.documentElement;
         if (mountTarget) mountTarget.appendChild(el);
-        const video = el.querySelector('video');
-        if (video && typeof video.play === 'function') {
-            video.play().catch(() => {});
-        }
         syncViewportBounds();
+        forceVideoAutostart(el);
         return el;
     }
 
@@ -427,8 +466,16 @@
         syncNetworkTime();
         if (!checkTimer) checkTimer = window.setInterval(tick, 1000);
         if (!syncTimer) syncTimer = window.setInterval(syncNetworkTime, 30000);
-        document.addEventListener('visibilitychange', () => { syncNetworkTime(); tick(); });
-        window.addEventListener('focus', () => { syncNetworkTime(); tick(); });
+        document.addEventListener('visibilitychange', () => {
+            syncNetworkTime();
+            tick();
+            forceVideoAutostart();
+        });
+        window.addEventListener('focus', () => {
+            syncNetworkTime();
+            tick();
+            forceVideoAutostart();
+        });
         window.addEventListener('resize', syncViewportBounds);
         window.addEventListener('orientationchange', syncViewportBounds);
         if (window.visualViewport) {
