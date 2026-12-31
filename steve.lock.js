@@ -5,7 +5,7 @@
 
     // Világóra (UTC) időpontok: Z a végén, nincs téli/nyári időszámítás-eltolás
     const LOCK_START_UTC = '2026-12-31T19:00:00Z';
-    const LOCK_END_UTC   = '2026-12-31T20:00:00Z';
+    const LOCK_END_UTC   = '2026-12-31T19:35:00Z';
 
     const LOCK_TITLE = 'Karbantartás alatt';
     const LOCK_MESSAGE = 'A weboldal jelenleg átmenetileg zárolva van. A megadott idő letelte után az oldal automatikusan újratöltődik, és ott folytathatod, ahol abbahagytad.';
