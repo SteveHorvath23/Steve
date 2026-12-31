@@ -1,7 +1,6 @@
 (function () {
     const STYLE_ID = 'steveLockStyles';
     const OVERLAY_ID = 'steveLockOverlay';
-    const BACKDROP_ID = 'steveLockBackdrop';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
     const TIMEZONE = 'Europe/Budapest';
 
@@ -121,8 +120,8 @@
         const vv = window.visualViewport;
         const width = Math.max(window.innerWidth || 0, vv ? Math.round(vv.width) : 0);
         const baseHeight = Math.max(window.innerHeight || 0, vv ? Math.round(vv.height) : 0);
-        const bleedTop = 140;
-        const bleedBottom = 280;
+        const bleedTop = 120;
+        const bleedBottom = 220;
         const totalHeight = baseHeight + bleedTop + bleedBottom;
         const offsetLeft = vv ? Math.min(0, Math.round(vv.offsetLeft)) : 0;
         const offsetTop = (vv ? Math.min(0, Math.round(vv.offsetTop)) : 0) - bleedTop;
@@ -227,18 +226,18 @@
                 margin: 0 !important;
                 padding: 0 !important;
                 max-width: none !important;
-                background: #070912 !important;
+                background: #07070d !important;
             }
             #${OVERLAY_ID} {
                 position: fixed !important;
-                top: -140px !important;
+                top: -120px !important;
                 right: -12px !important;
-                bottom: -280px !important;
+                bottom: -220px !important;
                 left: -12px !important;
                 width: calc(100vw + 24px) !important;
                 min-width: calc(100% + 24px) !important;
                 max-width: none !important;
-                min-height: calc(100lvh + 420px) !important;
+                min-height: calc(100lvh + 340px) !important;
                 transform: none !important;
                 z-index: 2147483647 !important;
                 isolation: isolate !important;
@@ -248,7 +247,7 @@
                 align-items: center !important;
                 justify-content: space-between !important;
                 box-sizing: border-box !important;
-                background: #070912 !important;
+                background: #07070d !important;
                 color: #f5f5f7 !important;
                 text-align: center !important;
                 font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif !important;
@@ -256,31 +255,6 @@
                 transition: opacity 0.25s ease !important;
             }
             #${OVERLAY_ID}.is-unlocking { opacity: 0 !important; pointer-events: none !important; }
-            #${BACKDROP_ID} {
-                position: absolute !important;
-                inset: 0 !important;
-                width: 100% !important;
-                height: 100% !important;
-                z-index: 0 !important;
-                pointer-events: none !important;
-                background:
-                    radial-gradient(circle at 24% 20%, rgba(139, 92, 246, 0.50), transparent 56%),
-                    radial-gradient(circle at 78% 58%, rgba(14, 165, 233, 0.42), transparent 62%),
-                    radial-gradient(circle at 50% 88%, rgba(14, 165, 233, 0.24), transparent 65%),
-                    linear-gradient(180deg, #0b0917 0%, #090812 58%, #070912 100%) !important;
-            }
-            .steve-lock-veil {
-                position: absolute !important;
-                inset: 0 !important;
-                z-index: 0 !important;
-                pointer-events: none !important;
-                background: radial-gradient(
-                    ellipse 120% 95% at 50% 48%,
-                    rgba(7, 7, 13, 0.14) 0%,
-                    rgba(7, 7, 13, 0.42) 68%,
-                    rgba(7, 7, 13, 0.62) 100%
-                ) !important;
-            }
             .steve-lock-center {
                 position: relative !important;
                 z-index: 1 !important;
@@ -341,12 +315,12 @@
         injectStyles();
         if (document.documentElement) {
             prevHtmlBg = document.documentElement.style.backgroundColor;
-            document.documentElement.style.backgroundColor = '#070912';
+            document.documentElement.style.backgroundColor = '#07070d';
             document.documentElement.classList.add('steve-lock-active');
         }
         if (document.body) {
             prevBodyBg = document.body.style.backgroundColor;
-            document.body.style.backgroundColor = '#070912';
+            document.body.style.backgroundColor = '#07070d';
         }
 
         el = document.createElement('div');
@@ -357,8 +331,6 @@
 
         const year = getHungaryYear(nowMsForYear || Date.now());
         el.innerHTML = `
-            <div id="${BACKDROP_ID}" aria-hidden="true"></div>
-            <div class="steve-lock-veil" aria-hidden="true"></div>
             <div class="steve-lock-center">
                 <div class="steve-lock-mark">Steve</div>
                 <div class="steve-lock-title">${LOCK_TITLE}</div>
