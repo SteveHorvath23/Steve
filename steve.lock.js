@@ -2,6 +2,8 @@
     const STYLE_ID = 'steveLockStyles';
     const OVERLAY_ID = 'steveLockOverlay';
     const VIDEO_ID = 'steveLockVideo';
+    const VIDEO_SCRIPT_ID = 'steveLockVideoScript';
+    const VIDEO_SCRIPT_SRC = '/steve.lock.video.js';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
     const TIMEZONE = 'Europe/Budapest';
 
@@ -84,12 +86,6 @@
     let removeTimer = null;
     let checkTimer = null;
     let syncTimer = null;
-
-    // Fényjáték-videó állapot
-    let videoRafId = null;
-    let videoStream = null;
-    let canvasEl = null;
-    let canvasCtx = null;
     let prevHtmlBg = '';
     let prevBodyBg = '';
 
@@ -146,150 +142,81 @@
             `calc(${bleedTop}px + 28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(${bleedBottom}px + 28px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))`,
             'important'
         );
-
-        if (canvasEl) {
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-            const cw = Math.max(360, Math.round((width + 24) * dpr * 0.5));
-            const ch = Math.max(640, Math.round(totalHeight * dpr * 0.5));
-            if (canvasEl.width !== cw || canvasEl.height !== ch) {
-                canvasEl.width = cw;
-                canvasEl.height = ch;
-            }
-        }
     }
 
-    function drawLightShowFrame(nowSec) {
-        if (!canvasCtx || !canvasEl) return;
-        const w = canvasEl.width;
-        const h = canvasEl.height;
-        const ctx = canvasCtx;
-
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.fillStyle = '#07070d';
-        ctx.fillRect(0, 0, w, h);
-
-        const orbs = [
-            {
-                x: w * (0.5 + 0.36 * Math.sin(nowSec * 0.52)),
-                y: h * (0.28 + 0.22 * Math.cos(nowSec * 0.41)),
-                r: Math.max(w, h) * 0.56,
-                c: 'rgba(139, 92, 246, 0.62)'
-            },
-            {
-                x: w * (0.5 + 0.42 * Math.cos(nowSec * 0.64 + 1.4)),
-                y: h * (0.52 + 0.30 * Math.sin(nowSec * 0.49 + 0.8)),
-                r: Math.max(w, h) * 0.50,
-                c: 'rgba(236, 72, 153, 0.40)'
-            },
-            {
-                x: w * (0.5 + 0.38 * Math.sin(nowSec * 0.46 + 2.7)),
-                y: h * (0.78 + 0.20 * Math.cos(nowSec * 0.58 + 2.1)),
-                r: Math.max(w, h) * 0.58,
-                c: 'rgba(14, 165, 233, 0.52)'
-            },
-            {
-                x: w * (0.5 + 0.30 * Math.cos(nowSec * 0.77 + 4.0)),
-                y: h * (0.44 + 0.26 * Math.sin(nowSec * 0.69 + 3.2)),
-                r: Math.max(w, h) * 0.42,
-                c: 'rgba(251, 146, 60, 0.28)'
-            }
-        ];
-
-        ctx.globalCompositeOperation = 'screen';
-        for (let i = 0; i < orbs.length; i++) {
-            const o = orbs[i];
-            const g = ctx.createRadialGradient(o.x, o.y, o.r * 0.04, o.x, o.y, o.r);
-            g.addColorStop(0, o.c);
-            g.addColorStop(1, 'rgba(7, 7, 13, 0)');
-            ctx.fillStyle = g;
-            ctx.fillRect(0, 0, w, h);
-        }
+    function getVideoController() {
+        const api = window.SteveLockVideo || window.steveLockVideo;
+        if (!api) return null;
+        if (typeof api === 'function') return { start: api };
+        return api;
     }
 
-    function startLockVideo(overlayEl) {
-        const root = overlayEl || document.getElementById(OVERLAY_ID);
-        if (!root) return;
-        const video = root.querySelector('#' + VIDEO_ID);
-        if (!video) return;
-
-        if (!canvasEl) {
-            canvasEl = document.createElement('canvas');
-            canvasCtx = canvasEl.getContext('2d', { alpha: false });
+    function invokeVideoStart(overlayEl) {
+        const ctrl = getVideoController();
+        const videoEl = overlayEl ? overlayEl.querySelector('#' + VIDEO_ID) : document.getElementById(VIDEO_ID);
+        if (ctrl) {
+            if (typeof ctrl.mount === 'function') ctrl.mount({ overlay: overlayEl, video: videoEl });
+            if (typeof ctrl.start === 'function') ctrl.start({ overlay: overlayEl, video: videoEl });
+            else if (typeof ctrl.play === 'function') ctrl.play({ overlay: overlayEl, video: videoEl });
         }
-        syncViewportBounds();
+        window.dispatchEvent(new CustomEvent('steve:lock-video-start', {
+            detail: { overlay: overlayEl, video: videoEl }
+        }));
+    }
 
-        video.muted = true;
-        video.defaultMuted = true;
-        video.loop = true;
-        video.autoplay = true;
-        video.playsInline = true;
-        video.setAttribute('muted', '');
-        video.setAttribute('autoplay', '');
-        video.setAttribute('loop', '');
-        video.setAttribute('playsinline', '');
-        video.setAttribute('webkit-playsinline', '');
-
-        if (!videoStream && canvasEl && typeof canvasEl.captureStream === 'function') {
+    function invokeVideoStop(overlayEl) {
+        const ctrl = getVideoController();
+        const videoEl = overlayEl ? overlayEl.querySelector('#' + VIDEO_ID) : document.getElementById(VIDEO_ID);
+        if (ctrl) {
+            if (typeof ctrl.stop === 'function') ctrl.stop({ overlay: overlayEl, video: videoEl });
+            else if (typeof ctrl.pause === 'function') ctrl.pause({ overlay: overlayEl, video: videoEl });
+            if (typeof ctrl.unmount === 'function') ctrl.unmount({ overlay: overlayEl, video: videoEl });
+        }
+        if (videoEl) {
             try {
-                videoStream = canvasEl.captureStream(30);
-                video.srcObject = videoStream;
-            } catch (_) {
-                videoStream = null;
-            }
+                videoEl.pause();
+                videoEl.srcObject = null;
+            } catch (_) {}
+        }
+        window.dispatchEvent(new CustomEvent('steve:lock-video-stop', {
+            detail: { overlay: overlayEl, video: videoEl }
+        }));
+    }
+
+    function ensureVideoModule(overlayEl) {
+        const existingCtrl = getVideoController();
+        if (existingCtrl) {
+            invokeVideoStart(overlayEl);
+            return;
         }
 
-        const startTime = performance.now();
-        const renderLoop = (now) => {
-            if (!document.getElementById(OVERLAY_ID)) {
-                stopLockVideo();
-                return;
-            }
-            const t = (now - startTime) / 1000;
-            drawLightShowFrame(t);
-            if (!videoStream && canvasCtx) {
-                // Fallback ha nincs captureStream: a vásznat közvetlenül a videó mögött tartjuk
-                canvasEl.className = 'steve-lock-canvas-fallback';
-                if (!canvasEl.parentNode) {
-                    const wrap = root.querySelector('.steve-lock-video-wrap');
-                    if (wrap) wrap.appendChild(canvasEl);
+        let script = document.getElementById(VIDEO_SCRIPT_ID);
+        if (!script) {
+            const base = document.currentScript && document.currentScript.src
+                ? new URL('.', document.currentScript.src).toString()
+                : `${window.location.origin}/`;
+            const resolvedSrc = VIDEO_SCRIPT_SRC.startsWith('http')
+                ? VIDEO_SCRIPT_SRC
+                : new URL(VIDEO_SCRIPT_SRC.replace(/^\//, ''), base).toString();
+
+            script = document.createElement('script');
+            script.id = VIDEO_SCRIPT_ID;
+            script.src = resolvedSrc;
+            script.async = true;
+            script.dataset.steveLockHost = '1';
+            script.addEventListener('load', () => {
+                if (document.getElementById(OVERLAY_ID)) {
+                    invokeVideoStart(document.getElementById(OVERLAY_ID));
                 }
-            }
-            videoRafId = window.requestAnimationFrame(renderLoop);
-        };
-
-        if (!videoRafId) {
-            drawLightShowFrame(0);
-            videoRafId = window.requestAnimationFrame(renderLoop);
-        }
-
-        if (videoStream && video.paused) {
-            const p = video.play();
-            if (p && typeof p.catch === 'function') p.catch(() => {});
-        }
-    }
-
-    function stopLockVideo() {
-        if (videoRafId) {
-            window.cancelAnimationFrame(videoRafId);
-            videoRafId = null;
-        }
-        const video = document.getElementById(VIDEO_ID);
-        if (video) {
-            try {
-                video.pause();
-                video.srcObject = null;
-                video.removeAttribute('src');
-                video.load();
-            } catch (_) {}
-        }
-        if (videoStream) {
-            try {
-                videoStream.getTracks().forEach((tr) => tr.stop());
-            } catch (_) {}
-            videoStream = null;
-        }
-        if (canvasEl && canvasEl.parentNode) {
-            canvasEl.parentNode.removeChild(canvasEl);
+            }, { once: true });
+            (document.head || document.documentElement).appendChild(script);
+        } else if (!script.dataset.steveLoadBound) {
+            script.dataset.steveLoadBound = '1';
+            script.addEventListener('load', () => {
+                if (document.getElementById(OVERLAY_ID)) {
+                    invokeVideoStart(document.getElementById(OVERLAY_ID));
+                }
+            }, { once: true });
         }
     }
 
@@ -416,16 +343,13 @@
                 pointer-events: none !important;
                 overflow: hidden !important;
             }
-            #${VIDEO_ID},
-            .steve-lock-canvas-fallback {
+            #${VIDEO_ID} {
                 position: absolute !important;
                 inset: 0 !important;
                 width: 100% !important;
                 height: 100% !important;
                 object-fit: cover !important;
                 display: block !important;
-                filter: blur(28px) saturate(135%) !important;
-                transform: scale(1.08) !important;
             }
             .steve-lock-veil {
                 position: absolute !important;
@@ -488,7 +412,7 @@
         if (el) {
             el.classList.remove('is-unlocking');
             syncViewportBounds();
-            startLockVideo(el);
+            ensureVideoModule(el);
             return el;
         }
         injectStyles();
@@ -525,13 +449,13 @@
         const mountTarget = document.body || document.documentElement;
         if (mountTarget) mountTarget.appendChild(el);
         syncViewportBounds();
-        startLockVideo(el);
+        ensureVideoModule(el);
         return el;
     }
 
     function removeOverlay() {
-        stopLockVideo();
         const el = document.getElementById(OVERLAY_ID);
+        invokeVideoStop(el);
         if (document.documentElement) {
             document.documentElement.classList.remove('steve-lock-active');
             document.documentElement.style.backgroundColor = prevHtmlBg;
@@ -588,13 +512,15 @@
         document.addEventListener('visibilitychange', () => {
             syncNetworkTime();
             tick();
-            if (document.getElementById(OVERLAY_ID)) startLockVideo();
-            else stopLockVideo();
+            const overlay = document.getElementById(OVERLAY_ID);
+            if (overlay) ensureVideoModule(overlay);
+            else invokeVideoStop(null);
         });
         window.addEventListener('focus', () => {
             syncNetworkTime();
             tick();
-            if (document.getElementById(OVERLAY_ID)) startLockVideo();
+            const overlay = document.getElementById(OVERLAY_ID);
+            if (overlay) ensureVideoModule(overlay);
         });
         window.addEventListener('resize', syncViewportBounds);
         window.addEventListener('orientationchange', syncViewportBounds);
