@@ -7,7 +7,7 @@
     // Csak nap és idő (magyarországi idő szerint, nyári/téli óraátállást automatikusan kezeli):
     // Formátum: 'YYYY-MM-DD HH:mm' vagy 'YYYY-MM-DD HH:mm:ss'
     const LOCK_START = '2026-12-31 19:00';
-    const LOCK_END   = '2026-12-31 20:05';
+    const LOCK_END   = '2026-12-31 20:08';
 
     // Ha nem sikerül hálózati időt lekérni, zárva tartja az oldalt (eszközóra-csalás ellen)
     const FAIL_CLOSED_IF_NO_NET_TIME = true;
