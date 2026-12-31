@@ -11,10 +11,10 @@
     const FAVICON_SVG =
         "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'>" +
         "<rect x='8' y='8' width='496' height='496' rx='112' ry='112' fill='#ffffff' stroke='#e5e5ea' stroke-width='12'/>" +
-        "<g transform='translate(256 266)'>" +
+        "<g transform='translate(256 266) rotate(-2.5)'>" +
         "<text x='0' y='0' text-anchor='middle' dominant-baseline='central' " +
-        "font-family='-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", Roboto, sans-serif' " +
-        "font-size='132' font-weight='700' letter-spacing='-4' fill='#111111'>Steve</text>" +
+        "font-family='\"Caveat\", \"Segoe Script\", \"Bradley Hand\", cursive' " +
+        "font-style='italic' font-size='154' font-weight='700' letter-spacing='-2' fill='#111111'>Steve</text>" +
         "</g>" +
         "</svg>";
 
@@ -24,6 +24,7 @@
     let onBackCallback = null;
     let onLogoutCallback = null;
     let boundEvents = false;
+    let applyingFavicon = false;
 
     function upsertMeta(name, content) {
         if (!document.head) return;
@@ -60,27 +61,58 @@
         });
     }
 
-    function renderPngDataUrl(size, done) {
-        const img = new Image();
-        img.decoding = 'async';
-        img.onload = function () {
-            try {
-                const canvas = document.createElement('canvas');
-                canvas.width = size;
-                canvas.height = size;
-                const ctx = canvas.getContext('2d');
-                if (!ctx) return done(SVG_DATA_URL);
-                ctx.clearRect(0, 0, size, size);
-                ctx.drawImage(img, 0, 0, size, size);
-                done(canvas.toDataURL('image/png'));
-            } catch (_) {
-                done(SVG_DATA_URL);
-            }
-        };
-        img.onerror = function () {
-            done(SVG_DATA_URL);
-        };
-        img.src = SVG_DATA_URL;
+    function drawCenteredCanvasIcon(size, fontFamily) {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return SVG_DATA_URL;
+
+        const pad = Math.round(size * 0.0156);
+        const radius = Math.round(size * 0.21875);
+        const strokeW = Math.max(2, Math.round(size * 0.0234));
+
+        ctx.clearRect(0, 0, size, size);
+
+        // Lekerekített háttér
+        ctx.beginPath();
+        ctx.roundRect(pad, pad, size - pad * 2, size - pad * 2, radius);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = strokeW;
+        ctx.strokeStyle = '#e5e5ea';
+        ctx.stroke();
+
+        // Középre igazított kézírásos "Steve"
+        ctx.save();
+        ctx.translate(size * 0.5, size * 0.52);
+        ctx.rotate((-2.5 * Math.PI) / 180);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#111111';
+        ctx.font = `700 italic ${Math.round(size * 0.30)}px ${fontFamily}`;
+        ctx.fillText('Steve', 0, 0);
+        ctx.restore();
+
+        return canvas.toDataURL('image/png');
+    }
+
+    function waitForCaveatFont(done) {
+        const fallbackFont = '"Segoe Script", "Bradley Hand", "Comic Sans MS", cursive';
+        if (!document.fonts || typeof document.fonts.load !== 'function') {
+            return done(fallbackFont);
+        }
+        Promise.race([
+            document.fonts.load('700 48px "Caveat"'),
+            new Promise((resolve) => setTimeout(resolve, 1200))
+        ])
+            .then(() => {
+                const loaded = Array.from(document.fonts).some(
+                    (f) => f.family && f.family.toLowerCase().includes('caveat') && f.status === 'loaded'
+                );
+                done(loaded ? '"Caveat", ' + fallbackFont : fallbackFont);
+            })
+            .catch(() => done(fallbackFont));
     }
 
     function syncManifestIcon(png192, png512) {
@@ -111,6 +143,9 @@
     }
 
     function applyBrandAndFavicon() {
+        if (applyingFavicon || !document.head) return;
+        applyingFavicon = true;
+
         document.title = SITE_TITLE;
         upsertMeta('apple-mobile-web-app-title', SITE_TITLE);
         upsertMeta('application-name', SITE_TITLE);
@@ -121,17 +156,20 @@
         upsertLink('dynamicShortcutIcon', 'shortcut icon', SVG_DATA_URL, 'any', 'image/svg+xml');
         upsertLink('dynamicAppleIcon', 'apple-touch-icon', SVG_DATA_URL, '180x180', 'image/png');
 
-        renderPngDataUrl(180, function (png180) {
-            upsertLink('dynamicAppleIcon', 'apple-touch-icon', png180, '180x180', 'image/png');
-            upsertLink('dynamicApplePrecomposed', 'apple-touch-icon-precomposed', png180, '180x180', 'image/png');
-            upsertLink('dynamicPng180', 'icon', png180, '180x180', 'image/png');
-            upsertLink('dynamicShortcutIcon', 'shortcut icon', png180, '180x180', 'image/png');
+        waitForCaveatFont(function (fontFamily) {
+            try {
+                const png180 = drawCenteredCanvasIcon(180, fontFamily);
+                const png192 = drawCenteredCanvasIcon(192, fontFamily);
+                const png512 = drawCenteredCanvasIcon(512, fontFamily);
 
-            renderPngDataUrl(512, function (png512) {
-                renderPngDataUrl(192, function (png192) {
-                    syncManifestIcon(png192, png512);
-                });
-            });
+                upsertLink('dynamicAppleIcon', 'apple-touch-icon', png180, '180x180', 'image/png');
+                upsertLink('dynamicApplePrecomposed', 'apple-touch-icon-precomposed', png180, '180x180', 'image/png');
+                upsertLink('dynamicPng180', 'icon', png180, '180x180', 'image/png');
+                upsertLink('dynamicShortcutIcon', 'shortcut icon', png180, '180x180', 'image/png');
+                syncManifestIcon(png192, png512);
+            } finally {
+                applyingFavicon = false;
+            }
         });
     }
 
