@@ -5,6 +5,11 @@
     const MIN_DURATION_MS = 950;
     const MAX_DURATION_MS = 2200;
 
+    function isIndexPage() {
+        const path = (window.location.pathname || '/').toLowerCase();
+        return path === '/' || path === '/index.html' || path.endsWith('/index.html');
+    }
+
     function isStandaloneWebapp() {
         if (window.navigator && window.navigator.standalone === true) {
             return true;
@@ -138,7 +143,7 @@
     }
 
     function runWebappSplash() {
-        if (!isStandaloneWebapp()) return;
+        if (!isIndexPage() || !isStandaloneWebapp()) return;
         if (window.__steveSplashRan) return;
         window.__steveSplashRan = true;
 
