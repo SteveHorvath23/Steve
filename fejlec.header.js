@@ -8,23 +8,46 @@
     const SIGN_OUT_ICON_URL =
         'https://appleseedcdn.apple.com/sp/assets/icons/icon-sign-out-rect-ad70590c47aa82c65f5f3b88a467c2de53024462e5bee4c9457ba44c94d3f44c.svg';
 
-    const FAVICON_SVG =
-        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'>" +
-        "<rect x='8' y='8' width='496' height='496' rx='112' ry='112' fill='#ffffff' stroke='#e5e5ea' stroke-width='12'/>" +
-        "<g transform='translate(256 266) rotate(-2.5)'>" +
-        "<text x='0' y='0' text-anchor='middle' dominant-baseline='central' " +
-        "font-family='\"Caveat\", \"Segoe Script\", \"Bradley Hand\", cursive' " +
-        "font-style='italic' font-size='154' font-weight='700' letter-spacing='-2' fill='#111111'>Steve</text>" +
-        "</g>" +
-        "</svg>";
-
-    const SVG_DATA_URL = 'data:image/svg+xml;utf8,' + encodeURIComponent(FAVICON_SVG);
-
     const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
     let onBackCallback = null;
     let onLogoutCallback = null;
     let boundEvents = false;
     let applyingFavicon = false;
+    let lastFaviconThemeKey = '';
+    let lastManifestBlobUrl = '';
+
+    function getThemePalette(isDark) {
+        if (isDark) {
+            return {
+                bg: '#141418',
+                border: '#2c2c34',
+                fg: '#f5f5f7',
+                manifestBg: '#07070a',
+                manifestTheme: '#07070a'
+            };
+        }
+        return {
+            bg: '#ffffff',
+            border: '#e5e5ea',
+            fg: '#111111',
+            manifestBg: '#f5f5f7',
+            manifestTheme: '#f5f5f7'
+        };
+    }
+
+    function buildFaviconSvg(isDark) {
+        const p = getThemePalette(isDark);
+        return (
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'>" +
+            `<rect x='8' y='8' width='496' height='496' rx='112' ry='112' fill='${p.bg}' stroke='${p.border}' stroke-width='12'/>` +
+            "<g transform='translate(256 266) rotate(-2.5)'>" +
+            "<text x='0' y='0' text-anchor='middle' dominant-baseline='central' " +
+            "font-family='\"Caveat\", \"Segoe Script\", \"Bradley Hand\", cursive' " +
+            `font-style='italic' font-size='154' font-weight='700' letter-spacing='-2' fill='${p.fg}'>Steve</text>` +
+            '</g>' +
+            '</svg>'
+        );
+    }
 
     function upsertMeta(name, content) {
         if (!document.head) return;
@@ -61,35 +84,49 @@
         });
     }
 
-    function drawCenteredCanvasIcon(size, fontFamily) {
+    function drawRoundRectPath(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        if (typeof ctx.roundRect === 'function') {
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, radius);
+            return;
+        }
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+    }
+
+    function drawCenteredCanvasIcon(size, fontFamily, isDark, fallbackSvgUrl) {
         const canvas = document.createElement('canvas');
         canvas.width = size;
         canvas.height = size;
         const ctx = canvas.getContext('2d');
-        if (!ctx) return SVG_DATA_URL;
+        if (!ctx) return fallbackSvgUrl;
 
+        const p = getThemePalette(isDark);
         const pad = Math.round(size * 0.0156);
         const radius = Math.round(size * 0.21875);
         const strokeW = Math.max(2, Math.round(size * 0.0234));
 
         ctx.clearRect(0, 0, size, size);
 
-        // Lekerekített háttér
-        ctx.beginPath();
-        ctx.roundRect(pad, pad, size - pad * 2, size - pad * 2, radius);
-        ctx.fillStyle = '#ffffff';
+        drawRoundRectPath(ctx, pad, pad, size - pad * 2, size - pad * 2, radius);
+        ctx.fillStyle = p.bg;
         ctx.fill();
         ctx.lineWidth = strokeW;
-        ctx.strokeStyle = '#e5e5ea';
+        ctx.strokeStyle = p.border;
         ctx.stroke();
 
-        // Középre igazított kézírásos "Steve"
         ctx.save();
         ctx.translate(size * 0.5, size * 0.52);
         ctx.rotate((-2.5 * Math.PI) / 180);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#111111';
+        ctx.fillStyle = p.fg;
         ctx.font = `700 italic ${Math.round(size * 0.30)}px ${fontFamily}`;
         ctx.fillText('Steve', 0, 0);
         ctx.restore();
@@ -115,15 +152,16 @@
             .catch(() => done(fallbackFont));
     }
 
-    function syncManifestIcon(png192, png512) {
+    function syncManifestIcon(png192, png512, isDark) {
         if (!document.head) return;
+        const p = getThemePalette(isDark);
         const manifestObj = {
             name: SITE_TITLE,
             short_name: SITE_TITLE,
             start_url: './',
             display: 'standalone',
-            background_color: '#f5f5f7',
-            theme_color: '#f5f5f7',
+            background_color: p.manifestBg,
+            theme_color: p.manifestTheme,
             icons: [
                 { src: png192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
                 { src: png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
@@ -139,34 +177,55 @@
                 document.head.appendChild(manifestLink);
             }
             manifestLink.href = url;
+            if (lastManifestBlobUrl && lastManifestBlobUrl !== url) {
+                try { URL.revokeObjectURL(lastManifestBlobUrl); } catch (_) {}
+            }
+            lastManifestBlobUrl = url;
         } catch (_) {}
     }
 
-    function applyBrandAndFavicon() {
-        if (applyingFavicon || !document.head) return;
+    function resolveIsDark() {
+        const mode = getSavedThemeMode();
+        if (mode === 'dark') return true;
+        if (mode === 'light') return false;
+        return Boolean(systemDarkQuery.matches);
+    }
+
+    function applyBrandAndFavicon(force) {
+        if (!document.head) return;
+        const isDark = resolveIsDark();
+        const themeKey = isDark ? 'dark' : 'light';
+        if (!force && (applyingFavicon || lastFaviconThemeKey === themeKey)) return;
+
         applyingFavicon = true;
+        lastFaviconThemeKey = themeKey;
+
+        const svgMarkup = buildFaviconSvg(isDark);
+        const svgDataUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svgMarkup);
+        const palette = getThemePalette(isDark);
 
         document.title = SITE_TITLE;
         upsertMeta('apple-mobile-web-app-title', SITE_TITLE);
         upsertMeta('application-name', SITE_TITLE);
         upsertMeta('apple-mobile-web-app-capable', 'yes');
+        upsertMeta('theme-color', palette.manifestTheme);
 
         removeForeignIcons();
-        upsertLink('dynamicFavicon', 'icon', SVG_DATA_URL, 'any', 'image/svg+xml');
-        upsertLink('dynamicShortcutIcon', 'shortcut icon', SVG_DATA_URL, 'any', 'image/svg+xml');
-        upsertLink('dynamicAppleIcon', 'apple-touch-icon', SVG_DATA_URL, '180x180', 'image/png');
+        upsertLink('dynamicFavicon', 'icon', svgDataUrl, 'any', 'image/svg+xml');
+        upsertLink('dynamicShortcutIcon', 'shortcut icon', svgDataUrl, 'any', 'image/svg+xml');
+        upsertLink('dynamicAppleIcon', 'apple-touch-icon', svgDataUrl, '180x180', 'image/png');
 
         waitForCaveatFont(function (fontFamily) {
             try {
-                const png180 = drawCenteredCanvasIcon(180, fontFamily);
-                const png192 = drawCenteredCanvasIcon(192, fontFamily);
-                const png512 = drawCenteredCanvasIcon(512, fontFamily);
+                const png180 = drawCenteredCanvasIcon(180, fontFamily, isDark, svgDataUrl);
+                const png192 = drawCenteredCanvasIcon(192, fontFamily, isDark, svgDataUrl);
+                const png512 = drawCenteredCanvasIcon(512, fontFamily, isDark, svgDataUrl);
 
                 upsertLink('dynamicAppleIcon', 'apple-touch-icon', png180, '180x180', 'image/png');
                 upsertLink('dynamicApplePrecomposed', 'apple-touch-icon-precomposed', png180, '180x180', 'image/png');
                 upsertLink('dynamicPng180', 'icon', png180, '180x180', 'image/png');
                 upsertLink('dynamicShortcutIcon', 'shortcut icon', png180, '180x180', 'image/png');
-                syncManifestIcon(png192, png512);
+                syncManifestIcon(png192, png512, isDark);
             } finally {
                 applyingFavicon = false;
             }
@@ -407,10 +466,11 @@
         document.querySelectorAll('#headerThemeSegmented .theme-seg-btn').forEach((btn) => {
             btn.classList.toggle('active', btn.dataset.theme === normalized);
         });
+        applyBrandAndFavicon(false);
     }
 
     function ensureHeaderElement() {
-        applyBrandAndFavicon();
+        applyBrandAndFavicon(false);
         injectStyles();
 
         let header = document.getElementById(HEADER_ID);
@@ -546,7 +606,7 @@
         ensureHeaderElement();
     }
 
-    window.addEventListener('pageshow', applyBrandAndFavicon, { passive: true });
+    window.addEventListener('pageshow', () => applyBrandAndFavicon(true), { passive: true });
 
     window.SteveHeader = {
         init,
@@ -555,5 +615,5 @@
         setAuthUser,
         applyThemeMode
     };
-    window.SteveFavicon = { apply: applyBrandAndFavicon };
+    window.SteveFavicon = { apply: () => applyBrandAndFavicon(true) };
 })();
