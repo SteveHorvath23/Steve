@@ -23,7 +23,8 @@
                 border: '#2c2c34',
                 fg: '#f5f5f7',
                 manifestBg: '#07070a',
-                manifestTheme: '#07070a'
+                manifestTheme: '#07070a',
+                iosStatusBarStyle: 'black-translucent'
             };
         }
         return {
@@ -31,7 +32,8 @@
             border: '#e5e5ea',
             fg: '#111111',
             manifestBg: '#f5f5f7',
-            manifestTheme: '#f5f5f7'
+            manifestTheme: '#f5f5f7',
+            iosStatusBarStyle: 'default'
         };
     }
 
@@ -51,13 +53,22 @@
 
     function upsertMeta(name, content) {
         if (!document.head) return;
-        let meta = document.querySelector(`meta[name="${name}"]`);
+        const existing = Array.from(document.querySelectorAll(`meta[name="${name}"]`));
+        let meta = existing[0] || null;
         if (!meta) {
             meta = document.createElement('meta');
             meta.name = name;
             document.head.appendChild(meta);
         }
+        existing.slice(1).forEach((el) => el.remove());
+        meta.removeAttribute('media');
         meta.content = content;
+    }
+
+    function applyThemeColorMeta(isDark) {
+        const palette = getThemePalette(isDark);
+        upsertMeta('theme-color', palette.manifestTheme);
+        upsertMeta('apple-mobile-web-app-status-bar-style', palette.iosStatusBarStyle);
     }
 
     function upsertLink(id, rel, href, sizes, type) {
@@ -184,17 +195,26 @@
         } catch (_) {}
     }
 
-    function resolveIsDark() {
-        const mode = getSavedThemeMode();
+    function resolveIsDark(modeOverride) {
+        const mode = modeOverride === 'light' || modeOverride === 'dark' || modeOverride === 'auto'
+            ? modeOverride
+            : getSavedThemeMode();
         if (mode === 'dark') return true;
         if (mode === 'light') return false;
         return Boolean(systemDarkQuery.matches);
     }
 
-    function applyBrandAndFavicon(force) {
+    function applyBrandAndFavicon(force, modeOverride) {
         if (!document.head) return;
-        const isDark = resolveIsDark();
+        const isDark = resolveIsDark(modeOverride);
         const themeKey = isDark ? 'dark' : 'light';
+
+        document.title = SITE_TITLE;
+        upsertMeta('apple-mobile-web-app-title', SITE_TITLE);
+        upsertMeta('application-name', SITE_TITLE);
+        upsertMeta('apple-mobile-web-app-capable', 'yes');
+        applyThemeColorMeta(isDark);
+
         if (!force && (applyingFavicon || lastFaviconThemeKey === themeKey)) return;
 
         applyingFavicon = true;
@@ -202,13 +222,6 @@
 
         const svgMarkup = buildFaviconSvg(isDark);
         const svgDataUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svgMarkup);
-        const palette = getThemePalette(isDark);
-
-        document.title = SITE_TITLE;
-        upsertMeta('apple-mobile-web-app-title', SITE_TITLE);
-        upsertMeta('application-name', SITE_TITLE);
-        upsertMeta('apple-mobile-web-app-capable', 'yes');
-        upsertMeta('theme-color', palette.manifestTheme);
 
         removeForeignIcons();
         upsertLink('dynamicFavicon', 'icon', svgDataUrl, 'any', 'image/svg+xml');
@@ -466,10 +479,12 @@
         document.querySelectorAll('#headerThemeSegmented .theme-seg-btn').forEach((btn) => {
             btn.classList.toggle('active', btn.dataset.theme === normalized);
         });
-        applyBrandAndFavicon(false);
+        applyThemeColorMeta(isDark);
+        applyBrandAndFavicon(false, normalized);
     }
 
     function ensureHeaderElement() {
+        applyThemeColorMeta(resolveIsDark());
         applyBrandAndFavicon(false);
         injectStyles();
 
