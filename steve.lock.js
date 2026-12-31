@@ -7,7 +7,7 @@
     // Magyarországi időpontok (nyári/téli óraátállást automatikusan kezeli)
     // Formátum: 'YYYY-MM-DD HH:mm' vagy 'YYYY-MM-DD HH:mm:ss'
     const LOCK_START = '2026-12-31 20:20';
-    const LOCK_END   = '2026-12-31 20:25';
+    const LOCK_END   = '2026-12-31 20:27';
 
     // Csak akkor zárja be a nézetet, ha a szinkronizált idő ténylegesen a zárolási ablakban van
     const FAIL_CLOSED_IF_NO_NET_TIME = false;
@@ -130,6 +130,14 @@
         el.style.setProperty('max-width', 'none', 'important');
     }
 
+    function setTrustedTime(epochMs, perfNow) {
+        if (Number.isNaN(epochMs)) return false;
+        trustedEpochMs = epochMs;
+        trustedPerfMs = perfNow;
+        tick();
+        return true;
+    }
+
     async function syncNetworkTime() {
         if (syncInFlight) return;
         syncInFlight = true;
@@ -137,38 +145,49 @@
         const perfBefore = typeof performance !== 'undefined' ? performance.now() : 0;
 
         try {
-            const bustUrl = `${window.location.origin}/?steve_time_sync=${Date.now()}_${Math.random().toString(36).slice(2)}`;
-            const res = await fetch(bustUrl, {
-                method: 'HEAD',
-                cache: 'no-store',
-                credentials: 'omit'
-            });
-            const dateHeader = res.headers.get('date');
-            const parsedHeaderMs = dateHeader ? Date.parse(dateHeader) : NaN;
-            if (!Number.isNaN(parsedHeaderMs)) {
-                const perfAfter = typeof performance !== 'undefined' ? performance.now() : perfBefore;
-                const rttCompensation = Math.max(0, (perfAfter - perfBefore) / 2);
-                trustedEpochMs = parsedHeaderMs + rttCompensation;
-                trustedPerfMs = perfAfter;
-                tick();
-                return;
-            }
-        } catch (_) {}
-
-        try {
-            const res = await fetch('https://worldtimeapi.org/api/timezone/Europe/Budapest', {
-                cache: 'no-store'
-            });
-            if (res.ok) {
-                const data = await res.json();
-                const parsed = data && typeof data.unixtime === 'number' ? data.unixtime * 1000 : NaN;
-                if (!Number.isNaN(parsed)) {
-                    trustedEpochMs = parsed;
-                    trustedPerfMs = typeof performance !== 'undefined' ? performance.now() : 0;
-                    tick();
+            try {
+                const bustUrl = `${window.location.origin}/?steve_time_sync=${Date.now()}_${Math.random().toString(36).slice(2)}`;
+                const res = await fetch(bustUrl, {
+                    method: 'HEAD',
+                    cache: 'no-store',
+                    credentials: 'omit'
+                });
+                const dateHeader = res.headers.get('date');
+                const parsedHeaderMs = dateHeader ? Date.parse(dateHeader) : NaN;
+                if (!Number.isNaN(parsedHeaderMs)) {
+                    const perfAfter = typeof performance !== 'undefined' ? performance.now() : perfBefore;
+                    const rttCompensation = Math.max(0, (perfAfter - perfBefore) / 2);
+                    setTrustedTime(parsedHeaderMs + rttCompensation, perfAfter);
+                    return;
                 }
-            }
-        } catch (_) {} finally {
+            } catch (_) {}
+
+            try {
+                const res = await fetch('https://timeapi.io/api/time/current/zone?timeZone=Europe%2FBudapest', {
+                    cache: 'no-store'
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    const parsed = data && data.dateTime ? Date.parse(data.dateTime) : NaN;
+                    if (setTrustedTime(parsed, typeof performance !== 'undefined' ? performance.now() : 0)) {
+                        return;
+                    }
+                }
+            } catch (_) {}
+
+            try {
+                const res = await fetch('https://worldtimeapi.org/api/timezone/Europe/Budapest', {
+                    cache: 'no-store'
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    const parsed = data && typeof data.unixtime === 'number' ? data.unixtime * 1000 : NaN;
+                    if (setTrustedTime(parsed, typeof performance !== 'undefined' ? performance.now() : 0)) {
+                        return;
+                    }
+                }
+            } catch (_) {}
+        } finally {
             syncInFlight = false;
         }
     }
