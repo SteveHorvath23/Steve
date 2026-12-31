@@ -6,13 +6,15 @@
         const style = document.createElement('style');
         style.id = STYLE_ID;
         style.textContent = `
-            html, body {
+            html, body, :fullscreen, :-webkit-full-screen {
                 scrollbar-width: none;
                 -ms-overflow-style: none;
             }
             html::-webkit-scrollbar,
             body::-webkit-scrollbar,
-            *::-webkit-scrollbar {
+            *::-webkit-scrollbar,
+            :fullscreen::-webkit-scrollbar,
+            :-webkit-full-screen::-webkit-scrollbar {
                 width: 0;
                 height: 0;
                 display: none;
@@ -55,6 +57,11 @@
             try {
                 el.controlsList.add('nodownload', 'noplaybackrate');
             } catch (_) {}
+            if (el.dataset.steveFsGuard !== '1') {
+                el.dataset.steveFsGuard = '1';
+                el.addEventListener('contextmenu', (e) => e.preventDefault(), { capture: true });
+                el.addEventListener('dragstart', (e) => e.preventDefault(), { capture: true });
+            }
         } else if (el.tagName === 'IMG' || el.tagName === 'PICTURE' || el.tagName === 'SOURCE') {
             el.setAttribute('draggable', 'false');
         }
@@ -72,6 +79,8 @@
 
     function lockMediaElements() {
         lockMediaTree(document.documentElement);
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) lockMediaTree(fsEl);
     }
 
     function isEditableTarget(target) {
@@ -102,20 +111,19 @@
         if (window.__steveGuardEventsBound) return;
         window.__steveGuardEventsBound = true;
 
-        document.addEventListener('contextmenu', (e) => {
+        const blockEvent = (e) => {
             if (isEditableTarget(e.target)) return;
             e.preventDefault();
-        }, { capture: true });
+        };
 
+        document.addEventListener('contextmenu', blockEvent, { capture: true });
         ['copy', 'cut', 'dragstart', 'selectstart'].forEach((evtName) => {
-            document.addEventListener(evtName, (e) => {
-                if (isEditableTarget(e.target)) return;
-                e.preventDefault();
-            }, { capture: true });
+            document.addEventListener(evtName, blockEvent, { capture: true });
         });
 
         document.addEventListener('dblclick', (e) => {
             if (isEditableTarget(e.target)) return;
+            if (e.target && e.target.closest && e.target.closest('video')) return;
             e.preventDefault();
         }, { capture: true });
 
@@ -126,6 +134,19 @@
                 e.preventDefault();
             }
         }, { capture: true });
+
+        const onFullscreenChange = () => {
+            lockMediaElements();
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            if (fsEl && fsEl.dataset.steveFsBound !== '1') {
+                fsEl.dataset.steveFsBound = '1';
+                fsEl.addEventListener('contextmenu', blockEvent, { capture: true });
+                fsEl.addEventListener('dragstart', blockEvent, { capture: true });
+            }
+        };
+
+        document.addEventListener('fullscreenchange', onFullscreenChange, { capture: true });
+        document.addEventListener('webkitfullscreenchange', onFullscreenChange, { capture: true });
     }
 
     function initGuard() {
