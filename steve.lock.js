@@ -6,15 +6,15 @@
 
     // Magyarországi időpontok (nyári/téli óraátállást automatikusan kezeli)
     // Formátum: 'YYYY-MM-DD HH:mm' vagy 'YYYY-MM-DD HH:mm:ss'
-    const LOCK_START = '2026-12-31 22:40';
-    const LOCK_END   = '2026-12-31 22:42';
+    const LOCK_START = '2026-12-31 23:10';
+    const LOCK_END   = '2026-12-31 23:12';
 
     // Ha true, hálózati idő hiányában is zárva tartja az oldalt.
     // Ha false, csak akkor zár, ha van megbízható idő és az ablakon belül vagyunk.
     const FAIL_CLOSED_IF_NO_NET_TIME = false;
 
-    const LOCK_TITLE = 'Karbantartás alatt';
-    const LOCK_MESSAGE = 'A weboldal jelenleg átmenetileg zárolva van. A megadott idő letelte után a zárolás automatikusan megszűnik, és ott folytathatod, ahol abbahagytad.';
+    const LOCK_TITLE = 'Hamarosan újra nyitunk';
+    const LOCK_MESSAGE = 'Éppen frissítjük oldalunkat. Nézz vissza később. Hamarosan találkozunk.';
 
     function parseLocalWallClock(str) {
         const match = String(str || '').trim().match(
