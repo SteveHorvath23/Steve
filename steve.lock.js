@@ -2,9 +2,6 @@
     const STYLE_ID = 'steveLockStyles';
     const OVERLAY_ID = 'steveLockOverlay';
     const BACKDROP_ID = 'steveLockBackdrop';
-    const BG_SCRIPT_ID = 'steveLockBgScript';
-    const BG_SCRIPT_FILE = 'steve.lock.video.js';
-    const BG_SCRIPT_VERSION = '20261231-2135';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
     const TIMEZONE = 'Europe/Budapest';
 
@@ -89,9 +86,6 @@
     let syncTimer = null;
     let prevHtmlBg = '';
     let prevBodyBg = '';
-    let bgScriptReady = false;
-    let bgLoadFailed = false;
-    let bgRetryCount = 0;
 
     function resolveIsDark() {
         if (document.body && document.body.classList.contains('theme-dark')) return true;
@@ -146,121 +140,6 @@
             `calc(${bleedTop}px + 28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(${bleedBottom}px + 28px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))`,
             'important'
         );
-    }
-
-    function findHostScriptBaseUrl() {
-        if (document.currentScript && document.currentScript.src) {
-            return new URL('.', document.currentScript.src).toString();
-        }
-        const scripts = document.getElementsByTagName('script');
-        for (let i = scripts.length - 1; i >= 0; i--) {
-            const src = scripts[i] && scripts[i].src ? scripts[i].src : '';
-            if (src.indexOf('steve.lock.js') !== -1) {
-                return new URL('.', src).toString();
-            }
-        }
-        return `${window.location.origin}/`;
-    }
-
-    function resolveBgScriptUrl() {
-        const base = findHostScriptBaseUrl();
-        const tag = `${BG_SCRIPT_VERSION}_${bgRetryCount}`;
-        return `${new URL(BG_SCRIPT_FILE, base).toString()}?v=${encodeURIComponent(tag)}`;
-    }
-
-    function getExternalBgApi() {
-        return window.SteveLockBg || window.steveLockBg || window.SteveLockVideo || window.steveLockVideo || null;
-    }
-
-    function applyBackdropFallback(overlayEl) {
-        const root = overlayEl || document.getElementById(OVERLAY_ID);
-        if (!root) return;
-        const host = root.querySelector('#' + BACKDROP_ID);
-        if (!host) return;
-        host.style.setProperty(
-            'background',
-            'radial-gradient(circle at 22% 24%, rgba(139, 92, 246, 0.55), transparent 52%), radial-gradient(circle at 78% 68%, rgba(14, 165, 233, 0.48), transparent 55%), radial-gradient(circle at 52% 48%, rgba(236, 72, 153, 0.34), #07070d 78%)',
-            'important'
-        );
-    }
-
-    function callExternalBgStart(overlayEl) {
-        const hostEl = overlayEl ? overlayEl.querySelector('#' + BACKDROP_ID) : document.getElementById(BACKDROP_ID);
-        const api = getExternalBgApi();
-        let handled = false;
-        if (api) {
-            if (typeof api.mount === 'function') { api.mount({ overlay: overlayEl, container: hostEl }); handled = true; }
-            if (typeof api.start === 'function') { api.start({ overlay: overlayEl, container: hostEl }); handled = true; }
-            else if (typeof api.play === 'function') { api.play({ overlay: overlayEl, container: hostEl }); handled = true; }
-            else if (typeof api === 'function') { api({ overlay: overlayEl, container: hostEl }); handled = true; }
-        }
-        window.dispatchEvent(new CustomEvent('steve:lock-bg-start', {
-            detail: { overlay: overlayEl, container: hostEl }
-        }));
-        if (!handled && bgLoadFailed) {
-            applyBackdropFallback(overlayEl);
-        }
-    }
-
-    function callExternalBgStop(overlayEl) {
-        const hostEl = overlayEl ? overlayEl.querySelector('#' + BACKDROP_ID) : document.getElementById(BACKDROP_ID);
-        const api = getExternalBgApi();
-        if (api) {
-            if (typeof api.stop === 'function') api.stop({ overlay: overlayEl, container: hostEl });
-            else if (typeof api.pause === 'function') api.pause({ overlay: overlayEl, container: hostEl });
-            if (typeof api.unmount === 'function') api.unmount({ overlay: overlayEl, container: hostEl });
-        }
-        window.dispatchEvent(new CustomEvent('steve:lock-bg-stop', {
-            detail: { overlay: overlayEl, container: hostEl }
-        }));
-    }
-
-    function startLockBackdrop(overlayEl) {
-        const root = overlayEl || document.getElementById(OVERLAY_ID);
-        if (!root) return;
-
-        applyBackdropFallback(root);
-
-        const api = getExternalBgApi();
-        if (bgScriptReady || api) {
-            callExternalBgStart(root);
-            return;
-        }
-
-        let script = document.getElementById(BG_SCRIPT_ID);
-        const onReady = () => {
-            bgScriptReady = true;
-            bgLoadFailed = false;
-            const currentOverlay = document.getElementById(OVERLAY_ID);
-            if (currentOverlay) callExternalBgStart(currentOverlay);
-        };
-        const onError = () => {
-            bgLoadFailed = true;
-            bgRetryCount += 1;
-            if (script && script.parentNode) script.parentNode.removeChild(script);
-            bgScriptReady = false;
-            const currentOverlay = document.getElementById(OVERLAY_ID);
-            if (currentOverlay) applyBackdropFallback(currentOverlay);
-        };
-
-        if (!script) {
-            script = document.createElement('script');
-            script.id = BG_SCRIPT_ID;
-            script.src = resolveBgScriptUrl();
-            script.async = false;
-            script.addEventListener('load', onReady, { once: true });
-            script.addEventListener('error', onError, { once: true });
-            (document.head || document.documentElement).appendChild(script);
-        } else if (!script.dataset.steveBound) {
-            script.dataset.steveBound = '1';
-            script.addEventListener('load', onReady, { once: true });
-            script.addEventListener('error', onError, { once: true });
-        }
-    }
-
-    function stopLockBackdrop() {
-        const overlayEl = document.getElementById(OVERLAY_ID);
-        callExternalBgStop(overlayEl);
     }
 
     function setTrustedTime(epochMs, perfNow) {
@@ -384,14 +263,17 @@
                 height: 100% !important;
                 z-index: 0 !important;
                 pointer-events: none !important;
-                overflow: hidden !important;
+                background:
+                    radial-gradient(circle at 22% 24%, rgba(139, 92, 246, 0.52), transparent 52%),
+                    radial-gradient(circle at 78% 68%, rgba(14, 165, 233, 0.45), transparent 55%),
+                    radial-gradient(circle at 52% 48%, rgba(236, 72, 153, 0.30), #07070d 78%) !important;
             }
             .steve-lock-veil {
                 position: absolute !important;
                 inset: 0 !important;
                 z-index: 0 !important;
                 pointer-events: none !important;
-                background: radial-gradient(circle at 50% 44%, rgba(7, 7, 13, 0.28), rgba(7, 7, 13, 0.62) 72%, rgba(7, 7, 13, 0.78) 100%) !important;
+                background: radial-gradient(circle at 50% 44%, rgba(7, 7, 13, 0.24), rgba(7, 7, 13, 0.58) 72%, rgba(7, 7, 13, 0.76) 100%) !important;
             }
             .steve-lock-center {
                 position: relative !important;
@@ -447,7 +329,6 @@
         if (el) {
             el.classList.remove('is-unlocking');
             syncViewportBounds();
-            startLockBackdrop(el);
             return el;
         }
         injectStyles();
@@ -482,12 +363,10 @@
         const mountTarget = document.body || document.documentElement;
         if (mountTarget) mountTarget.appendChild(el);
         syncViewportBounds();
-        startLockBackdrop(el);
         return el;
     }
 
     function removeOverlay() {
-        stopLockBackdrop();
         const el = document.getElementById(OVERLAY_ID);
         if (document.documentElement) {
             document.documentElement.classList.remove('steve-lock-active');
@@ -546,13 +425,10 @@
         document.addEventListener('visibilitychange', () => {
             syncNetworkTime();
             tick();
-            if (document.getElementById(OVERLAY_ID)) startLockBackdrop();
-            else stopLockBackdrop();
         });
         window.addEventListener('focus', () => {
             syncNetworkTime();
             tick();
-            if (document.getElementById(OVERLAY_ID)) startLockBackdrop();
         });
         window.addEventListener('resize', syncViewportBounds);
         window.addEventListener('orientationchange', syncViewportBounds);
