@@ -1,11 +1,16 @@
 (function () {
     const STYLE_ID = 'steveVideoPlayerStyles';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
+    const BASE_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif';
     const systemDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
     function getSavedThemeMode() {
+        if (window.SteveHeader && typeof window.SteveHeader.getThemeMode === 'function') {
+            return window.SteveHeader.getThemeMode();
+        }
         try {
-            return localStorage.getItem(THEME_STORAGE_KEY) || 'auto';
+            const val = localStorage.getItem(THEME_STORAGE_KEY);
+            return val === 'light' || val === 'dark' || val === 'auto' ? val : 'auto';
         } catch (_) {
             return 'auto';
         }
@@ -62,7 +67,8 @@
         syncPlayerTheme();
 
         const headerEl = document.getElementById('steveHeader');
-        if (headerEl) {
+        if (headerEl && headerEl.dataset.videoThemeBound !== '1') {
+            headerEl.dataset.videoThemeBound = '1';
             headerEl.addEventListener('click', (e) => {
                 if (e.target && e.target.closest('.theme-seg-btn')) {
                     requestAnimationFrame(syncPlayerTheme);
@@ -78,6 +84,11 @@
                 return res;
             };
             window.SteveHeader.__videoThemeWrapped = true;
+        }
+
+        if (!window.__steveVideoThemeChangeBound) {
+            window.addEventListener('steve:themechange', syncPlayerTheme);
+            window.__steveVideoThemeChangeBound = true;
         }
 
         if (document.body && typeof MutationObserver === 'function' && !window.__steveVideoBodyObserver) {
@@ -154,9 +165,12 @@
                 height: 100%;
                 background: var(--vp-bg);
                 color: var(--vp-text);
-                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+                font-family: ${BASE_FONT};
                 overflow: hidden;
                 transition: background-color 0.25s ease, color 0.25s ease;
+            }
+            body *:not(.logo-handwriting):not(.brand) {
+                font-family: inherit;
             }
             .topbar {
                 position: fixed;
@@ -359,7 +373,7 @@
             if (window.history.length > 1 || sameOriginRef) {
                 window.history.back();
             } else {
-                window.location.href = 'index.html';
+                window.location.href = '/index.html';
             }
         }
 
