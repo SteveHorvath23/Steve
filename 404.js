@@ -78,7 +78,6 @@
                 margin: 0;
                 background: var(--bg);
                 color: var(--text);
-                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
             }
             body.e404-page.theme-dark {
                 --bg: #07070a;
@@ -139,7 +138,7 @@
             }
             .e404-path {
                 display: inline-block;
-                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-family: inherit;
                 font-size: 13px;
                 padding: 6px 12px;
                 border-radius: 999px;
@@ -162,6 +161,7 @@
                 padding: 12px 20px;
                 font-size: 15px;
                 font-weight: 600;
+                font-family: inherit;
                 cursor: pointer;
                 text-decoration: none;
             }
@@ -208,7 +208,7 @@
                         if (window.history.length > 1) {
                             window.history.back();
                         } else {
-                            window.location.href = './index.html';
+                            window.location.href = '/index.html';
                         }
                     }
                 });
@@ -250,7 +250,7 @@
                 <p class="e404-desc">A megadott cím nem létezik a steve.co.hu oldalon, vagy áthelyezésre került.</p>
                 <div class="e404-path" title="${safePath}">${safePath}</div>
                 <div class="e404-actions">
-                    <a class="e404-btn e404-btn-primary" id="e404HomeBtn" href="./index.html">Vissza a főoldalra</a>
+                    <a class="e404-btn e404-btn-primary" id="e404HomeBtn" href="/index.html">Vissza a főoldalra</a>
                     <button type="button" class="e404-btn e404-btn-secondary" id="e404BackBtn">Előző oldal</button>
                 </div>
             </div>
@@ -262,7 +262,7 @@
                 if (window.history.length > 1) {
                     window.history.back();
                 } else {
-                    window.location.href = './index.html';
+                    window.location.href = '/index.html';
                 }
             });
         }
