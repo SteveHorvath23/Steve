@@ -86,6 +86,18 @@
     let prevHtmlBg = '';
     let prevBodyBg = '';
 
+    function isStandaloneWebApp() {
+        try {
+            if (window.navigator && window.navigator.standalone === true) return true;
+            if (typeof window.matchMedia === 'function') {
+                if (window.matchMedia('(display-mode: standalone)').matches) return true;
+                if (window.matchMedia('(display-mode: fullscreen)').matches) return true;
+                if (window.matchMedia('(display-mode: minimal-ui)').matches) return true;
+            }
+        } catch (_) {}
+        return false;
+    }
+
     function resolveIsDark() {
         if (document.body && document.body.classList.contains('theme-dark')) return true;
         if (document.documentElement && document.documentElement.dataset.playerTheme === 'dark') return true;
@@ -117,6 +129,10 @@
     function syncViewportBounds() {
         const el = document.getElementById(OVERLAY_ID);
         if (!el) return;
+        const standalone = isStandaloneWebApp();
+        el.classList.toggle('is-webapp', standalone);
+        el.classList.toggle('is-browser', !standalone);
+
         const vv = window.visualViewport;
         const width = vv ? Math.round(vv.width) : (window.innerWidth || document.documentElement.clientWidth || 0);
         const height = vv ? Math.round(vv.height) : (window.innerHeight || document.documentElement.clientHeight || 0);
@@ -275,7 +291,7 @@
                 position: absolute !important;
                 left: 0 !important;
                 right: 0 !important;
-                bottom: calc(max(2px, calc(env(safe-area-inset-bottom) - 6px)) - 20px) !important;
+                bottom: calc(max(2px, calc(env(safe-area-inset-bottom) - 6px)) + 20px) !important;
                 z-index: 2 !important;
                 width: 100% !important;
                 padding: 0 16px !important;
@@ -284,6 +300,9 @@
                 line-height: 1.4 !important;
                 color: #c4c4cc !important;
                 pointer-events: none !important;
+            }
+            #${OVERLAY_ID}.is-webapp .steve-lock-copyright {
+                bottom: calc(max(2px, calc(env(safe-area-inset-bottom) - 6px)) - 40px) !important;
             }
         `;
         targetHead.appendChild(style);
