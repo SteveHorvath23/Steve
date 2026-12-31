@@ -119,10 +119,10 @@
         if (!el) return;
         const vv = window.visualViewport;
         const width = Math.max(window.innerWidth || 0, vv ? Math.round(vv.width) : 0);
-        const baseHeight = Math.max(window.innerHeight || 0, vv ? Math.round(vv.height) : 0);
+        const visibleHeight = Math.max(window.innerHeight || 0, vv ? Math.round(vv.height) : 0);
         const bleedTop = 120;
         const bleedBottom = 220;
-        const totalHeight = baseHeight + bleedTop + bleedBottom;
+        const totalHeight = visibleHeight + bleedTop + bleedBottom;
         const offsetLeft = vv ? Math.min(0, Math.round(vv.offsetLeft)) : 0;
         const offsetTop = (vv ? Math.min(0, Math.round(vv.offsetTop)) : 0) - bleedTop;
 
@@ -134,19 +134,15 @@
         el.style.setProperty('min-width', `${width + 24}px`, 'important');
         el.style.setProperty('min-height', `${totalHeight}px`, 'important');
         el.style.setProperty('max-width', 'none', 'important');
-        el.style.setProperty(
-            'padding',
-            `calc(${bleedTop}px + 28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(${bleedBottom}px + 20px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))`,
-            'important'
-        );
+        el.style.setProperty('padding', '0', 'important');
 
-        const cr = el.querySelector('.steve-lock-copyright');
-        if (cr) {
-            cr.style.setProperty(
-                'margin-bottom',
-                `calc(${bleedBottom}px - 8px)`,
-                'important'
-            );
+        const frame = el.querySelector('.steve-lock-frame');
+        if (frame) {
+            frame.style.setProperty('margin-top', `${bleedTop}px`, 'important');
+            frame.style.setProperty('height', `${visibleHeight}px`, 'important');
+            frame.style.setProperty('min-height', `${visibleHeight}px`, 'important');
+            frame.style.setProperty('max-height', `${visibleHeight}px`, 'important');
+            frame.style.setProperty('width', `${width}px`, 'important');
         }
     }
 
@@ -254,7 +250,7 @@
                 display: flex !important;
                 flex-direction: column !important;
                 align-items: center !important;
-                justify-content: space-between !important;
+                justify-content: flex-start !important;
                 box-sizing: border-box !important;
                 background: #07070d !important;
                 color: #f5f5f7 !important;
@@ -264,6 +260,18 @@
                 transition: opacity 0.25s ease !important;
             }
             #${OVERLAY_ID}.is-unlocking { opacity: 0 !important; pointer-events: none !important; }
+            .steve-lock-frame {
+                position: relative !important;
+                z-index: 1 !important;
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                box-sizing: border-box !important;
+                width: 100% !important;
+                height: 100dvh !important;
+                padding: calc(28px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)) !important;
+            }
             .steve-lock-center {
                 position: relative !important;
                 z-index: 1 !important;
@@ -300,7 +308,6 @@
                 flex: 0 0 auto;
                 width: 100%;
                 padding-top: 16px;
-                margin-bottom: 212px;
                 text-align: center;
                 font-size: 12px;
                 line-height: 1.4;
@@ -340,12 +347,14 @@
 
         const year = getHungaryYear(nowMsForYear || Date.now());
         el.innerHTML = `
-            <div class="steve-lock-center">
-                <div class="steve-lock-mark">Steve</div>
-                <div class="steve-lock-title">${LOCK_TITLE}</div>
-                <div class="steve-lock-msg">${LOCK_MESSAGE}</div>
+            <div class="steve-lock-frame">
+                <div class="steve-lock-center">
+                    <div class="steve-lock-mark">Steve</div>
+                    <div class="steve-lock-title">${LOCK_TITLE}</div>
+                    <div class="steve-lock-msg">${LOCK_MESSAGE}</div>
+                </div>
+                <div class="steve-lock-copyright" id="steveLockCopyright">Copyright © ${year} Steve Inc. Minden jog fenntartva.</div>
             </div>
-            <div class="steve-lock-copyright" id="steveLockCopyright">Copyright © ${year} Steve Inc. Minden jog fenntartva.</div>
         `.trim();
 
         const mountTarget = document.body || document.documentElement;
