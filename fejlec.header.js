@@ -223,6 +223,7 @@
             header.steve-header *::before,
             header.steve-header *::after {
                 box-sizing: border-box;
+                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
             }
             header.steve-header {
                 --steve-header-max: 980px;
@@ -255,6 +256,21 @@
             body.device-webapp header.steve-header {
                 --steve-header-gutter: 16px;
                 top: calc(8px + env(safe-area-inset-top));
+            }
+            @media (max-width: 640px) {
+                header.steve-header {
+                    --steve-header-gutter: 16px;
+                    height: 50px;
+                    padding: 0 8px 0 16px;
+                    gap: 6px;
+                }
+                .logo-handwriting {
+                    font-size: 29px;
+                }
+                .theme-seg-btn {
+                    font-size: 11px;
+                    padding: 5px 8px;
+                }
             }
             .header-left {
                 display: flex;
@@ -483,7 +499,7 @@
                         <span aria-hidden="true">&larr;</span>
                         <span>Vissza</span>
                     </button>
-                    <a href="index.html" class="logo" id="headerLogo" aria-label="Steve főoldal">
+                    <a href="/index.html" class="logo" id="headerLogo" aria-label="Steve főoldal">
                         <span class="logo-handwriting">Steve</span>
                     </a>
                 </div>
