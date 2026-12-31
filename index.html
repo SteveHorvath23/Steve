@@ -17,6 +17,7 @@
   />
   <link id="dynamicAppleIcon" rel="apple-touch-icon" sizes="180x180" href="" />
 
+  <script src="./fejlec.header.js" defer></script>
   <script src="./steve.footer.js" defer></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -95,228 +96,6 @@
     body {
       display: flex;
       flex-direction: column;
-    }
-
-    header.steve-header {
-      position: fixed;
-      top: calc(12px + env(safe-area-inset-top));
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(980px, calc(100% - 24px));
-      height: 54px;
-      padding: 0 12px 0 22px;
-      border-radius: 999px;
-      background: var(--liquid-bg);
-      backdrop-filter: blur(28px) saturate(200%);
-      -webkit-backdrop-filter: blur(28px) saturate(200%);
-      border: 1px solid var(--liquid-border);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.07), 0 0 0 0.5px var(--liquid-ring);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      z-index: 1000;
-    }
-
-    body.device-webapp header.steve-header {
-      top: calc(8px + env(safe-area-inset-top));
-      width: min(980px, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-    }
-
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .logo {
-      text-decoration: none;
-      color: var(--text);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-    }
-
-    .logo.is-hidden {
-      display: none;
-    }
-
-    .logo-handwriting {
-      font-family: 'Caveat', cursive;
-      font-size: 34px;
-      font-weight: 600;
-      transform: rotate(-2.5deg) translateY(1px);
-      line-height: 1;
-      display: inline-block;
-    }
-
-    .header-back-btn {
-      display: none;
-      align-items: center;
-      gap: 6px;
-      height: 38px;
-      padding: 0 15px;
-      border-radius: 999px;
-      background: var(--back-bg);
-      border: 1px solid var(--back-border);
-      color: var(--accent);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
-    }
-
-    .header-back-btn.is-visible {
-      display: inline-flex;
-    }
-
-    .header-back-btn:active {
-      transform: scale(0.97);
-    }
-
-    .header-right {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-left: auto;
-      min-width: 0;
-    }
-
-    .theme-segmented {
-      display: inline-flex;
-      padding: 2px;
-      border-radius: 999px;
-      border: 1.5px solid var(--accent);
-      background: var(--liquid-bg);
-      flex-shrink: 0;
-    }
-
-    .theme-seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--accent);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 5px 11px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-
-    .theme-seg-btn.active {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    .account-popover-wrap {
-      display: none;
-      position: relative;
-      align-items: center;
-    }
-
-    .account-popover-wrap[data-auth-visible="1"] {
-      display: inline-flex;
-    }
-
-    .header-icon-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--section-alt);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      padding: 0;
-      overflow: hidden;
-      flex-shrink: 0;
-      transition: border-color 0.18s ease, transform 0.15s ease;
-    }
-
-    .header-icon-btn:hover {
-      border-color: var(--accent);
-    }
-
-    .header-icon-btn img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      border-radius: 999px;
-      display: block;
-      pointer-events: none;
-    }
-
-    body.theme-dark .header-icon-btn img {
-      filter: invert(1) brightness(1.08);
-    }
-
-    .account-email-popover {
-      position: absolute;
-      top: calc(100% + 10px);
-      right: 0;
-      min-width: 224px;
-      max-width: calc(100vw - 32px);
-      padding: 10px;
-      border-radius: 16px;
-      background: var(--popover-bg);
-      border: 1px solid var(--border);
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      z-index: 1200;
-    }
-
-    .account-email-popover[hidden] {
-      display: none;
-    }
-
-    .account-email-text {
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--muted);
-      padding: 2px 6px 8px;
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .popover-logout-btn {
-      width: 100%;
-      border: none;
-      background: transparent;
-      color: var(--danger);
-      font-size: 13.5px;
-      font-weight: 600;
-      padding: 8px 10px;
-      border-radius: 10px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      transition: background-color 0.15s ease;
-    }
-
-    .popover-logout-btn:hover {
-      background: var(--danger-bg);
-    }
-
-    .popover-logout-btn img {
-      width: 17px;
-      height: 17px;
-      object-fit: contain;
-      display: block;
-      flex-shrink: 0;
-      filter: brightness(0) saturate(100%) invert(24%) sepia(87%) saturate(3825%) hue-rotate(353deg) brightness(91%) contrast(96%);
-    }
-
-    body.theme-dark .popover-logout-btn img {
-      filter: brightness(0) saturate(100%) invert(42%) sepia(98%) saturate(2675%) hue-rotate(338deg) brightness(102%) contrast(103%);
     }
 
     .view {
@@ -662,44 +441,6 @@
   </style>
 </head>
 <body class="device-pc">
-  <header class="steve-header">
-    <div class="header-left">
-      <button type="button" class="header-back-btn" id="headerBackBtn" aria-label="Vissza">
-        <span aria-hidden="true">&larr;</span>
-        <span>Vissza</span>
-      </button>
-      <a href="index.html" class="logo" id="headerLogo" aria-label="Steve főoldal">
-        <span class="logo-handwriting">Steve</span>
-      </a>
-    </div>
-    <div class="header-right">
-      <div class="theme-segmented" id="headerThemeSegmented" role="group" aria-label="Téma választása">
-        <button type="button" class="theme-seg-btn" data-theme="light">Világos</button>
-        <button type="button" class="theme-seg-btn" data-theme="dark">Sötét</button>
-        <button type="button" class="theme-seg-btn active" data-theme="auto">Auto</button>
-      </div>
-
-      <div class="account-popover-wrap" id="accountPopoverWrap" data-auth-visible="0">
-        <button type="button" class="header-icon-btn" id="accountPopoverBtn" aria-label="Fiók e-mail-cím" aria-expanded="false">
-          <img
-            src="https://appleseedcdn.apple.com/sp/assets/icons/icon-account-a8926e59fcb1875eca8281945685915b2759c9058eea15f4767dec42104d0889.svg"
-            alt=""
-          />
-        </button>
-        <div class="account-email-popover" id="accountEmailPopover" hidden>
-          <div class="account-email-text" id="accountEmailText"></div>
-          <button type="button" class="popover-logout-btn" id="popoverLogoutBtn">
-            <span>Kijelentkezés</span>
-            <img
-              src="https://appleseedcdn.apple.com/sp/assets/icons/icon-sign-out-rect-ad70590c47aa82c65f5f3b88a467c2de53024462e5bee4c9457ba44c94d3f44c.svg"
-              alt=""
-            />
-          </button>
-        </div>
-      </div>
-    </div>
-  </header>
-
   <section id="viewLanding" class="view active">
     <div class="landing-hero">
       <picture class="hero-picture">
@@ -830,28 +571,6 @@
       if (appleLink) appleLink.href = href;
     })();
 
-    const THEME_STORAGE_KEY = 'steve_theme_mode';
-    const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
-
-    function applyThemeMode(mode) {
-      const normalized = (mode === 'light' || mode === 'dark') ? mode : 'auto';
-      try { localStorage.setItem(THEME_STORAGE_KEY, normalized); } catch (_) {}
-      const isDark = normalized === 'dark' || (normalized === 'auto' && systemDarkQuery.matches);
-      document.body.classList.toggle('theme-dark', isDark);
-      document.querySelectorAll('.theme-seg-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.theme === normalized);
-      });
-    }
-
-    document.querySelectorAll('.theme-seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => applyThemeMode(btn.dataset.theme));
-    });
-    systemDarkQuery.addEventListener('change', () => {
-      const saved = localStorage.getItem(THEME_STORAGE_KEY) || 'auto';
-      if (saved === 'auto') applyThemeMode('auto');
-    });
-    applyThemeMode(localStorage.getItem(THEME_STORAGE_KEY) || 'auto');
-
     const MEDIA_SLOTS = {
       authBadge:
         "https://appleseedcdn.apple.com/sp/assets/welcome/feedback-assistant-2x-573627001958fc948b70f8051b00697422a795ed9ee089590f1dc611ad0d4d56.png",
@@ -865,34 +584,12 @@
     document.getElementById("authBadge").src = MEDIA_SLOTS.authBadge;
     document.getElementById("agreementBadge").src = MEDIA_SLOTS.authBadge;
     document.getElementById("privacyBadge").src = MEDIA_SLOTS.privacyBadge;
-
-    const accountPopoverBtnEl = document.getElementById('accountPopoverBtn');
-    const accountEmailPopoverEl = document.getElementById('accountEmailPopover');
-
-    accountPopoverBtnEl.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const willOpen = accountEmailPopoverEl.hidden;
-      accountEmailPopoverEl.hidden = !willOpen;
-      accountPopoverBtnEl.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-    });
-
-    document.addEventListener('click', (e) => {
-      if (!accountEmailPopoverEl.hidden && !e.target.closest('#accountPopoverWrap')) {
-        accountEmailPopoverEl.hidden = true;
-        accountPopoverBtnEl.setAttribute('aria-expanded', 'false');
-      }
-    });
   </script>
 
   <script type="module">
-    // Import the functions you need from the SDKs you need
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
-    // TODO: Add SDKs for Firebase products that you want to use
-    // https://firebase.google.com/docs/web/setup#available-libraries
 
-    // Your web app's Firebase configuration
-    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
     const firebaseConfig = {
       apiKey: "AIzaSyBslJIGxsZrgLF4oR71wE9OFbGibw4B-88",
       authDomain: "steve-store.firebaseapp.com",
@@ -903,9 +600,107 @@
       measurementId: "G-EVWXGXBY9M"
     };
 
-    // Initialize Firebase
     const app = initializeApp(firebaseConfig);
     const analytics = getAnalytics(app);
+
+    const MEMBER_HUB_URL = "./member-hub.html";
+
+    const viewLanding = document.getElementById("viewLanding");
+    const viewAuth = document.getElementById("viewAuth");
+    const viewAgreement = document.getElementById("viewAgreement");
+    const authHeading = document.getElementById("authHeading");
+    const emailInput = document.getElementById("emailInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const continueBtn = document.getElementById("continueBtn");
+    const authForm = document.getElementById("authForm");
+    const authStatus = document.getElementById("authStatus");
+
+    let authMode = "login";
+    let pendingNewUser = null;
+
+    function syncHeaderNav(target) {
+      const showBack = target === viewAuth || target === viewAgreement;
+      window.SteveHeader?.setBackVisible(showBack);
+    }
+
+    function showView(target) {
+      [viewLanding, viewAuth, viewAgreement].forEach((v) => v.classList.remove("active"));
+      target.classList.add("active");
+      syncHeaderNav(target);
+      window.scrollTo(0, 0);
+      window.SteveFooter?.sync?.();
+    }
+
+    window.SteveHeader?.init({
+      onBack: () => showView(viewLanding),
+      onLogout: () => {
+        pendingNewUser = null;
+        window.SteveHeader?.setAuthUser("");
+        showView(viewLanding);
+      }
+    });
+
+    syncHeaderNav(viewLanding);
+
+    function openAuth(mode) {
+      authMode = mode;
+      authStatus.textContent = "";
+      if (mode === "register") {
+        authHeading.textContent = "Regisztráljon a bétaszoftver-programhoz";
+        passwordInput.autocomplete = "new-password";
+        continueBtn.textContent = "Fiók mentése";
+      } else {
+        authHeading.textContent = "Jelentkezzen be a bétaszoftver-programhoz használt fiókjába";
+        passwordInput.autocomplete = "current-password";
+        continueBtn.textContent = "Folytatás";
+      }
+      showView(viewAuth);
+    }
+
+    document.getElementById("goRegisterBtn").addEventListener("click", () => openAuth("register"));
+    document.getElementById("goLoginBtn").addEventListener("click", () => openAuth("login"));
+
+    function updateReadyState() {
+      const ok = emailInput.value.trim().includes("@") && passwordInput.value.length >= 6;
+      continueBtn.classList.toggle("ready", ok);
+    }
+    emailInput.addEventListener("input", updateReadyState);
+    passwordInput.addEventListener("input", updateReadyState);
+
+    authForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      if (!email || password.length < 6) {
+        authStatus.textContent = "Adjon meg érvényes e-mail-címet és legalább 6 karakteres jelszót.";
+        return;
+      }
+      authStatus.textContent = "";
+      pendingNewUser = { email };
+      window.SteveHeader?.setAuthUser(email);
+      showView(viewAgreement);
+    });
+
+    document.querySelectorAll(".agree-trigger").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!pendingNewUser) {
+          showView(viewLanding);
+          return;
+        }
+        window.location.replace(MEMBER_HUB_URL);
+      });
+    });
+
+    document.querySelectorAll(".decline-trigger").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        pendingNewUser = null;
+        window.SteveHeader?.setAuthUser("");
+        emailInput.value = "";
+        passwordInput.value = "";
+        updateReadyState();
+        showView(viewLanding);
+      });
+    });
   </script>
 </body>
 </html>
