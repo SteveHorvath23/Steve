@@ -295,7 +295,7 @@
         <div class="eyebrow">Steve Tagzóna</div>
         <h1 class="page-title">Bejegyzések</h1>
         <p class="page-lead">
-          Legfeljebb 10 friss bejegyzés kategóriánként, a többi elem automatikusan az Archívumba kerül.
+          Legfeljebb 10 friss bejegyzés kategóriánként magyarra fordítva, a többi elem automatikusan az Archívumban.
         </p>
       </div>
     </header>
@@ -323,7 +323,32 @@
       const MAX_VISIBLE_POSTS = 10;
       const ARCHIVE_STORAGE_KEY = "steve_posts_archive_v1";
       const SELECTED_POST_KEY = "steve_selected_post_v1";
+      const TRANSLATION_CACHE_KEY = "steve_hu_translation_cache_v1";
       const FEED_ENDPOINT = "./bejegyzesek.json";
+
+      const CATEGORY_MAP = {
+        "ios": "iOS",
+        "ipados": "iPadOS",
+        "macos": "macOS",
+        "watchos": "watchOS",
+        "visionos": "visionOS",
+        "iphone": "iPhone",
+        "ipad": "iPad",
+        "mac": "Mac",
+        "macbook": "MacBook",
+        "airpods": "AirPods",
+        "apple watch": "Apple Watch",
+        "security": "Biztonság",
+        "privacy": "Adatvédelem",
+        "ai": "AI",
+        "apple intelligence": "AI",
+        "rumors": "Pletykák",
+        "reviews": "Teszt",
+        "guides": "Útmutató",
+        "news": "Hírek",
+        "roundups": "Összefoglaló",
+        "buyers guide": "Vásárlási tanácsadó"
+      };
 
       const BASE_POSTS = [
         {
@@ -352,6 +377,112 @@
       let activeCategory = "Újdonságok";
       let postsState = [...BASE_POSTS];
       let remoteCategories = [];
+      let translationCache = {};
+      let translateQueue = Promise.resolve();
+
+      try {
+        translationCache = JSON.parse(localStorage.getItem(TRANSLATION_CACHE_KEY) || "{}");
+      } catch (_) {
+        translationCache = {};
+      }
+
+      function saveTranslationCache() {
+        try {
+          const keys = Object.keys(translationCache);
+          if (keys.length > 600) {
+            const trimmed = {};
+            for (const k of keys.slice(-400)) trimmed[k] = translationCache[k];
+            translationCache = trimmed;
+          }
+          localStorage.setItem(TRANSLATION_CACHE_KEY, JSON.stringify(translationCache));
+        } catch (_) {}
+      }
+
+      function looksHungarian(text = "") {
+        const t = String(text).trim();
+        if (!t) return true;
+        if (/[áéíóöőúüű]/i.test(t)) return true;
+        return /\b(és|hogy|a|az|frissítés|rendszer|biztonság|új|bejegyzés|készülék|alkalmazás|útmutató|teszt|hírek|pletykák|összefoglaló|archívum)\b/i.test(t);
+      }
+
+      function mapCategoryLabel(cat = "") {
+        const trimmed = String(cat || "").trim();
+        if (!trimmed) return "Újdonságok";
+        const mapped = CATEGORY_MAP[trimmed.toLowerCase()];
+        return mapped || trimmed;
+      }
+
+      async function translateTextHu(text = "") {
+        const clean = String(text || "").replace(/\s+/g, " ").trim();
+        if (!clean) return "";
+        const mappedCat = CATEGORY_MAP[clean.toLowerCase()];
+        if (mappedCat) return mappedCat;
+        if (looksHungarian(clean)) return clean;
+        if (translationCache[clean]) return translationCache[clean];
+
+        const runTask = async () => {
+          if (translationCache[clean]) return translationCache[clean];
+          try {
+            const url =
+              "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hu&dt=t&q=" +
+              encodeURIComponent(clean.slice(0, 1200));
+            const res = await fetch(url);
+            if (res.ok) {
+              const data = await res.json();
+              const out = Array.isArray(data?.[0])
+                ? data[0].map((part) => part?.[0] || "").join("").trim()
+                : "";
+              if (out) {
+                translationCache[clean] = out;
+                saveTranslationCache();
+                return out;
+              }
+            }
+          } catch (_) {}
+
+          try {
+            const mmUrl =
+              "https://api.mymemory.translated.net/get?langpair=en|hu&q=" +
+              encodeURIComponent(clean.slice(0, 500));
+            const res = await fetch(mmUrl);
+            if (res.ok) {
+              const data = await res.json();
+              const out = data?.responseData?.translatedText;
+              if (out && !/MYMEMORY WARNING/i.test(out)) {
+                translationCache[clean] = out.trim();
+                saveTranslationCache();
+                return out.trim();
+              }
+            }
+          } catch (_) {}
+
+          return clean;
+        };
+
+        translateQueue = translateQueue.then(runTask, runTask);
+        return translateQueue;
+      }
+
+      async function translatePostToHungarian(post) {
+        const title = await translateTextHu(post.title || "");
+        const summary = await translateTextHu(post.summary || "");
+        const category = mapCategoryLabel(await translateTextHu(post.category || "Újdonságok"));
+        const rawBody = Array.isArray(post.body) && post.body.length
+          ? post.body
+          : (summary ? [summary] : []);
+        const body = [];
+        for (const p of rawBody) {
+          body.push(await translateTextHu(p));
+        }
+
+        return {
+          ...post,
+          title: title || post.title,
+          summary: summary || post.summary,
+          category: category || "Újdonságok",
+          body: body.length ? body : [summary || title]
+        };
+      }
 
       function normalizeTimestamp(item) {
         if (typeof item.timestamp === "number" && Number.isFinite(item.timestamp)) {
@@ -362,9 +493,9 @@
       }
 
       function getCategories() {
-        const set = new Set(["Újdonságok", ...remoteCategories]);
+        const set = new Set(["Újdonságok", ...remoteCategories.map(mapCategoryLabel)]);
         postsState.forEach((p) => {
-          if (p.category) set.add(p.category);
+          if (p.category) set.add(mapCategoryLabel(p.category));
         });
         return Array.from(set);
       }
@@ -396,7 +527,7 @@
           const merged = {
             ...(existing || {}),
             ...raw,
-            category: raw.category || existing?.category || "Újdonságok",
+            category: mapCategoryLabel(raw.category || existing?.category || "Újdonságok"),
             timestamp: Math.max(normalizeTimestamp(existing || {}), normalizeTimestamp(raw)),
             image: raw.image || raw.cover || existing?.image || "",
             video: raw.video || existing?.video || "",
@@ -463,7 +594,7 @@
       }
 
       function renderPosts() {
-        const filtered = postsState.filter((post) => post.category === activeCategory);
+        const filtered = postsState.filter((post) => mapCategoryLabel(post.category) === activeCategory);
         const visible = filtered.slice(0, MAX_VISIBLE_POSTS);
         const archived = filtered.slice(MAX_VISIBLE_POSTS);
 
@@ -478,6 +609,20 @@
         } else {
           archiveSectionEl.style.display = "none";
         }
+      }
+
+      async function translateVisibleAndActivePosts() {
+        const targets = postsState.filter(
+          (p) => !looksHungarian(p.title) || !looksHungarian(p.summary) || !looksHungarian(p.category)
+        );
+        if (!targets.length) return;
+
+        for (const post of targets.slice(0, 20)) {
+          const translated = await translatePostToHungarian(post);
+          mergePosts([translated]);
+        }
+        renderCategoryChips();
+        renderPosts();
       }
 
       function hideEmbedErrorNotice() {
@@ -503,7 +648,7 @@
 
         fetch(`${FEED_ENDPOINT}?t=${Date.now()}`, { cache: "no-store" })
           .then((res) => (res.ok ? res.json() : null))
-          .then((data) => {
+          .then(async (data) => {
             if (Array.isArray(data?.categories)) {
               remoteCategories = data.categories;
             }
@@ -512,17 +657,19 @@
               mergePosts(list);
               renderCategoryChips();
               renderPosts();
+              await translateVisibleAndActivePosts();
             }
           })
           .catch(() => {});
       }
 
-      chipsWrap?.addEventListener("click", (e) => {
+      chipsWrap?.addEventListener("click", async (e) => {
         const btn = e.target.closest(".filter-chip");
         if (!btn) return;
         activeCategory = btn.dataset.category || "Újdonságok";
         renderCategoryChips();
         renderPosts();
+        await translateVisibleAndActivePosts();
       });
 
       mergePosts([]);
