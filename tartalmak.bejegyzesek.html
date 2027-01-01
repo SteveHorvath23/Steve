@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#07070a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Steve - Bejegyzések" />
+  <title>Steve - Bejegyzések</title>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js",
+        "firebase/analytics": "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js",
+        "firebase/auth": "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"
+      }
+    }
+  </script>
+
+  <script src="/steve.guard.js" defer></script>
+  <script src="/steve.splash.js" defer></script>
+  <script src="/steve.lock.js?v=20261231-1" defer></script>
+  <script src="./fejlec.header.js" defer></script>
+  <script src="./steve.footer.js" defer></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --surface-soft: rgba(255, 255, 255, 0.8);
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --accent: #0071e3;
+      --accent-soft: rgba(0, 113, 227, 0.1);
+      --border: rgba(0, 0, 0, 0.08);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+    }
+
+    body.theme-dark {
+      --bg: #07070a;
+      --surface: #121216;
+      --surface-soft: rgba(22, 22, 27, 0.84);
+      --text: #f5f5f7;
+      --muted: #a1a1a6;
+      --accent: #2997ff;
+      --accent-soft: rgba(41, 151, 255, 0.14);
+      --border: rgba(255, 255, 255, 0.11);
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-shell {
+      flex: 1 0 auto;
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: calc(96px + env(safe-area-inset-top)) 20px 64px;
+    }
+
+    .hero-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .page-title {
+      font-size: clamp(34px, 5vw, 50px);
+      line-height: 1.05;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .page-lead {
+      margin-top: 10px;
+      max-width: 620px;
+      font-size: 17px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .member-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .logout-pill {
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 14px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+
+    .search-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 54px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 16px;
+      padding: 0 54px 0 18px;
+      outline: none;
+      box-shadow: var(--shadow);
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 6px 8px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .search-clear.visible {
+      display: inline-block;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 9px 15px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .posts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      gap: 18px;
+    }
+
+    .post-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 24px;
+      border-radius: 26px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .post-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .post-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .post-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .post-date {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .post-title {
+      font-size: 21px;
+      line-height: 1.24;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .post-summary {
+      font-size: 15px;
+      line-height: 1.54;
+      color: var(--muted);
+    }
+
+    .post-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .empty-state {
+      padding: 48px 24px;
+      text-align: center;
+      border-radius: 26px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: none;
+    }
+
+    .empty-state.visible {
+      display: block;
+    }
+
+    .reader-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(7, 7, 10, 0.72);
+      backdrop-filter: blur(14px);
+    }
+
+    .reader-backdrop.open {
+      display: flex;
+    }
+
+    .reader-sheet {
+      width: 100%;
+      max-width: 660px;
+      max-height: 84vh;
+      overflow-y: auto;
+      padding: 28px;
+      border-radius: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .reader-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .reader-close {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .reader-title {
+      font-size: 28px;
+      line-height: 1.18;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      margin-bottom: 14px;
+    }
+
+    .reader-body p {
+      font-size: 16px;
+      line-height: 1.66;
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+
+    .reader-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 640px) {
+      .member-bar {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .post-card {
+        padding: 20px;
+        border-radius: 22px;
+      }
+    }
+  </style>
+</head>
+<body class="theme-dark device-pc">
+  <div class="page-shell">
+    <header class="hero-head">
+      <div>
+        <div class="eyebrow">Steve Tagzóna</div>
+        <h1 class="page-title">Bejegyzések</h1>
+        <p class="page-lead">
+          Időrendbe rendezett kiadási jegyzetek, friss újdonságok és rendszeráttekintések egy helyen.
+        </p>
+      </div>
+
+      <div class="member-bar">
+        <span id="memberEmailLabel">Tagi fiók</span>
+        <button id="logoutBtn" class="logout-pill" type="button">Kijelentkezés</button>
+      </div>
+    </header>
+
+    <section class="toolbar" aria-label="Bejegyzések szűrése">
+      <div class="search-wrap">
+        <input
+          id="postSearchInput"
+          class="search-input"
+          type="search"
+          placeholder="Keresés a bejegyzések között..."
+          autocomplete="off"
+        />
+        <button id="clearSearchBtn" class="search-clear" type="button">Törlés</button>
+      </div>
+
+      <div id="categoryChips" class="chip-row">
+        <button class="filter-chip active" data-category="all" type="button">Összes</button>
+        <button class="filter-chip" data-category="Újdonságok" type="button">Újdonságok</button>
+        <button class="filter-chip" data-category="Rendszerek" type="button">Rendszerek</button>
+        <button class="filter-chip" data-category="Biztonság" type="button">Biztonság</button>
+        <button class="filter-chip" data-category="Hardver" type="button">Hardver</button>
+        <button class="filter-chip" data-category="AI" type="button">AI</button>
+      </div>
+    </section>
+
+    <main>
+      <div id="postsGrid" class="posts-grid"></div>
+      <div id="emptyState" class="empty-state">
+        Nincs a keresési feltételnek megfelelő bejegyzés.
+      </div>
+    </main>
+  </div>
+
+  <div id="readerBackdrop" class="reader-backdrop" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
+    <article class="reader-sheet">
+      <div class="reader-top">
+        <span id="readerTag" class="post-tag">Kategória</span>
+        <button id="readerCloseBtn" class="reader-close" type="button">Bezárás</button>
+      </div>
+      <h2 id="readerTitle" class="reader-title"></h2>
+      <div id="readerBody" class="reader-body"></div>
+    </article>
+  </div>
+
+  <script>
+    (function initEditorialArchive() {
+      const ARCHIVE_STORAGE_KEY = "steve_posts_archive_v1";
+      const FEED_ENDPOINT = "./bejegyzesek.json";
+
+      const BASE_POSTS = [
+        {
+          id: "new-2027-01-01-continuity",
+          timestamp: 1798780800000,
+          category: "Újdonságok",
+          date: "2027. jan. 1.",
+          readTime: "3 perc olvasás",
+          title: "Új évi rendszerösszhang és azonnali munkamenet-folytonosság",
+          summary: "A legújabb bejegyzések az időrendi archívum élére kerülnek, miközben a korábbi kiadási jegyzetek változatlanul elérhetők maradnak.",
+          body: [
+            "Az új elemek automatikusan bekerülnek az archívumba, a korábbi bejegyzések pedig megőrzik eredeti dátumukat és kategóriájukat.",
+            "A keresősáv egyszerre vizsgálja a címeket, összefoglalókat és a teljes cikkeket."
+          ]
+        },
+        {
+          id: "iphone-2027-lineup",
+          timestamp: 1798694400000,
+          category: "Hardver",
+          date: "2026. dec. 31.",
+          readTime: "4 perc olvasás",
+          title: "2027-es telefonvonal: vékonyabb házak és finomhangolt kijelzők",
+          summary: "A tavaszi és őszi hullámokban az energiahatékonyság, a kijelzőkontraszt és az egységesebb csatlakozási élmény kerül előtérbe.",
+          body: [
+            "A következő generációs készülékeknél a hőelvezetés és a kijelzőszélek arányai kapják a legnagyobb figyelmet.",
+            "A rendszeroldali energia-ütemezés hosszabb aktív üzemidőt támogat vegyes használat mellett."
+          ]
+        },
+        {
+          id: "ios-27-3-1",
+          timestamp: 1798262400000,
+          category: "Biztonság",
+          date: "2026. dec. 26.",
+          readTime: "3 perc olvasás",
+          title: "Rendszerszintű biztonsági frissítések és böngészővédelem",
+          summary: "Célzott javítások zárják le a hálózati és webes végrehajtási útvonalakat a támogatott készülékeken.",
+          body: [
+            "A pontfrissítések a háttérben futó tanúsítvány-ellenőrzést és a memóriabiztonságot erősítik.",
+            "A munkamenet-alapú azonosítás mellett a naprakész kliensverzió csökkenti a visszamenőleges kockázatokat."
+          ]
+        },
+        {
+          id: "macos-golden-gate",
+          timestamp: 1797657600000,
+          category: "Rendszerek",
+          date: "2026. dec. 19.",
+          readTime: "4 perc olvasás",
+          title: "Asztali munkaterületek: függőleges lapok és adaptív sötét mód",
+          summary: "Letisztultabb ablakkezelés, gyorsabb kontextusváltás és egységesebb sötét felület a napi munkához.",
+          body: [
+            "A függőleges lapstruktúra átláthatóbbá teszi a párhuzamos kutatást és a dokumentumszerkesztést.",
+            "Az adaptív sötét tónusok csökkentik a kontrasztugrásokat a tartalom és a keret között."
+          ]
+        },
+        {
+          id: "m6-m7-silicon",
+          timestamp: 1796880000000,
+          category: "AI",
+          date: "2026. dec. 10.",
+          readTime: "3 perc olvasás",
+          title: "Helyi intelligencia és sávszélesség a következő generációs chipeken",
+          summary: "Gyorsabb helyi modellfuttatás és alacsonyabb fogyasztás a hordozható és asztali munkagépeken.",
+          body: [
+            "A memória-hozzáférés optimalizálása révén a helyi feldolgozás kevesebb terheléssel fut párhuzamos feladatok mellett.",
+            "A grafikus és neurális gyorsítók összehangolása rövidebb válaszidőt ad a mindennapi eszközökön."
+          ]
+        }
+      ];
+
+      const gridEl = document.getElementById("postsGrid");
+      const emptyEl = document.getElementById("emptyState");
+      const searchInput = document.getElementById("postSearchInput");
+      const clearBtn = document.getElementById("clearSearchBtn");
+      const chipsWrap = document.getElementById("categoryChips");
+
+      const backdrop = document.getElementById("readerBackdrop");
+      const readerTag = document.getElementById("readerTag");
+      const readerTitle = document.getElementById("readerTitle");
+      const readerBody = document.getElementById("readerBody");
+      const readerCloseBtn = document.getElementById("readerCloseBtn");
+
+      let activeCategory = "all";
+      let searchQuery = "";
+      let postsState = [...BASE_POSTS];
+
+      function normalizeTimestamp(item) {
+        if (typeof item.timestamp === "number" && Number.isFinite(item.timestamp)) {
+          return item.timestamp;
+        }
+        const parsed = Date.parse(item.date || "");
+        return Number.isNaN(parsed) ? 0 : parsed;
+      }
+
+      function mergePosts(incomingList) {
+        const byId = new Map();
+        [...postsState, ...(Array.isArray(incomingList) ? incomingList : [])].forEach((raw) => {
+          if (!raw || !raw.id || !raw.title) return;
+          const existing = byId.get(raw.id);
+          const merged = {
+            ...(existing || {}),
+            ...raw,
+            category: raw.category || existing?.category || "Újdonságok",
+            timestamp: Math.max(normalizeTimestamp(existing || {}), normalizeTimestamp(raw)),
+            body: Array.isArray(raw.body) && raw.body.length ? raw.body : (existing?.body || [raw.summary || ""])
+          };
+          byId.set(raw.id, merged);
+        });
+
+        postsState = Array.from(byId.values()).sort((a, b) => b.timestamp - a.timestamp);
+        try {
+          localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(postsState));
+        } catch (_) {}
+      }
+
+      function openReader(post) {
+        if (!post || !backdrop) return;
+        readerTag.textContent = `${post.category} · ${post.date || ""}`;
+        readerTitle.textContent = post.title;
+        readerBody.innerHTML = (post.body || []).map((p) => `<p>${p}</p>`).join("");
+        backdrop.classList.add("open");
+      }
+
+      function closeReader() {
+        backdrop?.classList.remove("open");
+      }
+
+      function renderPosts() {
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = postsState.filter((post) => {
+          const categoryMatch = activeCategory === "all" || post.category === activeCategory;
+          if (!categoryMatch) return false;
+          if (!q) return true;
+          const haystack = `${post.title} ${post.summary || ""} ${post.category} ${(post.body || []).join(" ")}`.toLowerCase();
+          return haystack.includes(q);
+        });
+
+        gridEl.innerHTML = "";
+        filtered.forEach((post) => {
+          const card = document.createElement("article");
+          card.className = "post-card";
+          card.innerHTML = `
+            <div>
+              <div class="post-meta">
+                <span class="post-tag">${post.category}</span>
+                <span class="post-date">${post.date || ""}</span>
+              </div>
+              <h2 class="post-title">${post.title}</h2>
+              <p class="post-summary">${post.summary || ""}</p>
+            </div>
+            <div class="post-footer">
+              <span>${post.readTime || "3 perc olvasás"}</span>
+              <span>Megnyitás</span>
+            </div>
+          `;
+          card.addEventListener("click", () => openReader(post));
+          gridEl.appendChild(card);
+        });
+
+        emptyEl.classList.toggle("visible", filtered.length === 0);
+        clearBtn.classList.toggle("visible", q.length > 0);
+      }
+
+      function hydrateFromCacheAndFeed() {
+        try {
+          const cached = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || "null");
+          if (Array.isArray(cached) && cached.length) {
+            mergePosts(cached);
+            renderPosts();
+          }
+        } catch (_) {}
+
+        fetch(FEED_ENDPOINT, { cache: "no-store" })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            const list = Array.isArray(data) ? data : data?.posts;
+            if (Array.isArray(list) && list.length) {
+              mergePosts(list);
+              renderPosts();
+            }
+          })
+          .catch(() => {});
+      }
+
+      searchInput?.addEventListener("input", (e) => {
+        searchQuery = e.target.value || "";
+        renderPosts();
+      });
+
+      clearBtn?.addEventListener("click", () => {
+        searchQuery = "";
+        if (searchInput) searchInput.value = "";
+        renderPosts();
+        searchInput?.focus();
+      });
+
+      chipsWrap?.addEventListener("click", (e) => {
+        const btn = e.target.closest(".filter-chip");
+        if (!btn) return;
+        activeCategory = btn.dataset.category || "all";
+        chipsWrap.querySelectorAll(".filter-chip").forEach((chip) => {
+          chip.classList.toggle("active", chip === btn);
+        });
+        renderPosts();
+      });
+
+      readerCloseBtn?.addEventListener("click", closeReader);
+      backdrop?.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeReader();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeReader();
+      });
+
+      mergePosts([]);
+      renderPosts();
+      hydrateFromCacheAndFeed();
+    })();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "firebase/app";
+    import { getAnalytics } from "firebase/analytics";
+    import {
+      getAuth,
+      setPersistence,
+      browserLocalPersistence,
+      onAuthStateChanged,
+      signOut
+    } from "firebase/auth";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBslJIGxsZrgLF4oR71wE9OFbGibw4B-88",
+      authDomain: "steve-store.firebaseapp.com",
+      projectId: "steve-store",
+      storageBucket: "steve-store.firebasestorage.app",
+      messagingSenderId: "90897381187",
+      appId: "1:90897381187:web:a7d28e67370d966ffb21f6",
+      measurementId: "G-EVWXGXBY9M"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const auth = getAuth(app);
+    const persistenceReady = setPersistence(auth, browserLocalPersistence);
+
+    const HOME_PAGE_URL = "./index.html";
+    const SESSION_DURATION_MS = 60 * 60 * 1000;
+    const WARNING_LEAD_MS = 60 * 1000;
+
+    let watcherTimer = null;
+    let warningShown = false;
+
+    function sessionKey(uid) {
+      return `steve_session_expires_${uid}`;
+    }
+
+    function agreementKey(uid) {
+      return `steve_agreement_accepted_${uid}`;
+    }
+
+    function denyAccess() {
+      if (watcherTimer) {
+        clearInterval(watcherTimer);
+        watcherTimer = null;
+      }
+      window.location.replace(HOME_PAGE_URL);
+    }
+
+    function removeWarningModal() {
+      document.getElementById("steveSessionModal")?.remove();
+    }
+
+    function showWarningModal(uid) {
+      if (document.getElementById("steveSessionModal")) return;
+
+      const backdrop = document.createElement("div");
+      backdrop.id = "steveSessionModal";
+      backdrop.style.cssText = [
+        "position:fixed",
+        "inset:0",
+        "z-index:2147483647",
+        "display:flex",
+        "align-items:center",
+        "justify-content:center",
+        "padding:20px",
+        "background:rgba(7,7,13,0.78)",
+        "backdrop-filter:blur(8px)"
+      ].join(";");
+
+      const box = document.createElement("div");
+      box.style.cssText = [
+        "width:100%",
+        "max-width:380px",
+        "padding:24px",
+        "border-radius:18px",
+        "background:#12121d",
+        "color:#f5f5f7",
+        "border:1px solid rgba(255,255,255,0.12)",
+        "text-align:center",
+        "font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif"
+      ].join(";");
+
+      box.innerHTML = `
+        <h3 style="margin:0 0 10px;font-size:20px;">Figyelmeztetés</h3>
+        <p style="margin:0 0 20px;font-size:15px;line-height:1.45;color:#d4d4d8;">
+          Biztonsági okok miatt hamarosan ki lesz jelentkeztetve az oldalról.
+        </p>
+        <button id="steveStayLoggedInBtn" type="button" style="
+          width:100%;
+          padding:12px 16px;
+          border:0;
+          border-radius:12px;
+          background:#f5f5f7;
+          color:#07070d;
+          font-size:15px;
+          font-weight:600;
+          cursor:pointer;
+        ">Maradj bejelentkezve</button>
+      `;
+
+      backdrop.appendChild(box);
+      document.body.appendChild(backdrop);
+
+      document.getElementById("steveStayLoggedInBtn")?.addEventListener("click", () => {
+        localStorage.setItem(sessionKey(uid), String(Date.now() + SESSION_DURATION_MS));
+        warningShown = false;
+        removeWarningModal();
+      });
+    }
+
+    function startGuardWatcher(user) {
+      if (watcherTimer) clearInterval(watcherTimer);
+      warningShown = false;
+
+      watcherTimer = setInterval(async () => {
+        const currentUser = auth.currentUser;
+        if (!currentUser) {
+          denyAccess();
+          return;
+        }
+
+        const expiresAt = Number(localStorage.getItem(sessionKey(currentUser.uid)) || 0);
+        const remaining = expiresAt - Date.now();
+
+        if (remaining <= 0) {
+          localStorage.removeItem(sessionKey(currentUser.uid));
+          await persistenceReady;
+          await signOut(auth);
+          denyAccess();
+          return;
+        }
+
+        if (remaining <= WARNING_LEAD_MS && !warningShown) {
+          warningShown = true;
+          showWarningModal(currentUser.uid);
+        }
+      }, 1000);
+    }
+
+    if (document.documentElement) {
+      document.documentElement.style.visibility = "hidden";
+    }
+
+    document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+      const uid = auth.currentUser?.uid;
+      if (uid) localStorage.removeItem(sessionKey(uid));
+      await persistenceReady;
+      await signOut(auth);
+      denyAccess();
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user || localStorage.getItem(agreementKey(user.uid)) !== "1") {
+        denyAccess();
+        return;
+      }
+
+      const label = document.getElementById("memberEmailLabel");
+      if (label && user.email) {
+        label.textContent = user.email;
+      }
+
+      window.SteveHeader?.setAuthUser?.(user.email || "");
+      window.SteveFooter?.sync?.();
+
+      const expiresAt = Number(localStorage.getItem(sessionKey(user.uid)) || 0);
+      if (!expiresAt || expiresAt <= Date.now()) {
+        localStorage.setItem(sessionKey(user.uid), String(Date.now() + SESSION_DURATION_MS));
+      }
+
+      if (document.documentElement) {
+        document.documentElement.style.visibility = "visible";
+      }
+
+      startGuardWatcher(user);
+    });
+  </script>
+</body>
+</html>
