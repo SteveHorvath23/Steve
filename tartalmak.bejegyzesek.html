@@ -252,7 +252,6 @@
       display: block;
     }
 
-    /* Beágyazott videó hibaüzenet elrejtése a lábléc alatt */
     [class*="embed-error"],
     [class*="video-error"],
     [id*="embed-error"],
@@ -275,7 +274,7 @@
         <div class="eyebrow">Steve Tagzóna</div>
         <h1 class="page-title">Bejegyzések</h1>
         <p class="page-lead">
-          Időrendbe rendezett kiadási jegyzetek, friss újdonságok és rendszeráttekintések egy helyen.
+          A forrásoldalak legfrissebb magyar nyelvű bejegyzései és kategóriái automatikusan szinkronizálva.
         </p>
       </div>
     </header>
@@ -284,10 +283,6 @@
       <div id="categoryChips" class="chip-row">
         <button class="filter-chip active" data-category="all" type="button">Összes</button>
         <button class="filter-chip" data-category="Újdonságok" type="button">Újdonságok</button>
-        <button class="filter-chip" data-category="Rendszerek" type="button">Rendszerek</button>
-        <button class="filter-chip" data-category="Biztonság" type="button">Biztonság</button>
-        <button class="filter-chip" data-category="Hardver" type="button">Hardver</button>
-        <button class="filter-chip" data-category="AI" type="button">AI</button>
       </div>
     </section>
 
@@ -311,14 +306,13 @@
           category: "Újdonságok",
           date: "2027. jan. 1.",
           readTime: "3 perc olvasás",
-          title: "Új évi rendszerösszhang és azonnali munkamenet-folytonosság",
-          summary: "A legújabb bejegyzések az időrendi archívum élére kerülnek, miközben a korábbi kiadási jegyzetek változatlanul elérhetők maradnak.",
+          title: "Élő kategória- és tartalomszinkronizálás",
+          summary: "A forrásoldalak új bejegyzései és kategóriái magyar nyelven, időrendi sorrendben jelennek meg.",
           image: "",
           video: "",
           poster: "",
           body: [
-            "Az új elemek automatikusan bekerülnek az archívumba, a korábbi bejegyzések pedig megőrzik eredeti dátumukat és kategóriájukat.",
-            "A kategóriaszűrők segítségével gyorsan áttekinthetők a legfrissebb kiadási jegyzetek és frissítések."
+            "Az archívum megőrzi a korábbi bejegyzéseket, és automatikusan hozzáadja a frissen megjelenő magyar nyelvű tartalmakat."
           ]
         }
       ];
@@ -329,6 +323,7 @@
 
       let activeCategory = "all";
       let postsState = [...BASE_POSTS];
+      let remoteCategories = [];
 
       function normalizeTimestamp(item) {
         if (typeof item.timestamp === "number" && Number.isFinite(item.timestamp)) {
@@ -336,6 +331,24 @@
         }
         const parsed = Date.parse(item.date || "");
         return Number.isNaN(parsed) ? 0 : parsed;
+      }
+
+      function renderCategoryChips() {
+        if (!chipsWrap) return;
+        const set = new Set(["Újdonságok", ...remoteCategories]);
+        postsState.forEach((p) => {
+          if (p.category) set.add(p.category);
+        });
+
+        const categories = Array.from(set);
+        chipsWrap.innerHTML = [
+          `<button class="filter-chip ${activeCategory === "all" ? "active" : ""}" data-category="all" type="button">Összes</button>`,
+          ...categories.map((cat) => {
+            const safe = String(cat).replace(/"/g, "&quot;");
+            const isActive = activeCategory === cat ? "active" : "";
+            return `<button class="filter-chip ${isActive}" data-category="${safe}" type="button">${cat}</button>`;
+          })
+        ].join("");
       }
 
       function mergePosts(incomingList) {
@@ -433,16 +446,21 @@
           const cached = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || "null");
           if (Array.isArray(cached) && cached.length) {
             mergePosts(cached);
+            renderCategoryChips();
             renderPosts();
           }
         } catch (_) {}
 
-        fetch(FEED_ENDPOINT, { cache: "no-store" })
+        fetch(`${FEED_ENDPOINT}?t=${Date.now()}`, { cache: "no-store" })
           .then((res) => (res.ok ? res.json() : null))
           .then((data) => {
+            if (Array.isArray(data?.categories)) {
+              remoteCategories = data.categories;
+            }
             const list = Array.isArray(data) ? data : data?.posts;
             if (Array.isArray(list) && list.length) {
               mergePosts(list);
+              renderCategoryChips();
               renderPosts();
             }
           })
@@ -453,15 +471,15 @@
         const btn = e.target.closest(".filter-chip");
         if (!btn) return;
         activeCategory = btn.dataset.category || "all";
-        chipsWrap.querySelectorAll(".filter-chip").forEach((chip) => {
-          chip.classList.toggle("active", chip === btn);
-        });
+        renderCategoryChips();
         renderPosts();
       });
 
       mergePosts([]);
+      renderCategoryChips();
       renderPosts();
       hydrateFromCacheAndFeed();
+      setInterval(hydrateFromCacheAndFeed, 5 * 60 * 1000);
       hideEmbedErrorNotice();
       new MutationObserver(hideEmbedErrorNotice).observe(document.body, {
         childList: true,
