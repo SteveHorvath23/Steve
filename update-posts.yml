@@ -2,8 +2,8 @@ name: Automata bejegyzés-frissítő
 
 on:
   schedule:
-    - cron: "0 */6 * * *" # 6 óránként automatikusan lefut
-  workflow_dispatch:       # Kézzel is indítható a GitHub Actions fülön
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Bejegyzések frissítése
+      - name: Bejegyzések és kategóriák szinkronizálása
         run: node scripts/update-posts.mjs
 
       - name: Változások mentése a repóba
@@ -28,4 +28,4 @@ jobs:
           git config user.name "steve-bot"
           git config user.email "bot@stevestore.hu"
           git add bejegyzesek.json
-          git diff --cached --quiet || (git commit -m "Automata bejegyzés-frissítés" && git push)
+          git diff --cached --quiet || (git commit -m "Automata bejegyzés-szinkronizálás" && git push)
