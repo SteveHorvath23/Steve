@@ -1,0 +1,16 @@
+{
+  "posts": [
+    {
+      "id": "new-2027-01-01-init",
+      "timestamp": 1798761600000,
+      "category": "Újdonságok",
+      "date": "2027. jan. 1.",
+      "readTime": "2 perc olvasás",
+      "title": "Elindult az automatikus hír- és kiadásfigyelő",
+      "summary": "A friss bejegyzések mostantól automatikusan, időrendben kerülnek fel az archívumba.",
+      "body": [
+        "Ez a bejegyzés a kezdőpontja az automata rendszernek. Minden újonnan érkezett elem a lista elejére kerül, a korábbi tartalmak pedig megmaradnak."
+      ]
+    }
+  ]
+}
