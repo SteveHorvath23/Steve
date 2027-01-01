@@ -26,6 +26,7 @@
   <script src="/steve.lock.js?v=20261231-1" defer></script>
   <script src="./fejlec.header.js" defer></script>
   <script src="./steve.footer.js" defer></script>
+  <script src="./video.js" defer></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -35,7 +36,6 @@
     :root {
       --bg: #f5f5f7;
       --surface: #ffffff;
-      --surface-soft: rgba(255, 255, 255, 0.8);
       --text: #1d1d1f;
       --muted: #6e6e73;
       --accent: #0071e3;
@@ -47,7 +47,6 @@
     body.theme-dark {
       --bg: #07070a;
       --surface: #121216;
-      --surface-soft: rgba(22, 22, 27, 0.84);
       --text: #f5f5f7;
       --muted: #a1a1a6;
       --accent: #2997ff;
@@ -85,11 +84,6 @@
     }
 
     .hero-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 18px;
       margin-bottom: 28px;
     }
 
@@ -117,76 +111,8 @@
       color: var(--muted);
     }
 
-    .member-bar {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 14px;
-      border-radius: 999px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(18px);
-      font-size: 14px;
-      color: var(--muted);
-    }
-
-    .logout-pill {
-      border: 0;
-      border-radius: 999px;
-      padding: 8px 14px;
-      background: var(--accent);
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
     .toolbar {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
       margin-bottom: 26px;
-    }
-
-    .search-wrap {
-      position: relative;
-      width: 100%;
-    }
-
-    .search-input {
-      width: 100%;
-      height: 54px;
-      border-radius: 18px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 16px;
-      padding: 0 54px 0 18px;
-      outline: none;
-      box-shadow: var(--shadow);
-    }
-
-    .search-input:focus {
-      border-color: var(--accent);
-    }
-
-    .search-clear {
-      position: absolute;
-      right: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font-size: 14px;
-      font-weight: 600;
-      padding: 6px 8px;
-      cursor: pointer;
-      display: none;
-    }
-
-    .search-clear.visible {
-      display: inline-block;
     }
 
     .chip-row {
@@ -224,7 +150,7 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 16px;
-      padding: 24px;
+      padding: 20px;
       border-radius: 26px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -238,12 +164,31 @@
       border-color: var(--accent);
     }
 
+    .post-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 20px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.04);
+      margin-bottom: 14px;
+    }
+
+    .post-media img,
+    .post-media video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-radius: 20px;
+    }
+
     .post-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .post-tag {
@@ -301,79 +246,9 @@
       display: block;
     }
 
-    .reader-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 2147483000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: rgba(7, 7, 10, 0.72);
-      backdrop-filter: blur(14px);
-    }
-
-    .reader-backdrop.open {
-      display: flex;
-    }
-
-    .reader-sheet {
-      width: 100%;
-      max-width: 660px;
-      max-height: 84vh;
-      overflow-y: auto;
-      padding: 28px;
-      border-radius: 28px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow);
-    }
-
-    .reader-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .reader-close {
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text);
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .reader-title {
-      font-size: 28px;
-      line-height: 1.18;
-      font-weight: 700;
-      letter-spacing: -0.025em;
-      margin-bottom: 14px;
-    }
-
-    .reader-body p {
-      font-size: 16px;
-      line-height: 1.66;
-      color: var(--text);
-      margin-bottom: 14px;
-    }
-
-    .reader-body p:last-child {
-      margin-bottom: 0;
-    }
-
     @media (max-width: 640px) {
-      .member-bar {
-        width: 100%;
-        justify-content: space-between;
-      }
       .post-card {
-        padding: 20px;
+        padding: 18px;
         border-radius: 22px;
       }
     }
@@ -389,25 +264,9 @@
           Időrendbe rendezett kiadási jegyzetek, friss újdonságok és rendszeráttekintések egy helyen.
         </p>
       </div>
-
-      <div class="member-bar">
-        <span id="memberEmailLabel">Tagi fiók</span>
-        <button id="logoutBtn" class="logout-pill" type="button">Kijelentkezés</button>
-      </div>
     </header>
 
     <section class="toolbar" aria-label="Bejegyzések szűrése">
-      <div class="search-wrap">
-        <input
-          id="postSearchInput"
-          class="search-input"
-          type="search"
-          placeholder="Keresés a bejegyzések között..."
-          autocomplete="off"
-        />
-        <button id="clearSearchBtn" class="search-clear" type="button">Törlés</button>
-      </div>
-
       <div id="categoryChips" class="chip-row">
         <button class="filter-chip active" data-category="all" type="button">Összes</button>
         <button class="filter-chip" data-category="Újdonságok" type="button">Újdonságok</button>
@@ -421,20 +280,9 @@
     <main>
       <div id="postsGrid" class="posts-grid"></div>
       <div id="emptyState" class="empty-state">
-        Nincs a keresési feltételnek megfelelő bejegyzés.
+        Nincs megjeleníthető bejegyzés ebben a kategóriában.
       </div>
     </main>
-  </div>
-
-  <div id="readerBackdrop" class="reader-backdrop" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
-    <article class="reader-sheet">
-      <div class="reader-top">
-        <span id="readerTag" class="post-tag">Kategória</span>
-        <button id="readerCloseBtn" class="reader-close" type="button">Bezárás</button>
-      </div>
-      <h2 id="readerTitle" class="reader-title"></h2>
-      <div id="readerBody" class="reader-body"></div>
-    </article>
   </div>
 
   <script>
@@ -451,79 +299,21 @@
           readTime: "3 perc olvasás",
           title: "Új évi rendszerösszhang és azonnali munkamenet-folytonosság",
           summary: "A legújabb bejegyzések az időrendi archívum élére kerülnek, miközben a korábbi kiadási jegyzetek változatlanul elérhetők maradnak.",
+          image: "",
+          video: "",
+          poster: "",
           body: [
             "Az új elemek automatikusan bekerülnek az archívumba, a korábbi bejegyzések pedig megőrzik eredeti dátumukat és kategóriájukat.",
-            "A keresősáv egyszerre vizsgálja a címeket, összefoglalókat és a teljes cikkeket."
-          ]
-        },
-        {
-          id: "iphone-2027-lineup",
-          timestamp: 1798694400000,
-          category: "Hardver",
-          date: "2026. dec. 31.",
-          readTime: "4 perc olvasás",
-          title: "2027-es telefonvonal: vékonyabb házak és finomhangolt kijelzők",
-          summary: "A tavaszi és őszi hullámokban az energiahatékonyság, a kijelzőkontraszt és az egységesebb csatlakozási élmény kerül előtérbe.",
-          body: [
-            "A következő generációs készülékeknél a hőelvezetés és a kijelzőszélek arányai kapják a legnagyobb figyelmet.",
-            "A rendszeroldali energia-ütemezés hosszabb aktív üzemidőt támogat vegyes használat mellett."
-          ]
-        },
-        {
-          id: "ios-27-3-1",
-          timestamp: 1798262400000,
-          category: "Biztonság",
-          date: "2026. dec. 26.",
-          readTime: "3 perc olvasás",
-          title: "Rendszerszintű biztonsági frissítések és böngészővédelem",
-          summary: "Célzott javítások zárják le a hálózati és webes végrehajtási útvonalakat a támogatott készülékeken.",
-          body: [
-            "A pontfrissítések a háttérben futó tanúsítvány-ellenőrzést és a memóriabiztonságot erősítik.",
-            "A munkamenet-alapú azonosítás mellett a naprakész kliensverzió csökkenti a visszamenőleges kockázatokat."
-          ]
-        },
-        {
-          id: "macos-golden-gate",
-          timestamp: 1797657600000,
-          category: "Rendszerek",
-          date: "2026. dec. 19.",
-          readTime: "4 perc olvasás",
-          title: "Asztali munkaterületek: függőleges lapok és adaptív sötét mód",
-          summary: "Letisztultabb ablakkezelés, gyorsabb kontextusváltás és egységesebb sötét felület a napi munkához.",
-          body: [
-            "A függőleges lapstruktúra átláthatóbbá teszi a párhuzamos kutatást és a dokumentumszerkesztést.",
-            "Az adaptív sötét tónusok csökkentik a kontrasztugrásokat a tartalom és a keret között."
-          ]
-        },
-        {
-          id: "m6-m7-silicon",
-          timestamp: 1796880000000,
-          category: "AI",
-          date: "2026. dec. 10.",
-          readTime: "3 perc olvasás",
-          title: "Helyi intelligencia és sávszélesség a következő generációs chipeken",
-          summary: "Gyorsabb helyi modellfuttatás és alacsonyabb fogyasztás a hordozható és asztali munkagépeken.",
-          body: [
-            "A memória-hozzáférés optimalizálása révén a helyi feldolgozás kevesebb terheléssel fut párhuzamos feladatok mellett.",
-            "A grafikus és neurális gyorsítók összehangolása rövidebb válaszidőt ad a mindennapi eszközökön."
+            "A kategóriaszűrők segítségével gyorsan áttekinthetők a legfrissebb kiadási jegyzetek és frissítések."
           ]
         }
       ];
 
       const gridEl = document.getElementById("postsGrid");
       const emptyEl = document.getElementById("emptyState");
-      const searchInput = document.getElementById("postSearchInput");
-      const clearBtn = document.getElementById("clearSearchBtn");
       const chipsWrap = document.getElementById("categoryChips");
 
-      const backdrop = document.getElementById("readerBackdrop");
-      const readerTag = document.getElementById("readerTag");
-      const readerTitle = document.getElementById("readerTitle");
-      const readerBody = document.getElementById("readerBody");
-      const readerCloseBtn = document.getElementById("readerCloseBtn");
-
       let activeCategory = "all";
-      let searchQuery = "";
       let postsState = [...BASE_POSTS];
 
       function normalizeTimestamp(item) {
@@ -544,6 +334,9 @@
             ...raw,
             category: raw.category || existing?.category || "Újdonságok",
             timestamp: Math.max(normalizeTimestamp(existing || {}), normalizeTimestamp(raw)),
+            image: raw.image || raw.cover || existing?.image || "",
+            video: raw.video || existing?.video || "",
+            poster: raw.poster || raw.image || existing?.poster || "",
             body: Array.isArray(raw.body) && raw.body.length ? raw.body : (existing?.body || [raw.summary || ""])
           };
           byId.set(raw.id, merged);
@@ -555,26 +348,34 @@
         } catch (_) {}
       }
 
-      function openReader(post) {
-        if (!post || !backdrop) return;
-        readerTag.textContent = `${post.category} · ${post.date || ""}`;
-        readerTitle.textContent = post.title;
-        readerBody.innerHTML = (post.body || []).map((p) => `<p>${p}</p>`).join("");
-        backdrop.classList.add("open");
+      function buildCardMedia(post) {
+        if (post.video) {
+          const posterAttr = post.poster ? ` poster="${post.poster}"` : "";
+          return `
+            <div class="post-media">
+              <video src="${post.video}"${posterAttr} muted playsinline preload="metadata"></video>
+            </div>
+          `;
+        }
+        if (post.image) {
+          return `
+            <div class="post-media">
+              <img src="${post.image}" alt="${post.title}" loading="lazy" />
+            </div>
+          `;
+        }
+        return "";
       }
 
-      function closeReader() {
-        backdrop?.classList.remove("open");
+      function openPostPage(post) {
+        if (!post?.id) return;
+        const url = `./bejegyzes.html?id=${encodeURIComponent(post.id)}`;
+        window.location.href = url;
       }
 
       function renderPosts() {
-        const q = searchQuery.trim().toLowerCase();
         const filtered = postsState.filter((post) => {
-          const categoryMatch = activeCategory === "all" || post.category === activeCategory;
-          if (!categoryMatch) return false;
-          if (!q) return true;
-          const haystack = `${post.title} ${post.summary || ""} ${post.category} ${(post.body || []).join(" ")}`.toLowerCase();
-          return haystack.includes(q);
+          return activeCategory === "all" || post.category === activeCategory;
         });
 
         gridEl.innerHTML = "";
@@ -583,6 +384,7 @@
           card.className = "post-card";
           card.innerHTML = `
             <div>
+              ${buildCardMedia(post)}
               <div class="post-meta">
                 <span class="post-tag">${post.category}</span>
                 <span class="post-date">${post.date || ""}</span>
@@ -595,12 +397,11 @@
               <span>Megnyitás</span>
             </div>
           `;
-          card.addEventListener("click", () => openReader(post));
+          card.addEventListener("click", () => openPostPage(post));
           gridEl.appendChild(card);
         });
 
         emptyEl.classList.toggle("visible", filtered.length === 0);
-        clearBtn.classList.toggle("visible", q.length > 0);
       }
 
       function hydrateFromCacheAndFeed() {
@@ -624,18 +425,6 @@
           .catch(() => {});
       }
 
-      searchInput?.addEventListener("input", (e) => {
-        searchQuery = e.target.value || "";
-        renderPosts();
-      });
-
-      clearBtn?.addEventListener("click", () => {
-        searchQuery = "";
-        if (searchInput) searchInput.value = "";
-        renderPosts();
-        searchInput?.focus();
-      });
-
       chipsWrap?.addEventListener("click", (e) => {
         const btn = e.target.closest(".filter-chip");
         if (!btn) return;
@@ -644,14 +433,6 @@
           chip.classList.toggle("active", chip === btn);
         });
         renderPosts();
-      });
-
-      readerCloseBtn?.addEventListener("click", closeReader);
-      backdrop?.addEventListener("click", (e) => {
-        if (e.target === backdrop) closeReader();
-      });
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeReader();
       });
 
       mergePosts([]);
@@ -804,23 +585,10 @@
       document.documentElement.style.visibility = "hidden";
     }
 
-    document.getElementById("logoutBtn")?.addEventListener("click", async () => {
-      const uid = auth.currentUser?.uid;
-      if (uid) localStorage.removeItem(sessionKey(uid));
-      await persistenceReady;
-      await signOut(auth);
-      denyAccess();
-    });
-
     onAuthStateChanged(auth, (user) => {
       if (!user || localStorage.getItem(agreementKey(user.uid)) !== "1") {
         denyAccess();
         return;
-      }
-
-      const label = document.getElementById("memberEmailLabel");
-      if (label && user.email) {
-        label.textContent = user.email;
       }
 
       window.SteveHeader?.setAuthUser?.(user.email || "");
