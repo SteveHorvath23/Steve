@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: Repo letöltése
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Node.js beállítása
         uses: actions/setup-node@v4
@@ -28,4 +30,7 @@ jobs:
           git config user.name "steve-bot"
           git config user.email "bot@stevestore.hu"
           git add bejegyzesek.json
-          git diff --cached --quiet || (git commit -m "Automata bejegyzés-szinkronizálás" && git push)
+          if ! git diff --cached --quiet; then
+            git commit -m "Automata bejegyzés-szinkronizálás"
+            git push origin HEAD:main
+          fi
