@@ -42,46 +42,91 @@ function stripHtml(str = "") {
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/&#8217;/g, "'")
+    .replace(/&#8220;|&#8221;/g, '"')
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-function looksHungarian(text = "") {
-  const t = text.toLowerCase();
-  if (/[áéíóöőúüű]/.test(t)) return true;
-  return /\b(és|hogy|a|az|frissítés|rendszer|biztonság|új|bejegyzés|készülék|alkalmazás)\b/.test(t);
+function splitChunks(text, maxLen = 450) {
+  const clean = stripHtml(text);
+  if (!clean) return [];
+  const sentences = clean.match(/[^.!?]+[.!?]*|.+$/g) || [clean];
+  const chunks = [];
+  let current = "";
+
+  for (const s of sentences) {
+    const part = s.trim();
+    if (!part) continue;
+    if ((current + " " + part).trim().length <= maxLen) {
+      current = (current + " " + part).trim();
+    } else {
+      if (current) chunks.push(current);
+      current = part.slice(0, maxLen);
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+async function translateViaGoogle(chunk) {
+  const url =
+    "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hu&dt=t&q=" +
+    encodeURIComponent(chunk);
+  const res = await fetch(url, {
+    headers: { "User-Agent": "Mozilla/5.0" }
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  if (!Array.isArray(data?.[0])) return null;
+  const out = data[0].map((part) => part?.[0] || "").join("").trim();
+  return out || null;
+}
+
+async function translateViaMyMemory(chunk) {
+  const url =
+    "https://api.mymemory.translated.net/get?langpair=en|hu&q=" +
+    encodeURIComponent(chunk);
+  const res = await fetch(url, {
+    headers: { "User-Agent": "Mozilla/5.0" }
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  const out = data?.responseData?.translatedText;
+  if (!out || /MYMEMORY WARNING/i.test(out)) return null;
+  return stripHtml(out);
 }
 
 async function translateToHungarian(text = "") {
   const clean = stripHtml(text);
   if (!clean) return "";
-  if (looksHungarian(clean)) return clean;
   if (translateCache.has(clean)) return translateCache.get(clean);
 
-  try {
-    const url =
-      "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hu&dt=t&q=" +
-      encodeURIComponent(clean.slice(0, 1400));
-    const res = await fetch(url, {
-      headers: { "User-Agent": "Mozilla/5.0" }
-    });
-    if (!res.ok) {
-      translateCache.set(clean, clean);
-      return clean;
+  const chunks = splitChunks(clean, 420);
+  const translatedChunks = [];
+
+  for (const chunk of chunks) {
+    let hu = null;
+    try {
+      hu = await translateViaGoogle(chunk);
+    } catch {
+      hu = null;
     }
-    const data = await res.json();
-    const translated = Array.isArray(data?.[0])
-      ? data[0].map((part) => part?.[0] || "").join("").trim()
-      : "";
-    const result = translated || clean;
-    translateCache.set(clean, result);
-    return result;
-  } catch {
-    translateCache.set(clean, clean);
-    return clean;
+    if (!hu || hu.toLowerCase() === chunk.toLowerCase()) {
+      try {
+        hu = await translateViaMyMemory(chunk);
+      } catch {
+        hu = null;
+      }
+    }
+    translatedChunks.push(hu || chunk);
   }
+
+  const finalText = translatedChunks.join(" ").trim() || clean;
+  translateCache.set(clean, finalText);
+  return finalText;
 }
 
 function extractCategories(block = "") {
@@ -90,8 +135,7 @@ function extractCategories(block = "") {
   for (const m of matches) {
     const val = stripHtml((m.match(/>([\s\S]*?)</) || [])[1] || "");
     if (!val) continue;
-    const key = val.toLowerCase();
-    const mapped = CATEGORY_MAP[key] || val;
+    const mapped = CATEGORY_MAP[val.toLowerCase()] || val;
     if (!found.includes(mapped)) found.push(mapped);
   }
   return found;
@@ -101,11 +145,8 @@ async function resolveCategoryHu(block, titleHu, summaryHu) {
   const rawCats = extractCategories(block);
   if (rawCats.length > 0) {
     const primary = rawCats[0];
-    if (CATEGORY_MAP[primary.toLowerCase()]) {
-      return CATEGORY_MAP[primary.toLowerCase()];
-    }
-    const translatedCat = await translateToHungarian(primary);
-    return translatedCat || primary;
+    if (CATEGORY_MAP[primary.toLowerCase()]) return CATEGORY_MAP[primary.toLowerCase()];
+    return await translateToHungarian(primary);
   }
 
   const text = `${titleHu} ${summaryHu}`.toLowerCase();
@@ -145,26 +186,26 @@ async function parseFeedItems(xml) {
   const items = [];
   const blocks = xml.match(/<(item|entry)[\s\S]*?<\/\1>/gi) || [];
 
-  for (const block of blocks.slice(0, 25)) {
+  for (const block of blocks.slice(0, 15)) {
     const rawTitle = stripHtml((block.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "");
-    const rawDesc = stripHtml(
+    const rawEncoded = stripHtml((block.match(/<content:encoded[^>]*>([\s\S]*?)<\/content:encoded>/i) || [])[1] || "");
+    const rawDesc = rawEncoded || stripHtml(
       (block.match(/<(description|summary|content)[^>]*>([\s\S]*?)<\/\1>/i) || [])[2] || ""
     );
-    const pubDate =
-      (block.match(/<(pubDate|updated|published)[^>]*>([\s\S]*?)<\/\1>/i) || [])[2] || "";
-    const guid = stripHtml(
-      (block.match(/<(guid|id)[^>]*>([\s\S]*?)<\/\1>/i) || [])[2] || rawTitle
-    );
+    const pubDate = (block.match(/<(pubDate|updated|published)[^>]*>([\s\S]*?)<\/\1>/i) || [])[2] || "";
+    const guid = stripHtml((block.match(/<(guid|id)[^>]*>([\s\S]*?)<\/\1>/i) || [])[2] || rawTitle);
     const ts = Date.parse(pubDate) || Date.now();
 
     if (!rawTitle) continue;
 
     const titleHu = await translateToHungarian(rawTitle);
-    const descHu = await translateToHungarian(rawDesc.slice(0, 900));
-    const summaryHu = descHu.length > 180 ? `${descHu.slice(0, 177).trim()}...` : descHu;
+    const fullHu = await translateToHungarian(rawDesc.slice(0, 1600));
+    const summaryHu = fullHu.length > 180 ? `${fullHu.slice(0, 177).trim()}...` : fullHu;
     const categoryHu = await resolveCategoryHu(block, titleHu, summaryHu);
     const media = extractMedia(block);
     const id = `auto-${Buffer.from(guid).toString("base64url").slice(0, 18)}`;
+
+    const paragraphs = splitChunks(fullHu || summaryHu, 550);
 
     items.push({
       id,
@@ -177,7 +218,7 @@ async function parseFeedItems(xml) {
       image: media.image,
       video: media.video,
       poster: media.poster,
-      body: [descHu || summaryHu || "Részletes magyar nyelvű összefoglaló."]
+      body: paragraphs.length ? paragraphs : ["Részletes magyar nyelvű összefoglaló."]
     });
   }
 
