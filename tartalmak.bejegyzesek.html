@@ -252,6 +252,14 @@
       display: block;
     }
 
+    /* Beágyazott videó hibaüzenet elrejtése a lábléc alatt */
+    [class*="embed-error"],
+    [class*="video-error"],
+    [id*="embed-error"],
+    [id*="video-error"] {
+      display: none !important;
+    }
+
     @media (max-width: 640px) {
       .post-card {
         padding: 18px;
@@ -375,8 +383,7 @@
 
       function openPostPage(post) {
         if (!post?.id) return;
-        const url = `./bejegyzes.html?id=${encodeURIComponent(post.id)}`;
-        window.location.href = url;
+        window.location.href = `./bejegyzes.html?id=${encodeURIComponent(post.id)}`;
       }
 
       function renderPosts() {
@@ -408,6 +415,17 @@
         });
 
         emptyEl.classList.toggle("visible", filtered.length === 0);
+      }
+
+      function hideEmbedErrorNotice() {
+        const needles = ["nem tölthető be beágyazva", "ezen az eszközön"];
+        document.querySelectorAll("div, section, p, aside").forEach((el) => {
+          if (el.closest(".page-shell, .posts-grid, .post-card, header, footer")) return;
+          const text = (el.textContent || "").toLowerCase();
+          if (needles.every((n) => text.includes(n)) && text.length < 180) {
+            el.style.display = "none";
+          }
+        });
       }
 
       function hydrateFromCacheAndFeed() {
@@ -444,6 +462,11 @@
       mergePosts([]);
       renderPosts();
       hydrateFromCacheAndFeed();
+      hideEmbedErrorNotice();
+      new MutationObserver(hideEmbedErrorNotice).observe(document.body, {
+        childList: true,
+        subtree: true
+      });
     })();
   </script>
 
