@@ -6,8 +6,8 @@
 
     // Magyarországi időpontok (nyári/téli óraátállást automatikusan kezeli)
     // Formátum: 'YYYY-MM-DD HH:mm' vagy 'YYYY-MM-DD HH:mm:ss'
-    const LOCK_START = '2026-12-31 23:10';
-    const LOCK_END   = '2026-12-31 23:12';
+    const LOCK_START = '2027-01-01 01:15';
+    const LOCK_END   = '2027-01-01 04:00';
 
     // Ha true, hálózati idő hiányában is zárva tartja az oldalt.
     // Ha false, csak akkor zár, ha van megbízható idő és az ablakon belül vagyunk.
