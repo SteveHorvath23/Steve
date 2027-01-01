@@ -226,7 +226,7 @@
 
       <div class="post-footer">
         <span id="postReadTime">3 perc olvasás</span>
-        <a class="back-link" style="margin:0;" href="./tartalmak.bejegyzesek.html">Összes kategória</a>
+        <a class="back-link" style="margin:0;" href="./tartalmak.bejegyzesek.html">Kategóriák</a>
       </div>
     </article>
   </div>
@@ -235,10 +235,94 @@
     (function hydratePostPage() {
       const SELECTED_POST_KEY = "steve_selected_post_v1";
       const ARCHIVE_STORAGE_KEY = "steve_posts_archive_v1";
+      const TRANSLATION_CACHE_KEY = "steve_hu_translation_cache_v1";
       const FEED_ENDPOINT = "./bejegyzesek.json";
+
+      const CATEGORY_MAP = {
+        "ios": "iOS",
+        "ipados": "iPadOS",
+        "macos": "macOS",
+        "watchos": "watchOS",
+        "visionos": "visionOS",
+        "iphone": "iPhone",
+        "ipad": "iPad",
+        "mac": "Mac",
+        "macbook": "MacBook",
+        "airpods": "AirPods",
+        "apple watch": "Apple Watch",
+        "security": "Biztonság",
+        "privacy": "Adatvédelem",
+        "ai": "AI",
+        "apple intelligence": "AI",
+        "rumors": "Pletykák",
+        "reviews": "Teszt",
+        "guides": "Útmutató",
+        "news": "Hírek",
+        "roundups": "Összefoglaló",
+        "buyers guide": "Vásárlási tanácsadó"
+      };
 
       const params = new URLSearchParams(window.location.search);
       const id = params.get("id");
+
+      let cache = {};
+      try {
+        cache = JSON.parse(localStorage.getItem(TRANSLATION_CACHE_KEY) || "{}");
+      } catch (_) {
+        cache = {};
+      }
+
+      function looksHungarian(text = "") {
+        const t = String(text).trim();
+        if (!t) return true;
+        if (/[áéíóöőúüű]/i.test(t)) return true;
+        return /\b(és|hogy|a|az|frissítés|rendszer|biztonság|új|bejegyzés|készülék|alkalmazás|útmutató|teszt|hírek|pletykák|összefoglaló|archívum)\b/i.test(t);
+      }
+
+      async function translateTextHu(text = "") {
+        const clean = String(text || "").replace(/\s+/g, " ").trim();
+        if (!clean) return "";
+        const mappedCat = CATEGORY_MAP[clean.toLowerCase()];
+        if (mappedCat) return mappedCat;
+        if (looksHungarian(clean)) return clean;
+        if (cache[clean]) return cache[clean];
+
+        try {
+          const url =
+            "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hu&dt=t&q=" +
+            encodeURIComponent(clean.slice(0, 1200));
+          const res = await fetch(url);
+          if (res.ok) {
+            const data = await res.json();
+            const out = Array.isArray(data?.[0])
+              ? data[0].map((part) => part?.[0] || "").join("").trim()
+              : "";
+            if (out) {
+              cache[clean] = out;
+              try { localStorage.setItem(TRANSLATION_CACHE_KEY, JSON.stringify(cache)); } catch (_) {}
+              return out;
+            }
+          }
+        } catch (_) {}
+
+        try {
+          const mmUrl =
+            "https://api.mymemory.translated.net/get?langpair=en|hu&q=" +
+            encodeURIComponent(clean.slice(0, 500));
+          const res = await fetch(mmUrl);
+          if (res.ok) {
+            const data = await res.json();
+            const out = data?.responseData?.translatedText;
+            if (out && !/MYMEMORY WARNING/i.test(out)) {
+              cache[clean] = out.trim();
+              try { localStorage.setItem(TRANSLATION_CACHE_KEY, JSON.stringify(cache)); } catch (_) {}
+              return out.trim();
+            }
+          }
+        } catch (_) {}
+
+        return clean;
+      }
 
       function renderPost(post) {
         if (!post) return;
@@ -254,7 +338,7 @@
         const readTimeEl = document.getElementById("postReadTime");
 
         if (titleEl) titleEl.textContent = post.title || "Bejegyzés";
-        if (catEl) catEl.textContent = post.category || "Újdonságok";
+        if (catEl) catEl.textContent = CATEGORY_MAP[(post.category || "").toLowerCase()] || post.category || "Újdonságok";
         if (dateEl) dateEl.textContent = post.date || "";
         if (readTimeEl) readTimeEl.textContent = post.readTime || "3 perc olvasás";
 
@@ -287,28 +371,45 @@
         }
       }
 
+      async function translateAndRender(post) {
+        if (!post) return;
+        renderPost(post);
+
+        const title = await translateTextHu(post.title || "");
+        const summary = await translateTextHu(post.summary || "");
+        const category = await translateTextHu(post.category || "Újdonságok");
+        const rawBody = Array.isArray(post.body) && post.body.length ? post.body : (summary ? [summary] : []);
+        const body = [];
+        for (const p of rawBody) {
+          body.push(await translateTextHu(p));
+        }
+
+        const translated = { ...post, title, summary, category, body };
+        renderPost(translated);
+        try {
+          sessionStorage.setItem(SELECTED_POST_KEY, JSON.stringify(translated));
+          localStorage.setItem(SELECTED_POST_KEY, JSON.stringify(translated));
+        } catch (_) {}
+      }
+
       let found = null;
       try {
         const rawSelected = sessionStorage.getItem(SELECTED_POST_KEY) || localStorage.getItem(SELECTED_POST_KEY);
         if (rawSelected) {
           const parsed = JSON.parse(rawSelected);
-          if (parsed && (!id || parsed.id === id)) {
-            found = parsed;
-          }
+          if (parsed && (!id || parsed.id === id)) found = parsed;
         }
       } catch (_) {}
 
       if (!found && id) {
         try {
           const cached = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || "[]");
-          if (Array.isArray(cached)) {
-            found = cached.find((item) => item && item.id === id) || null;
-          }
+          if (Array.isArray(cached)) found = cached.find((item) => item && item.id === id) || null;
         } catch (_) {}
       }
 
       if (found) {
-        renderPost(found);
+        translateAndRender(found);
       }
 
       fetch(`${FEED_ENDPOINT}?t=${Date.now()}`, { cache: "no-store" })
@@ -317,13 +418,7 @@
           const list = Array.isArray(data) ? data : data?.posts;
           if (!Array.isArray(list) || !id) return;
           const match = list.find((item) => item && item.id === id);
-          if (match) {
-            try {
-              sessionStorage.setItem(SELECTED_POST_KEY, JSON.stringify(match));
-              localStorage.setItem(SELECTED_POST_KEY, JSON.stringify(match));
-            } catch (_) {}
-            renderPost(match);
-          }
+          if (match) translateAndRender(match);
         })
         .catch(() => {
           if (!found) {
