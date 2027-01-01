@@ -61,16 +61,22 @@
       padding: 0;
     }
 
-    html, body {
+    html {
+      min-height: 100%;
+      overflow-x: clip;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    body {
       min-height: 100%;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
-    }
-
-    body {
+      overflow-x: clip;
+      overflow-y: visible;
+      touch-action: pan-y;
       display: flex;
       flex-direction: column;
     }
@@ -482,6 +488,24 @@
       return `steve_agreement_accepted_${uid}`;
     }
 
+    function unlockScroll() {
+      const root = document.documentElement;
+      const body = document.body;
+      if (root) {
+        root.style.overflow = "";
+        root.style.overflowY = "auto";
+        root.style.position = "";
+        root.style.height = "";
+      }
+      if (body) {
+        body.style.overflow = "";
+        body.style.overflowY = "visible";
+        body.style.position = "";
+        body.style.height = "";
+        body.style.top = "";
+      }
+    }
+
     function denyAccess() {
       if (watcherTimer) {
         clearInterval(watcherTimer);
@@ -602,6 +626,8 @@
       if (document.documentElement) {
         document.documentElement.style.visibility = "visible";
       }
+      unlockScroll();
+      setTimeout(unlockScroll, 300);
 
       startGuardWatcher(user);
     });
