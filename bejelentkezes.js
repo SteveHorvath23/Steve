@@ -26,7 +26,7 @@ const analytics = getAnalytics(app);
 const auth = getAuth(app);
 const persistenceReady = setPersistence(auth, browserLocalPersistence);
 
-const CONTENTS_PAGE_URL = "./tartalmak.js";
+const CONTENTS_PAGE_URL = "./tartalmak.bejegyzesek.html";
 const HOME_PAGE_URL = "./index.html";
 
 const SESSION_DURATION_MS = 60 * 60 * 1000; // 1 óra
