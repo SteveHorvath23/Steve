@@ -90,7 +90,7 @@
     }
 
     .hero-head {
-      margin-bottom: 28px;
+      margin-bottom: 24px;
     }
 
     .eyebrow {
@@ -118,23 +118,26 @@
     }
 
     .toolbar {
-      margin-bottom: 26px;
+      margin-bottom: 28px;
     }
 
-    .chip-row {
+    .category-stack {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 8px;
+      max-width: 340px;
     }
 
     .filter-chip {
+      width: 100%;
+      text-align: left;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--muted);
-      border-radius: 999px;
-      padding: 9px 15px;
-      font-size: 14px;
-      font-weight: 500;
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 600;
       cursor: pointer;
       transition: all 0.2s ease;
     }
@@ -145,10 +148,25 @@
       color: #ffffff;
     }
 
+    .section-label {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 8px 0 14px;
+    }
+
     .posts-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
       gap: 18px;
+    }
+
+    .archive-section {
+      margin-top: 44px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border);
     }
 
     .post-card {
@@ -260,6 +278,9 @@
     }
 
     @media (max-width: 640px) {
+      .category-stack {
+        max-width: 100%;
+      }
       .post-card {
         padding: 18px;
         border-radius: 22px;
@@ -274,29 +295,34 @@
         <div class="eyebrow">Steve Tagzóna</div>
         <h1 class="page-title">Bejegyzések</h1>
         <p class="page-lead">
-          A forrásoldalak legfrissebb magyar nyelvű bejegyzései és kategóriái automatikusan szinkronizálva.
+          Legfeljebb 10 friss bejegyzés kategóriánként, a többi elem automatikusan az Archívumba kerül.
         </p>
       </div>
     </header>
 
-    <section class="toolbar" aria-label="Bejegyzések szűrése">
-      <div id="categoryChips" class="chip-row">
-        <button class="filter-chip active" data-category="all" type="button">Összes</button>
-        <button class="filter-chip" data-category="Újdonságok" type="button">Újdonságok</button>
-      </div>
+    <section class="toolbar" aria-label="Kategóriák">
+      <div id="categoryChips" class="category-stack"></div>
     </section>
 
     <main>
+      <div id="activeSectionLabel" class="section-label">Aktív bejegyzések (max. 10)</div>
       <div id="postsGrid" class="posts-grid"></div>
       <div id="emptyState" class="empty-state">
         Nincs megjeleníthető bejegyzés ebben a kategóriában.
       </div>
+
+      <section id="archiveSection" class="archive-section" style="display:none;">
+        <div class="section-label">Archívum</div>
+        <div id="archiveGrid" class="posts-grid"></div>
+      </section>
     </main>
   </div>
 
   <script>
     (function initEditorialArchive() {
+      const MAX_VISIBLE_POSTS = 10;
       const ARCHIVE_STORAGE_KEY = "steve_posts_archive_v1";
+      const SELECTED_POST_KEY = "steve_selected_post_v1";
       const FEED_ENDPOINT = "./bejegyzesek.json";
 
       const BASE_POSTS = [
@@ -318,10 +344,12 @@
       ];
 
       const gridEl = document.getElementById("postsGrid");
+      const archiveSectionEl = document.getElementById("archiveSection");
+      const archiveGridEl = document.getElementById("archiveGrid");
       const emptyEl = document.getElementById("emptyState");
       const chipsWrap = document.getElementById("categoryChips");
 
-      let activeCategory = "all";
+      let activeCategory = "Újdonságok";
       let postsState = [...BASE_POSTS];
       let remoteCategories = [];
 
@@ -333,22 +361,27 @@
         return Number.isNaN(parsed) ? 0 : parsed;
       }
 
-      function renderCategoryChips() {
-        if (!chipsWrap) return;
+      function getCategories() {
         const set = new Set(["Újdonságok", ...remoteCategories]);
         postsState.forEach((p) => {
           if (p.category) set.add(p.category);
         });
+        return Array.from(set);
+      }
 
-        const categories = Array.from(set);
-        chipsWrap.innerHTML = [
-          `<button class="filter-chip ${activeCategory === "all" ? "active" : ""}" data-category="all" type="button">Összes</button>`,
-          ...categories.map((cat) => {
+      function renderCategoryChips() {
+        if (!chipsWrap) return;
+        const categories = getCategories();
+        if (!categories.includes(activeCategory)) {
+          activeCategory = categories[0] || "Újdonságok";
+        }
+        chipsWrap.innerHTML = categories
+          .map((cat) => {
             const safe = String(cat).replace(/"/g, "&quot;");
             const isActive = activeCategory === cat ? "active" : "";
             return `<button class="filter-chip ${isActive}" data-category="${safe}" type="button">${cat}</button>`;
           })
-        ].join("");
+          .join("");
       }
 
       function mergePosts(incomingList) {
@@ -356,6 +389,10 @@
         [...postsState, ...(Array.isArray(incomingList) ? incomingList : [])].forEach((raw) => {
           if (!raw || !raw.id || !raw.title) return;
           const existing = byId.get(raw.id);
+          const bodyArr = Array.isArray(raw.body) && raw.body.length
+            ? raw.body
+            : (existing?.body || (raw.summary ? [raw.summary] : []));
+
           const merged = {
             ...(existing || {}),
             ...raw,
@@ -364,7 +401,7 @@
             image: raw.image || raw.cover || existing?.image || "",
             video: raw.video || existing?.video || "",
             poster: raw.poster || raw.image || existing?.poster || "",
-            body: Array.isArray(raw.body) && raw.body.length ? raw.body : (existing?.body || [raw.summary || ""])
+            body: bodyArr
           };
           byId.set(raw.id, merged);
         });
@@ -396,38 +433,51 @@
 
       function openPostPage(post) {
         if (!post?.id) return;
+        try {
+          sessionStorage.setItem(SELECTED_POST_KEY, JSON.stringify(post));
+          localStorage.setItem(SELECTED_POST_KEY, JSON.stringify(post));
+        } catch (_) {}
         window.location.href = `./bejegyzes.html?id=${encodeURIComponent(post.id)}`;
       }
 
+      function createPostCard(post) {
+        const card = document.createElement("article");
+        card.className = "post-card";
+        card.innerHTML = `
+          <div>
+            ${buildCardMedia(post)}
+            <div class="post-meta">
+              <span class="post-tag">${post.category}</span>
+              <span class="post-date">${post.date || ""}</span>
+            </div>
+            <h2 class="post-title">${post.title}</h2>
+            <p class="post-summary">${post.summary || ""}</p>
+          </div>
+          <div class="post-footer">
+            <span>${post.readTime || "3 perc olvasás"}</span>
+            <span>Megnyitás</span>
+          </div>
+        `;
+        card.addEventListener("click", () => openPostPage(post));
+        return card;
+      }
+
       function renderPosts() {
-        const filtered = postsState.filter((post) => {
-          return activeCategory === "all" || post.category === activeCategory;
-        });
+        const filtered = postsState.filter((post) => post.category === activeCategory);
+        const visible = filtered.slice(0, MAX_VISIBLE_POSTS);
+        const archived = filtered.slice(MAX_VISIBLE_POSTS);
 
         gridEl.innerHTML = "";
-        filtered.forEach((post) => {
-          const card = document.createElement("article");
-          card.className = "post-card";
-          card.innerHTML = `
-            <div>
-              ${buildCardMedia(post)}
-              <div class="post-meta">
-                <span class="post-tag">${post.category}</span>
-                <span class="post-date">${post.date || ""}</span>
-              </div>
-              <h2 class="post-title">${post.title}</h2>
-              <p class="post-summary">${post.summary || ""}</p>
-            </div>
-            <div class="post-footer">
-              <span>${post.readTime || "3 perc olvasás"}</span>
-              <span>Megnyitás</span>
-            </div>
-          `;
-          card.addEventListener("click", () => openPostPage(post));
-          gridEl.appendChild(card);
-        });
+        visible.forEach((post) => gridEl.appendChild(createPostCard(post)));
+        emptyEl.classList.toggle("visible", visible.length === 0);
 
-        emptyEl.classList.toggle("visible", filtered.length === 0);
+        archiveGridEl.innerHTML = "";
+        if (archived.length > 0) {
+          archived.forEach((post) => archiveGridEl.appendChild(createPostCard(post)));
+          archiveSectionEl.style.display = "block";
+        } else {
+          archiveSectionEl.style.display = "none";
+        }
       }
 
       function hideEmbedErrorNotice() {
@@ -470,7 +520,7 @@
       chipsWrap?.addEventListener("click", (e) => {
         const btn = e.target.closest(".filter-chip");
         if (!btn) return;
-        activeCategory = btn.dataset.category || "all";
+        activeCategory = btn.dataset.category || "Újdonságok";
         renderCategoryChips();
         renderPosts();
       });
