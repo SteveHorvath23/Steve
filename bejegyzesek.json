@@ -1,5 +1,58 @@
 {
+  "categories": [
+    "Újdonságok",
+    "Rendszerek",
+    "CarPlay",
+    "AI",
+    "Hardver",
+    "Biztonság"
+  ],
   "posts": [
+    {
+      "id": "auto-aVBob25lIDIwIHJ1bW",
+      "timestamp": 1798807272000,
+      "category": "Rendszerek",
+      "date": "2027. jan. 1.",
+      "readTime": "3 perc olvasás",
+      "title": "Az iPhone 20 pletykák, a HomeView frissítés és az Apple 2026 legrosszabb pillanatai az AppleInsider Podcaston",
+      "summary": "Apple may have done a lot in 2026 and it may have released new categories of products like the iPhone Duo , but it wasn't all good. Here's where Apple arguably went wrong, plus...",
+      "image": "https://media.appleinsider.com/gallery/70445-148530-671-art-article-poster-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70445-148530-671-art-article-poster-xl.jpg",
+      "body": [
+        "Apple may have done a lot in 2026 and it may have released new categories of products like the iPhone Duo , but it wasn't all good. Here's where Apple arguably went wrong, plus the latest news of HomeView updates and of course all the iPhone 20 rumors on the AppleInsider Podcast. The iPhone Duo was just a rumor one year ago. Even between Christmas and the New Year, there isn't a day when Apple isn't in the news or affected by something that this. This week, there's the release of the third mount for the HomeView , the banning of certain Chinese processors, and a quite sudden rush of iPhone 20 rumors. Your hosts take you through what's important and what's not, but then it's time for part two of the 2026 Apple retrospective. Last time, it was all about the very many great releases and updates Apple made, so of course this time we have to go the other way. Continue Reading on AppleInsider"
+      ]
+    },
+    {
+      "id": "auto-SG93IGJlc3QgdG8gdX",
+      "timestamp": 1798805080000,
+      "category": "Rendszerek",
+      "date": "2027. jan. 1.",
+      "readTime": "3 perc olvasás",
+      "title": "How best to use cloud storage with Apple's Mac apps",
+      "summary": "If you're feeling the pinch when it comes to drive space on your Mac, you should really consider using cloud services. Here's how best to use them in macOS . Get more storage ca...",
+      "image": "https://media.appleinsider.com/gallery/70151-147864-icloudmac-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70151-147864-icloudmac-xl.jpg",
+      "body": [
+        "If you're feeling the pinch when it comes to drive space on your Mac, you should really consider using cloud services. Here's how best to use them in macOS . Get more storage capacity back by storing files in the cloud. Face it, 2026 has been a horrible year for the tech industry when it comes to hardware. The ongoing memory crisis caused by AI infrastructure demands has forced price rises on every bit of hardware you can buy. For people looking to upgrade, they will have had to reconsider buying tons of memory or lots of SSD storage. It'sn because those components have seen meteoric increases in price within months. Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-aHR0cHM6Ly93d3cubW",
+      "timestamp": 1798804809000,
+      "category": "CarPlay",
+      "date": "2027. jan. 1.",
+      "readTime": "3 perc olvasás",
+      "title": "A CarPlay Ultra bevezetése 2026-ban teljesen leállt",
+      "summary": "In May 2025, Apple launched CarPlay Ultra , the long-awaited next-generation version of CarPlay that it first previewed in 2022 . Unfortunately, it is now 2027 and CarPlay Ultra...",
+      "image": "https://images.macrumors.com/article-new/2026/02/Aston-Martin-CarPlay-Ultra-Screen.jpg",
+      "video": "",
+      "poster": "https://images.macrumors.com/article-new/2026/02/Aston-Martin-CarPlay-Ultra-Screen.jpg",
+      "body": [
+        "In May 2025, Apple launched CarPlay Ultra , the long-awaited next-generation version of CarPlay that it first previewed in 2022 . Unfortunately, it is now 2027 and CarPlay Ultra is still limited to select Aston Martin vehicles with six-figure price tags. CarPlay Ultra not expanding to any new vehicles in 2026 is a disappointing milestone, but hopefully the rollout continues this year. Related Roundup: CarPlay Tag: CarPlay Ultra Related Forum: HomePod, HomeView, CarPlay – Home & Auto Tech This article, \" CarPlay Ultra&#039;s Rollout Stalled Completely in 2026 \" first appeared on MacRumors.com Discuss this article in our forums"
+      ]
+    },
     {
       "id": "new-2027-01-01-init",
       "timestamp": 1798761600000,
@@ -10,6 +63,351 @@
       "summary": "A friss bejegyzések mostantól automatikusan, időrendben kerülnek fel az archívumba.",
       "body": [
         "Ez a bejegyzés a kezdőpontja az automata rendszernek. Minden újonnan érkezett elem a lista elejére kerül, a korábbi tartalmak pedig megmaradnak."
+      ]
+    },
+    {
+      "id": "auto-aHR0cHM6Ly85dG81bW",
+      "timestamp": 1798756046000,
+      "category": "AI",
+      "date": "2026. dec. 31.",
+      "readTime": "3 perc olvasás",
+      "title": "Az Apple részvényei 24%-os pluszban zárják a 2026-os évet, továbbra is a leghosszabb pozitív sorozatot 2014 óta",
+      "summary": "In a year marked by AI-related headwinds , component shortages , a CEO transition , and regulatory uncertainty , Apple closed 2026 as the best-performing company among its peers...",
+      "image": "https://9to5mac.com/wp-content/uploads/sites/6/2026/09/john-ternus-sep-2026-keynote.jpg?quality=82&#038;strip=all&#038;w=1600",
+      "video": "",
+      "poster": "https://9to5mac.com/wp-content/uploads/sites/6/2026/09/john-ternus-sep-2026-keynote.jpg?quality=82&#038;strip=all&#038;w=1600",
+      "body": [
+        "In a year marked by AI-related headwinds , component shortages , a CEO transition , and regulatory uncertainty , Apple closed 2026 as the best-performing company among its peers. Here are the details. more…"
+      ]
+    },
+    {
+      "id": "auto-SGFwcHkgTmV3IFllYX",
+      "timestamp": 1798754754000,
+      "category": "Újdonságok",
+      "date": "2026. dec. 31.",
+      "readTime": "3 perc olvasás",
+      "title": "Boldog új évet kívánunk mindannyiunktól, az AppleInsidertől",
+      "summary": "Thank you for being with AppleInsider through 2026, the year that so much changed for Apple. We'll be with you as 2027 starts, a year that's going to see the 20th anniversary of...",
+      "image": "https://media.appleinsider.com/gallery/70372-148357-000-lead-New-Year-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70372-148357-000-lead-New-Year-xl.jpg",
+      "body": [
+        "Thank you for being with AppleInsider through 2026, the year that so much changed for Apple. We'll be with you as 2027 starts, a year that's going to see the 20th anniversary of the iPhone . Don't forget to check your Apple Watch after midnight on New Year's Eve because if you're concentrating on fireworks outside, you'll miss Apple's animation. A year ago, Tim Cook was not only Apple CEO but publicly saying he wasn't going anywhere . The iPhone 17 Pro Max was a storm of a success, and we all still weren't sure whether we'd ever see an \" iPhone Fold .\" For that matter, we didn't know whether it was true that Apple had warehouses full of a \" HomePod with screen .\" Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-SGFja2VycyBhcmUgZX",
+      "timestamp": 1798750974000,
+      "category": "Hardver",
+      "date": "2026. dec. 31.",
+      "readTime": "3 perc olvasás",
+      "title": "Hackers are evolving unfinished iPhone malware on compromised websites",
+      "summary": "About 14 hours after exploit code for a Safari vulnerability went public, researchers spotted a compromised website using it and changing often to target iPhones running unpatch...",
+      "image": "https://media.appleinsider.com/gallery/70468-148544-iPhone-18-Pro-colors-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70468-148544-iPhone-18-Pro-colors-xl.jpg",
+      "body": [
+        "About 14 hours after exploit code for a Safari vulnerability went public, researchers spotted a compromised website using it and changing often to target iPhones running unpatched versions of iOS 27 . iPhone 18 Pro Security researchers at Report URI discovered the exploit kit, dubbed d0wnp0ur, on December 28. Over the next 55 hours, they documented at least 449 changes to the code as the attackers worked out the bugs. For nearly 11 hours, the attackers ran a series of tests on visitors' iPhones, with the devices reporting the results back to them. All someone had to do to encounter the malware was open an affected website. The exploit kit targets iPhones running iOS 27.0 and 27.2. Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-Rml2ZSBhcHBzIFdlcy",
+      "timestamp": 1798748901000,
+      "category": "AI",
+      "date": "2026. dec. 31.",
+      "readTime": "3 perc olvasás",
+      "title": "Öt alkalmazás, amit Wes Hilliard használ naponta: Indigo, Drafts, Streaks, Sequel és Foodnoms",
+      "summary": "I primarily use Apple first-party apps and avoid apps that replicate their function, but that doesn't mean I don't have some select go-to third-party tools I use daily. Here are...",
+      "image": "https://media.appleinsider.com/gallery/70315-148345-iPhone-Duo-Home-Screen-outer-display-dark-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70315-148345-iPhone-Duo-Home-Screen-outer-display-dark-xl.jpg",
+      "body": [
+        "I primarily use Apple first-party apps and avoid apps that replicate their function, but that doesn't mean I don't have some select go-to third-party tools I use daily. Here are my top five. Wesley relies on Apple apps first, but third-party apps fill in the blanks The 2010s was a decade filled with interesting and exciting app innovations in design and function. \"There's an app for that\" wasn't just Apple's 2009 marketing slogan and eventual meme, it was a reality created by the app marketplace. After 2020, the marketplace solidified as everyone seemingly figured out what a smartphone could and should do. Don't get me wrong, there are bright spots of innovative ideas, but the rush of fun new apps died down to a trickle. Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-VGhlcmUncyBhIG5ldy",
+      "timestamp": 1798741628000,
+      "category": "Újdonságok",
+      "date": "2026. dec. 31.",
+      "readTime": "3 perc olvasás",
+      "title": "There's a new ImageWriter II driver for modern Macs",
+      "summary": "Assuming you've got the right adapter and cabling, you can print to the ImageWriter II with your Mac. The project has built a CUPS driver that you compile yourself, which is the...",
+      "image": "https://media.appleinsider.com/gallery/70465-148540-theres_a_new_driver_for_the_imagewriter_ii_for_modern_macs-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70465-148540-theres_a_new_driver_for_the_imagewriter_ii_for_modern_macs-xl.jpg",
+      "body": [
+        "Assuming you've got the right adapter and cabling, you can print to the ImageWriter II with your Mac. The project has built a CUPS driver that you compile yourself, which is the easy part. The harder part in almost-2027 is finding a Keyspan USA-28X adapter to properly connect. https://github.com/codepoet80/Apple-ImageWriter2-ModernMac Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-SHVudGVyU21hcnQgWm",
+      "timestamp": 1798738339000,
+      "category": "Újdonságok",
+      "date": "2026. dec. 31.",
+      "readTime": "3 perc olvasás",
+      "title": "HunterSmart ZenTech Smart Fan áttekintése: Stílusos Apple otthoni kényelmi vezérlés",
+      "summary": "If you're looking for a smart ceiling fan with seamless Apple Home integration that works inside or out, HunterSmart ZenTech offers great Matter-compatible options. HunterSmart...",
+      "image": "https://media.appleinsider.com/gallery/70405-148432-Zentech-1-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70405-148432-Zentech-1-xl.jpg",
+      "body": [
+        "If you're looking for a smart ceiling fan with seamless Apple Home integration that works inside or out, HunterSmart ZenTech offers great Matter-compatible options. HunterSmart ZenTech Smart Fan review There are certain smart home products that are fairly straightforward in form and function. There's only so much you can say about a ceiling fan or set of blinds . I've been reviewing the ZenTech 5 Blade and ZenTech 3 Blade smart ceiling fans from HunterSmart. The biggest compliment I can give a smart home device like these is that they blend into the background of my home in form and function. Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-QUkgdHVybmVkIGFuIG",
+      "timestamp": 1798736580000,
+      "category": "AI",
+      "date": "2026. dec. 31.",
+      "readTime": "3 perc olvasás",
+      "title": "AI turned an iPhone into a record player using just its camera",
+      "summary": "Someone has been able to turn an iPhone's camera into a way to play music from a record, and it was all made possible by an AI that tracks each individual vinyl groove as the re...",
+      "image": "https://media.appleinsider.com/gallery/70463-148539-iPhone-17-Pro-camera-plateau-held-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70463-148539-iPhone-17-Pro-camera-plateau-held-xl.jpg",
+      "body": [
+        "Someone has been able to turn an iPhone's camera into a way to play music from a record, and it was all made possible by an AI that tracks each individual vinyl groove as the record spins. The iPhone 17 Pro Max's camera can play records, sort of We already knew that the iPhone 17 Pro Max had a great camera, but we didn't know that it could also be used to turn a spinning vinyl record into music with no record player in sight. Now, a proof of concept has shown that it absolutely can. Machine learning and math whiz Matt Beton is the one behind the project that uses GPT 6.3 Astra to make the magic happen. The process is a complicated one, but it all hinges on the iPhone's ability to capture high-fidelity video for the AI to work with. Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-MzIgeWVhcnMgb2YgZm",
+      "timestamp": 1798731780000,
+      "category": "Hardver",
+      "date": "2026. dec. 31.",
+      "readTime": "3 perc olvasás",
+      "title": "32 years of folds later, this iPhone Duo is still going strong",
+      "summary": "Amid concerns about iPhone Duo longevity, one test has put the foldable iPhone through more than 32 years of folding and unfolding tests, and while it is clearly wearing, it con...",
+      "image": "https://media.appleinsider.com/gallery/70461-148536-iPhone-Duo-tent-standing-duo-sign-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70461-148536-iPhone-Duo-tent-standing-duo-sign-xl.jpg",
+      "body": [
+        "Amid concerns about iPhone Duo longevity, one test has put the foldable iPhone through more than 32 years of folding and unfolding tests, and while it is clearly wearing, it continues to function just as well as it did on day one. The iPhone Duo's hinge and screen have definitely passed the test Ever since the iPhone Duo was released in October 2026, questions have been asked about its durability amid reports of failing displays and suspect hinges . But after almost 1.5 million folds, CNET's iPhone Duo is still working, with its display showing no sign of any of the issues early adopters had been worried about. CNET has been putting the iPhone Duo through its paces for weeks at this point. It's been folded 20,000 times a day using a machine that has, itself, at times needed to be repaired. But the iPhone Duo continues to soldier on. Continue Reading on AppleInsider | Discuss on our Forum"
+      ]
+    },
+    {
+      "id": "auto-U2F2ZSAkMSwwMDAgb2",
+      "timestamp": 1798731574000,
+      "category": "Hardver",
+      "date": "2026. dec. 31.",
+      "readTime": "3 perc olvasás",
+      "title": "Csak ma takarítson meg 1000 dollárt az Apple M5 Max MacBook Pro készülékén",
+      "summary": "Today is the last day to save $1,000 on Apple's loaded 16-inch MacBook Pro with 128GB of RAM. Plus, grab deals on M6 14-inch models from $1,849. Save $1,000 today only on an M5...",
+      "image": "https://media.appleinsider.com/gallery/70460-148538-m5-max-save-up-to-1000-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70460-148538-m5-max-save-up-to-1000-xl.jpg",
+      "body": [
+        "Today is the last day to save $1,000 on Apple's loaded 16-inch MacBook Pro with 128GB of RAM. Plus, grab deals on M6 14-inch models from $1,849. Save $1,000 today only on an M5 Max MacBook Pro - Image credit: Apple B&H's year-end MacBook Pro sale is coming to a close, but you can still grab discounts of up to $1,000 off for a few more hours. A top pick is this loaded 16-inch MacBook Pro with Apple's M5 Max chip, 128GB of unified memory, and 4TB of storage that's marked down to $6,999 , a $1,000 price discount. Save $1,000 on M5 Max MacBook Pro Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-SWYgeW91IGdvdCBpbi",
+      "timestamp": 1798730970000,
+      "category": "AI",
+      "date": "2026. dec. 31.",
+      "readTime": "3 perc olvasás",
+      "title": "If you got in on the 2019 Siri privacy suit, second payments are arriving",
+      "summary": "A „Lopez Voice Assistant”-től ma kapott kifizetések nem a sokkal újabb Siri AI marketing csoportos akcióból származnak, hanem a 2019-ben elszámolt kémkedési vádakért. Ne izguljo...",
+      "image": "https://photos5.appleinsider.com/gallery/63504-132000-62189-128874-59938-122890-siriiphone16wwdc-xl-xl-xl.jpg",
+      "video": "",
+      "poster": "https://photos5.appleinsider.com/gallery/63504-132000-62189-128874-59938-122890-siriiphone16wwdc-xl-xl-xl.jpg",
+      "body": [
+        "A „Lopez Voice Assistant”-től ma kapott kifizetések nem a sokkal újabb Siri AI marketing csoportos akcióból származnak, hanem a 2019-ben elszámolt kémkedési vádakért. Ne izguljon azonban, 20 dollárnál többet nem láttunk. https://www.lopezvoiceassistantsettlement.com Olvasson tovább az AppleInsideren | Vitass meg fórumainkon"
+      ]
+    },
+    {
+      "id": "auto-Rmlyc3QgQ2xhdWRlIE",
+      "timestamp": 1798730758000,
+      "category": "AI",
+      "date": "2026. dec. 31.",
+      "readTime": "3 perc olvasás",
+      "title": "First Claude Desktop data stealer deletion opened the door for a second",
+      "summary": "Mac users who installed Anthropic's first privacy fix for Claude Desktop need another update to remove a second device fingerprinter. Claude AI on the Mac Anthropic's December 2...",
+      "image": "https://media.appleinsider.com/gallery/70459-148537-IMG_0664-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70459-148537-IMG_0664-xl.jpg",
+      "body": [
+        "Mac users who installed Anthropic's first privacy fix for Claude Desktop need another update to remove a second device fingerprinter. Claude AI on the Mac Anthropic's December 28 update to Claude Desktop removed an undisclosed device scanner called Umber Finch. The same release, version 20.3155.2, still contained another fingerprinting tool called Glistening Summit. Glistening Summit could collect information used to create a browser fingerprint , including the graphics hardware a browser reports and how it renders a test image. The fingerprinter was disabled by default in the installed copy, and it's unclear whether it ever transmitted user data to Anthropic. LiteLoaderCC's code analysis found that Anthropic removed Glistening Summit's bundled code from Mac and Windows in version 20.10192.1, dated December 29 in its release notes . Claude Desktop can also load code directly from Claude'"
+      ]
+    },
+    {
+      "id": "auto-V2hhdCdzIG9uIHlvdX",
+      "timestamp": 1798727894000,
+      "category": "Hardver",
+      "date": "2026. dec. 31.",
+      "readTime": "3 perc olvasás",
+      "title": "What's on your desk in 2026, Andrew Orr?",
+      "summary": "My interest in automating things on my iPad has gradually extended to the rest of my apartment. I've also been reevaluating how much technology I actually need. Image Playground...",
+      "image": "https://media.appleinsider.com/gallery/70139-147827-IMG_0158-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70139-147827-IMG_0158-xl.jpg",
+      "body": [
+        "My interest in automating things on my iPad has gradually extended to the rest of my apartment. I've also been reevaluating how much technology I actually need. Image Playground: \"Make it glitchy. No, like cyberpunk.\" I've spent quite a bit of time thinking about minimalism over the years, although my interest has little to do with aesthetics. My laundry baskets are cardboard boxes, after all. Earlier in 2026, I put together an emergency go bag and figured out the bare minimum I'd need in various situations. I've started applying the same mindset to my devices, looking at where their capabilities overlap and what I actually need each one to do. On my desk, I'm still using an 11-inch M4 iPad Pro as my main computer. I can write an article, draw something with my Apple Pencil Pro , or spend an evening trying to predict the date of an Apple Event . Continue Reading on AppleInsider | Discuss"
+      ]
+    },
+    {
+      "id": "auto-aVBob25lIDIwIFByby",
+      "timestamp": 1798724883000,
+      "category": "Hardver",
+      "date": "2026. dec. 31.",
+      "readTime": "3 perc olvasás",
+      "title": "iPhone 20 Pro's display may play with refraction, but only a little",
+      "summary": "A new report suggests that the iPhone 20 Pro will use quad-curved glass refraction to make the display appear larger than it really is. We have doubts. The 20th-anniversary iPho...",
+      "image": "https://media.appleinsider.com/gallery/68439-144219-iPhone-Air-glass-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/68439-144219-iPhone-Air-glass-xl.jpg",
+      "body": [
+        "A new report suggests that the iPhone 20 Pro will use quad-curved glass refraction to make the display appear larger than it really is. We have doubts. The 20th-anniversary iPhone's glass is going to be curvier than most The iPhone 20 Pro, Apple's 20th-anniversary iPhone , has long been rumored to have a quad-curved display . We might even have seen what the actual glass panel will look like, too. Now, a post on the X social network by leaker Ice Universe has used one of those glass panels to illustrate a theory. That theory is that the curve of the display's edges will use refraction to artificially extend the display beyond its physical boundary. Rumor Score: 🤔 Possible Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-TGVhayBzaG93cyBvZm",
+      "timestamp": 1798719895000,
+      "category": "Hardver",
+      "date": "2026. dec. 31.",
+      "readTime": "3 perc olvasás",
+      "title": "A szivárgás megmutatja az iPhone 20 Pro felújított MagSafe töltőtekercset",
+      "summary": "Following rumors that the iPhone 20 would use a new MagSafe charger, a new leak has shown what is thought to be a revamped wireless charging coil and magnet arrangement for the...",
+      "image": "https://media.appleinsider.com/gallery/70457-148535-Untitled-6-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70457-148535-Untitled-6-xl.jpg",
+      "body": [
+        "Following rumors that the iPhone 20 would use a new MagSafe charger, a new leak has shown what is thought to be a revamped wireless charging coil and magnet arrangement for the more premium iPhone 20 Pro model instead. This may be the iPhone 20 Pro's new MagSafe setup. Image credit: Fixed Focus Digital A recent Weibo post by the leaker Fixed Focus Digital claimed that there would be a number of upgrades when the iPhone 20 goes on sale in early 2027. But the same leaker has now also shared a photo of what is claimed to be the MagSafe charger that will be used in the iPhone 20 Pro. This new Weibo post says that Apple's 20th-anniversary iPhone will get a new MagSafe wireless charging coil module. The post goes on to say that the new setup will feature an integrated magnetic ring and a wireless charging coil. Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-RnJvbSBSU1MgdG8gQU",
+      "timestamp": 1798663745000,
+      "category": "AI",
+      "date": "2026. dec. 30.",
+      "readTime": "3 perc olvasás",
+      "title": "From RSS to AI, five apps Andrew Orr uses every day on his iPhone & iPad",
+      "summary": "I use my iPhone and iPad for everything from keeping up with the news to tinkering with my own software. Five apps in particular have become part of my daily routine. Five apps...",
+      "image": "https://media.appleinsider.com/gallery/70364-148335-Icon-apps-five-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70364-148335-Icon-apps-five-xl.jpg",
+      "body": [
+        "I use my iPhone and iPad for everything from keeping up with the news to tinkering with my own software. Five apps in particular have become part of my daily routine. Five apps I use daily Minor annoyances add up when you're opening an app multiple times a day, and eventually I start looking for something better. More features don't necessarily make for better software, especially when they come at the expense of a well-designed interface. My interest in automation has also grown in 2026. I've gone from building shortcuts on my iPad to experimenting with software development and autonomous agents. I'm willing to pay for good software, including subscriptions when they're justified. Independent developers often offer excellent alternatives to apps from much larger companies. Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-U3RhbmRvdXQgRGlzcG",
+      "timestamp": 1798660305000,
+      "category": "Hardver",
+      "date": "2026. dec. 30.",
+      "readTime": "3 perc olvasás",
+      "title": "Kiemelkedő kijelző értékelés: Fantasztikus hordozható monitor, de nagyon drága",
+      "summary": "If you already own an iPad , it's hard to justify a pricey portable display. The new 16-inch Standout Display may just be cool enough to make it worth it. Standout Display revie...",
+      "image": "https://media.appleinsider.com/gallery/68600-148070-Standout-at-Apple-Park-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/68600-148070-Standout-at-Apple-Park-xl.jpg",
+      "body": [
+        "If you already own an iPad , it's hard to justify a pricey portable display. The new 16-inch Standout Display may just be cool enough to make it worth it. Standout Display review: I used the Standout Display at WWDC I first saw the Standout Display at CES 2026. It was just in the corner of a room with a half-dozen other newly announced products, but it immediately caught my attention. The display was so vibrant and bright, and the unique design, quite literally, stood out. Now, almost a year later, the product is ready to launch. Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-aVBob25lIG1hbHdhcm",
+      "timestamp": 1798658083000,
+      "category": "Rendszerek",
+      "date": "2026. dec. 30.",
+      "readTime": "3 perc olvasás",
+      "title": "iPhone malware hides data in big company logos",
+      "summary": "An iPhone data stealer has been found to hide some data it needs in plain sight, with the malware hiding server addresses inside major corporate logo graphics. Update your iOS t...",
+      "image": "https://media.appleinsider.com/gallery/70444-148506-70074-147707-69184-145950-iphoneunlockedheader-xl-xl-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70444-148506-70074-147707-69184-145950-iphoneunlockedheader-xl-xl-xl.jpg",
+      "body": [
+        "An iPhone data stealer has been found to hide some data it needs in plain sight, with the malware hiding server addresses inside major corporate logo graphics. Update your iOS today. New iPhone malware has been found that reads server addresses from images. Attacks against iPhone users are becoming more common , with online criminals needing to come up with new attack vectors to avoid being spotted. Sometimes, the methods they use can be very unexpected. A breakdown of a malware campaign , referred to by iVerify as P7, reveals a novel method for control. The malware collects useful data, then it then sends that off to servers controlled by the attacker. Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-V2hhdCBkYXRlIHdpbG",
+      "timestamp": 1798656305000,
+      "category": "Újdonságok",
+      "date": "2026. dec. 30.",
+      "readTime": "3 perc olvasás",
+      "title": "Melyik dátumot választja John Ternus az Apple WWDC 2027-re?",
+      "summary": "We're in an era when anything can change for Apple, with its new CEO wanting more products and more updates, and even moving WWDC from its traditional June date is not off the t...",
+      "image": "https://media.appleinsider.com/gallery/70443-148505-WWDC-template-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70443-148505-WWDC-template-xl.jpg",
+      "body": [
+        "We're in an era when anything can change for Apple, with its new CEO wanting more products and more updates, and even moving WWDC from its traditional June date is not off the table. There will also be a new graphic for WWDC - image credit: Apple. It was of course planned long before John Ternus took over from Tim Cook as Apple CEO, but 2026 saw the company shake up its iPhone launch. For the first time since 2011 when the iPhone launch moved to September or sometimes October, Apple split it in two . The iPhone launch had become one of just two times every year that Apple was guaranteed to have a major event. The other is WWDC, which has run under that name since 1990. Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-U25hcGNoYXQgc2V0dG",
+      "timestamp": 1798653324000,
+      "category": "Biztonság",
+      "date": "2026. dec. 30.",
+      "readTime": "3 perc olvasás",
+      "title": "A Snapchat 500 millió dolláros kifizetéssel rendezi a gyermekbiztonsági vádakat",
+      "summary": "US Attorneys General have agreed to a $500 million settlement from Snap, Inc over the protection of children on social media, plus a commitment to new safeguarding features. Sna...",
+      "image": "https://media.appleinsider.com/gallery/70441-148504-000-lead-Snapchat-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70441-148504-000-lead-Snapchat-xl.jpg",
+      "body": [
+        "US Attorneys General have agreed to a $500 million settlement from Snap, Inc over the protection of children on social media, plus a commitment to new safeguarding features. Snapchat on an iPhone. Following Meta's settlement over a teen social hygiene lawsuit in August 2026 , Snapchat's parent company has agreed terms with 38 US Attorneys General over failures to protect children. According to BBC News , the agreement will initially see the firm paying $350 million, but over the next eight years, the total could rise if more states also agree to the settlement. \"Today's agreement introduces stronger protections for teens and more control for parents,\" said Zachary Briers, General Counsel of Snap Inc in a statement . \"We're grateful to the bipartisan group of Attorneys General for working with us to reach this agreement.\" Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-WWVzLCBBcHBsZSBpcy",
+      "timestamp": 1798652096000,
+      "category": "Hardver",
+      "date": "2026. dec. 30.",
+      "readTime": "3 perc olvasás",
+      "title": "Yes, Apple is paying a lot more for RAM in 2027 but not because of deals today",
+      "summary": "Memory prices will continue to skyrocket in early 2027, but the \"news\" on Wednesday that Apple has agreed to pay more for iPhone RAM is an echo of the actual deal, which was mon...",
+      "image": "https://media.appleinsider.com/gallery/70439-148501-41908-81271-RAM-pile-xl-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/70439-148501-41908-81271-RAM-pile-xl-xl.jpg",
+      "body": [
+        "Memory prices will continue to skyrocket in early 2027, but the \"news\" on Wednesday that Apple has agreed to pay more for iPhone RAM is an echo of the actual deal, which was months ago. Memory prices are still a problem One of the big issues of 2026 was the continuing global memory crisis , with supply unable to meet the increased demand from AI infrastructure buildouts. It was a big enough problem to force companies including Apple into raising the prices of its products. Heading into 2027, the memory situation is not going to improve in the near term. But you don't need a crystal ball for that, based on previous reporting and wild guesswork. Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-SG93IGFuZCB3aHkgdG",
+      "timestamp": 1797611499000,
+      "category": "Újdonságok",
+      "date": "2026. dec. 18.",
+      "readTime": "3 perc olvasás",
+      "title": "How and why the famous '1984' ad was really first shown in 1983",
+      "summary": "It's the iconic Apple ad, the Ridley Scott-directed Macintosh spot that famously was shown first and once during the 1984 Super Bowl — except that's not quite true. \"1984\" You k...",
+      "image": "https://photos5.appleinsider.com/gallery/46542-90717-000-lead-1984-ad-xl.jpg",
+      "video": "",
+      "poster": "https://photos5.appleinsider.com/gallery/46542-90717-000-lead-1984-ad-xl.jpg",
+      "body": [
+        "It's the iconic Apple ad, the Ridley Scott-directed Macintosh spot that famously was shown first and once during the 1984 Super Bowl — except that's not quite true. \"1984\" You know it well — and if you don't, Epic Games has been parodying it . The \"1984\" ad is the one that shows an athlete throwing her sledgehammer to break a screen playing a \"Big Brother\" kind of speech. It's just that the ad was not shown first on January 22, 1984, during the Super Bowl XVIII, and it was not only aired the once that legend insists. It is true that following the Super Bowl, Apple did not air the full version again — and didn't need to, since countless news programs aired it for them. Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-Q2hhbm5lbCBmbGlwcG",
+      "timestamp": 1794455757000,
+      "category": "Rendszerek",
+      "date": "2026. nov. 12.",
+      "readTime": "3 perc olvasás",
+      "title": "Csatornaváltás: Alternatív Plex-kliensek tvOS-hez, iOS-hez, macOS-hez",
+      "summary": "If you have a Plex server, you don't have to be tied to using a Plex client with it. Try these alternatives to improve your content viewing experience. Plex logo For anyone want...",
+      "image": "https://media.appleinsider.com/gallery/69743-146987-68160-143673-68093-143536-67688-142663-49179-96017-plex-header-xl-xl-xl-xl-xl.jpg",
+      "video": "",
+      "poster": "https://media.appleinsider.com/gallery/69743-146987-68160-143673-68093-143536-67688-142663-49179-96017-plex-header-xl-xl-xl-xl-xl.jpg",
+      "body": [
+        "If you have a Plex server, you don't have to be tied to using a Plex client with it. Try these alternatives to improve your content viewing experience. Plex logo For anyone wanting to have a NAS or a home server that they can stream their collection of movies and TV shows from whenever they want, Plex is still one of the heavyweight options. It may not necessarily be the best or the most efficient, but it's one of the more prevalent options out there. That is, unless you're prepared to set up something like Jellyfin instead, but that's another article . More likely, if you're on a Plex lifetime plan before the price increase , you're probably going to stick with it for a few more years. Continue Reading on AppleInsider | Discuss on our Forums"
+      ]
+    },
+    {
+      "id": "auto-UmVwdXJwb3NpbmcgTW",
+      "timestamp": 1777031006000,
+      "category": "Újdonságok",
+      "date": "2026. ápr. 24.",
+      "readTime": "3 perc olvasás",
+      "title": "Repurposing Macs: How to get more out of your obsolete hardware",
+      "summary": "If you've upgraded to a new Mac , don't throw away your old one. Here are some ideas of things you can do to get more out of your older Apple desktop. The 2018 Mac mini may be '...",
+      "image": "https://photos5.appleinsider.com/gallery/66639-139890-2018macmini-xl.jpg",
+      "video": "",
+      "poster": "https://photos5.appleinsider.com/gallery/66639-139890-2018macmini-xl.jpg",
+      "body": [
+        "If you've upgraded to a new Mac , don't throw away your old one. Here are some ideas of things you can do to get more out of your older Apple desktop. The 2018 Mac mini may be 'Obsolete' but it still has its uses. Buying a new Mac or MacBook can be a thrill. The bump of speed, the extra memory and storage that's free of clutter, and the unscratched, clean casing can make most Mac users instantly happy. However, after drinking in all the potential of your new digital workspace, you'll soon be reminded that you still have your old one. After you've migrated your software and files over to your new daily driver, it may seem that there's little point in keeping your old one around. Continue Reading on AppleInsider | Discuss on our Forums"
       ]
     }
   ]
