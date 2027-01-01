@@ -25,21 +25,63 @@ function stripHtml(str = "") {
     .trim();
 }
 
+function looksHungarian(text = "") {
+  const t = text.toLowerCase();
+  if (/[áéíóöőúüű]/.test(t)) return true;
+  return /\b(és|hogy|a|az|frissítés|rendszer|biztonság|új|bejegyzés|készülék|alkalmazás)\b/.test(t);
+}
+
+async function translateToHungarian(text = "") {
+  const clean = stripHtml(text);
+  if (!clean) return "";
+  if (looksHungarian(clean)) return clean;
+
+  try {
+    const url =
+      "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hu&dt=t&q=" +
+      encodeURIComponent(clean.slice(0, 1200));
+    const res = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0" }
+    });
+    if (!res.ok) return clean;
+    const data = await res.json();
+    const translated = Array.isArray(data?.[0])
+      ? data[0].map((part) => part?.[0] || "").join("").trim()
+      : "";
+    return translated || clean;
+  } catch {
+    return clean;
+  }
+}
+
 function detectCategory(title = "", summary = "") {
   const text = `${title} ${summary}`.toLowerCase();
-  if (/\b(security|patch|exploit|vulnerability|privacy|rapid security|cve|breach)\b/.test(text)) {
+  if (/\b(biztonság|sebezhetőség|javítás|adatvédelem|security|patch|exploit|vulnerability|privacy|cve)\b/.test(text)) {
     return "Biztonság";
   }
-  if (/\b(ios|ipados|macos|watchos|visionos|tvos|beta|rc|safari|firmware|update)\b/.test(text)) {
+  if (/\b(ios|ipados|macos|watchos|visionos|tvos|rendszer|frissítés|béta|safari|update|beta)\b/.test(text)) {
     return "Rendszerek";
   }
-  if (/\b(ai|siri|apple intelligence|llm|model|neural|m[4-7]|chip|silicon|gpu)\b/.test(text)) {
+  if (/\b(ai|mesterséges intelligencia|siri|modell|chip|neuron|intelligence|llm|neural|m[4-7]|silicon)\b/.test(text)) {
     return "AI";
   }
-  if (/\b(iphone|ipad|macbook|imac|mac mini|mac studio|watch|airpods|display|oled|pro)\b/.test(text)) {
+  if (/\b(iphone|ipad|macbook|imac|mac mini|mac studio|watch|airpods|kijelző|oled|pro|hardver)\b/.test(text)) {
     return "Hardver";
   }
   return "Újdonságok";
+}
+
+function extractMedia(block = "") {
+  const enclosureImg = (block.match(/<enclosure[^>]*url=["']([^"']+\.(?:jpg|jpeg|png|webp))["']/i) || [])[1] || "";
+  const mediaContentImg = (block.match(/<media:content[^>]*url=["']([^"']+\.(?:jpg|jpeg|png|webp))["']/i) || [])[1] || "";
+  const imgTag = (block.match(/<img[^>]*src=["']([^"']+)["']/i) || [])[1] || "";
+
+  const enclosureVid = (block.match(/<enclosure[^>]*url=["']([^"']+\.(?:mp4|webm|mov|m3u8))["']/i) || [])[1] || "";
+  const mediaContentVid = (block.match(/<media:content[^>]*url=["']([^"']+\.(?:mp4|webm|mov|m3u8))["']/i) || [])[1] || "";
+
+  const image = enclosureImg || mediaContentImg || imgTag || "";
+  const video = enclosureVid || mediaContentVid || "";
+  return { image, video, poster: image };
 }
 
 function formatHuDate(ts) {
@@ -50,36 +92,42 @@ function formatHuDate(ts) {
   }).format(new Date(ts));
 }
 
-function parseFeedItems(xml) {
+async function parseFeedItems(xml) {
   const items = [];
   const blocks = xml.match(/<(item|entry)[\s\S]*?<\/\1>/gi) || [];
 
-  for (const block of blocks.slice(0, 25)) {
-    const title = stripHtml((block.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "");
-    const desc = stripHtml(
+  for (const block of blocks.slice(0, 15)) {
+    const rawTitle = stripHtml((block.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "");
+    const rawDesc = stripHtml(
       (block.match(/<(description|summary|content)[^>]*>([\s\S]*?)<\/\1>/i) || [])[2] || ""
     );
     const pubDate =
       (block.match(/<(pubDate|updated|published)[^>]*>([\s\S]*?)<\/\1>/i) || [])[2] || "";
     const guid = stripHtml(
-      (block.match(/<(guid|id)[^>]*>([\s\S]*?)<\/\1>/i) || [])[2] || title
+      (block.match(/<(guid|id)[^>]*>([\s\S]*?)<\/\1>/i) || [])[2] || rawTitle
     );
     const ts = Date.parse(pubDate) || Date.now();
 
-    if (!title) continue;
+    if (!rawTitle) continue;
 
-    const shortSummary = desc.length > 180 ? `${desc.slice(0, 177).trim()}...` : desc;
+    const titleHu = await translateToHungarian(rawTitle);
+    const descHu = await translateToHungarian(rawDesc.slice(0, 600));
+    const summaryHu = descHu.length > 180 ? `${descHu.slice(0, 177).trim()}...` : descHu;
+    const media = extractMedia(block);
     const id = `auto-${Buffer.from(guid).toString("base64url").slice(0, 18)}`;
 
     items.push({
       id,
       timestamp: ts,
-      category: detectCategory(title, shortSummary),
+      category: detectCategory(`${rawTitle} ${titleHu}`, `${rawDesc} ${summaryHu}`),
       date: formatHuDate(ts),
       readTime: "3 perc olvasás",
-      title,
-      summary: shortSummary || "Friss rendszer- és termékösszefoglaló.",
-      body: [desc || shortSummary || "További részletek a kiadási összefoglalóban."]
+      title: titleHu,
+      summary: summaryHu || "Friss magyar nyelvű rendszer- és termékösszefoglaló.",
+      image: media.image,
+      video: media.video,
+      poster: media.poster,
+      body: [descHu || summaryHu || "Részletes összefoglaló a legfrissebb változásokról."]
     });
   }
 
@@ -104,7 +152,6 @@ function balanceCategories(posts) {
       if (needed === 0) break;
       if (candidate.category === cat) continue;
       if (counts[candidate.category] <= MIN_PER_CATEGORY) continue;
-
       counts[candidate.category] -= 1;
       candidate.category = cat;
       counts[cat] += 1;
@@ -147,7 +194,7 @@ async function run() {
       });
       if (!res.ok) continue;
       const xml = await res.text();
-      const fetchedItems = parseFeedItems(xml);
+      const fetchedItems = await parseFeedItems(xml);
 
       for (const item of fetchedItems) {
         if (!byId.has(item.id)) {
