@@ -27,7 +27,6 @@
   <script src="/steve.lock.js?v=20261231-1" defer></script>
   <script src="./fejlec.header.js" defer></script>
   <script src="./steve.footer.js" defer></script>
-  <script src="./video.js" defer></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -68,10 +67,11 @@
       min-height: 100%;
       padding-top: 0 !important;
       margin-top: 0 !important;
-      overflow-x: clip;
-      overflow-y: auto;
+      overflow-x: clip !important;
+      overflow-y: auto !important;
       -webkit-overflow-scrolling: touch;
-      touch-action: pan-y pinch-zoom;
+      touch-action: pan-y pinch-zoom !important;
+      position: static !important;
     }
 
     body {
@@ -82,9 +82,10 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
-      overflow-x: clip;
-      overflow-y: visible;
-      touch-action: pan-y pinch-zoom;
+      overflow-x: clip !important;
+      overflow-y: visible !important;
+      touch-action: pan-y pinch-zoom !important;
+      position: static !important;
       display: flex;
       flex-direction: column;
     }
@@ -94,7 +95,7 @@
       width: 100%;
       max-width: 860px;
       margin: 0 auto;
-      padding: calc(74px + env(safe-area-inset-top)) clamp(14px, 3vw, 24px) 56px;
+      padding: calc(64px + env(safe-area-inset-top)) clamp(14px, 3vw, 24px) 56px;
       order: 1;
     }
 
@@ -146,8 +147,7 @@
       margin-bottom: 20px;
     }
 
-    .article-media img,
-    .article-media video {
+    .article-media img {
       width: 100%;
       max-height: 520px;
       object-fit: cover;
@@ -184,11 +184,24 @@
     .fejlec-spacer,
     .site-header-spacer,
     [class*="header-spacer"],
-    [class*="nav-spacer"] {
+    [class*="nav-spacer"],
+    .steve-video-error,
+    .video-embed-error,
+    .embed-error-card,
+    [class*="embed-error"],
+    [class*="video-error"],
+    [class*="player-error"],
+    [id*="embed-error"],
+    [id*="video-error"],
+    [id*="player-error"] {
       display: none !important;
+      visibility: hidden !important;
       height: 0 !important;
+      min-height: 0 !important;
       margin: 0 !important;
       padding: 0 !important;
+      overflow: hidden !important;
+      pointer-events: none !important;
     }
 
     footer,
@@ -218,31 +231,45 @@
   </main>
 
   <script>
-    (function trimHeaderGap() {
-      function clean() {
-        document.documentElement.style.setProperty("padding-top", "0px", "important");
-        document.documentElement.style.setProperty("margin-top", "0px", "important");
-        document.body.style.setProperty("padding-top", "0px", "important");
-        document.body.style.setProperty("margin-top", "0px", "important");
+    (function unlockScrollAndKillVideoError() {
+      const ERROR_TEXT = "a videó nem tölthető be beágyazva ezen az eszközön";
 
-        const shell = document.querySelector(".article-shell");
-        if (!shell) return;
-        let prev = shell.previousElementSibling;
-        while (prev) {
-          const isHeader =
-            prev.tagName.toLowerCase() === "header" ||
-            prev.id === "steveHeader" ||
-            prev.classList.contains("steve-header");
-          if (!isHeader && (prev.textContent || "").trim() === "") {
-            prev.style.setProperty("display", "none", "important");
-            prev.style.setProperty("height", "0px", "important");
-            prev.style.setProperty("margin", "0px", "important");
-            prev.style.setProperty("padding", "0px", "important");
-          }
-          prev = prev.previousElementSibling;
+      function clean() {
+        const h = document.documentElement;
+        const b = document.body;
+        if (h) {
+          h.style.setProperty("padding-top", "0px", "important");
+          h.style.setProperty("margin-top", "0px", "important");
+          h.style.setProperty("overflow-x", "clip", "important");
+          h.style.setProperty("overflow-y", "auto", "important");
+          h.style.setProperty("position", "static", "important");
+          h.style.setProperty("height", "auto", "important");
+          h.style.setProperty("touch-action", "pan-y pinch-zoom", "important");
         }
+        if (b) {
+          b.style.setProperty("padding-top", "0px", "important");
+          b.style.setProperty("margin-top", "0px", "important");
+          b.style.setProperty("overflow-x", "clip", "important");
+          b.style.setProperty("overflow-y", "visible", "important");
+          b.style.setProperty("position", "static", "important");
+          b.style.setProperty("height", "auto", "important");
+          b.style.setProperty("top", "auto", "important");
+          b.style.setProperty("touch-action", "pan-y pinch-zoom", "important");
+        }
+
+        document.querySelectorAll("div, section, article, aside").forEach((el) => {
+          if (el === b || el === h || el.classList.contains("article-shell") || el.classList.contains("article-card")) return;
+          const txt = (el.textContent || "").toLowerCase().replace(/\s+/g, " ").trim();
+          if (txt.includes(ERROR_TEXT) && txt.length < 240) {
+            el.remove();
+          }
+        });
       }
+
       clean();
+      const observer = new MutationObserver(clean);
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+
       window.addEventListener("load", () => {
         clean();
         setTimeout(clean, 250);
@@ -320,14 +347,12 @@
         document.title = `${title} - Steve`;
         dateEl.textContent = post.date || "";
 
-        if (post.video) {
-          const posterAttr = post.poster ? ` poster="${String(post.poster).replace(/"/g, "&quot;")}"` : "";
-          mediaEl.innerHTML = `<video src="${String(post.video).replace(/"/g, "&quot;")}"${posterAttr} controls playsinline preload="metadata"></video>`;
-          mediaEl.style.display = "block";
-        } else if (post.image) {
-          mediaEl.innerHTML = `<img src="${String(post.image).replace(/"/g, "&quot;")}" alt="${title.replace(/"/g, "&quot;")}" />`;
+        const imgSrc = post.image || post.poster || "";
+        if (imgSrc) {
+          mediaEl.innerHTML = `<img src="${String(imgSrc).replace(/"/g, "&quot;")}" alt="${title.replace(/"/g, "&quot;")}" />`;
           mediaEl.style.display = "block";
         } else {
+          mediaEl.innerHTML = "";
           mediaEl.style.display = "none";
         }
 
