@@ -37,13 +37,15 @@
     :root {
       --bg: #f5f5f7;
       --surface: #ffffff;
-      --surface-2: #f0f1f5;
+      --surface-2: #f2f2f5;
       --text: #1d1d1f;
       --muted: #6e6e73;
       --accent: #0071e3;
-      --accent-soft: rgba(0, 113, 227, 0.11);
-      --border: rgba(0, 0, 0, 0.09);
-      --shadow: 0 14px 34px rgba(0, 0, 0, 0.07);
+      --accent-soft: rgba(0, 113, 227, 0.12);
+      --badge-bg: #fa233b;
+      --badge-text: #ffffff;
+      --border: rgba(0, 0, 0, 0.08);
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
     }
 
     body.theme-dark {
@@ -54,8 +56,10 @@
       --muted: #a1a1a6;
       --accent: #2997ff;
       --accent-soft: rgba(41, 151, 255, 0.16);
-      --border: rgba(255, 255, 255, 0.12);
-      --shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+      --badge-bg: #ff2d55;
+      --badge-text: #ffffff;
+      --border: rgba(255, 255, 255, 0.11);
+      --shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
     }
 
     *, *::before, *::after {
@@ -88,14 +92,14 @@
     .page-shell {
       flex: 1 0 auto;
       width: 100%;
-      max-width: 1180px;
+      max-width: 1280px;
       margin: 0 auto;
-      padding: calc(16px + env(safe-area-inset-top)) 20px 72px;
+      padding: calc(16px + env(safe-area-inset-top)) clamp(14px, 3vw, 28px) 72px;
       order: 1;
     }
 
     .hero-head {
-      margin-bottom: 16px;
+      margin-bottom: 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
@@ -113,7 +117,7 @@
     }
 
     .page-title {
-      font-size: clamp(32px, 5vw, 48px);
+      font-size: clamp(30px, 4.6vw, 46px);
       line-height: 1.06;
       font-weight: 700;
       letter-spacing: -0.03em;
@@ -122,7 +126,7 @@
     .page-lead {
       margin-top: 8px;
       max-width: 680px;
-      font-size: 16px;
+      font-size: clamp(14px, 1.5vw, 16px);
       line-height: 1.55;
       color: var(--muted);
     }
@@ -180,7 +184,7 @@
 
     .content-layout {
       display: grid;
-      grid-template-columns: 270px minmax(0, 1fr);
+      grid-template-columns: 260px minmax(0, 1fr);
       gap: 28px;
       align-items: start;
     }
@@ -223,46 +227,45 @@
     }
 
     .section-label {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.07em;
+      letter-spacing: 0.08em;
       color: var(--muted);
       margin-bottom: 14px;
     }
 
     .posts-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
     }
 
     .post-card {
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 20px;
-      border-radius: 24px;
+      padding: clamp(16px, 2vw, 24px);
+      border-radius: 28px;
       background: var(--surface);
       border: 1px solid var(--border);
       box-shadow: var(--shadow);
       cursor: pointer;
-      transition: transform 0.2s ease, border-color 0.2s ease;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      min-width: 0;
     }
 
     .post-card:hover {
-      transform: translateY(-3px);
+      transform: translateY(-4px);
       border-color: var(--accent);
     }
 
     .post-media {
       width: 100%;
-      aspect-ratio: 16 / 10;
-      border-radius: 18px;
+      aspect-ratio: 4 / 3;
+      border-radius: 20px;
       overflow: hidden;
       background: var(--surface-2);
-      margin-bottom: 14px;
+      margin-bottom: 18px;
     }
 
     .post-media img,
@@ -273,53 +276,42 @@
       display: block;
     }
 
-    .post-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .post-tag {
+    .post-badge {
       display: inline-flex;
       align-items: center;
-      padding: 5px 11px;
+      gap: 7px;
+      width: fit-content;
+      padding: 6px 14px;
       border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-size: 12px;
-      font-weight: 600;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-bottom: 14px;
     }
 
-    .post-date {
-      font-size: 12px;
-      color: var(--muted);
+    .post-badge.story {
+      background: var(--accent);
     }
 
     .post-title {
-      font-size: 20px;
-      line-height: 1.26;
+      font-size: clamp(20px, 2.1vw, 26px);
+      line-height: 1.18;
       font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-bottom: 8px;
+      letter-spacing: -0.025em;
+      margin-bottom: 12px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
-    .post-summary {
-      font-size: 14px;
-      line-height: 1.55;
+    .post-date {
+      margin-top: auto;
+      font-size: clamp(13px, 1.3vw, 15px);
+      font-weight: 500;
       color: var(--muted);
-    }
-
-    .post-footer {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--accent);
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
     }
 
     .archive-section {
@@ -374,6 +366,12 @@
       overflow: hidden !important;
     }
 
+    @media (max-width: 1120px) {
+      .posts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
     @media (max-width: 900px) {
       .content-layout {
         grid-template-columns: 1fr;
@@ -381,9 +379,31 @@
       }
       .category-stack {
         position: static;
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .filter-chip {
+        flex: 1 1 220px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .category-stack {
+        flex-direction: column;
+      }
+      .filter-chip {
+        flex: none;
       }
       .posts-grid {
         grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .post-card {
+        border-radius: 24px;
+      }
+      .post-media {
+        aspect-ratio: 16 / 11;
+        border-radius: 18px;
       }
     }
   </style>
@@ -502,7 +522,7 @@
 
   <script>
     (function initAppleHuArchive() {
-      const MAX_VISIBLE = 10;
+      const MAX_VISIBLE = 12;
       const POLL_MS = 60 * 1000;
       const STORAGE_KEY = "steve_apple_hu_posts_v1";
       const SEEN_IDS_KEY = "steve_seen_post_ids_v1";
@@ -529,6 +549,28 @@
       let posts = [];
       let latestNewPost = null;
       let hasInitialLoad = false;
+
+      function formatShortTitle(raw = "", maxLen = 72) {
+        const clean = String(raw || "")
+          .replace(/\s*[–—|:]\s*.*$/, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (clean.length <= maxLen) return clean;
+        const cut = clean.slice(0, maxLen);
+        const space = cut.lastIndexOf(" ");
+        return (space > 36 ? cut.slice(0, space) : cut).trim() + "…";
+      }
+
+      function badgeLabel(category = "") {
+        return category === "Apple Történetek" ? "Történetek" : "Szolgáltatások";
+      }
+
+      function badgeIcon(category = "") {
+        if (category === "Apple Történetek") {
+          return `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.5h-2v-6h2zm0-8h-2v-2h2z"/></svg>`;
+        }
+        return `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3H9a1 1 0 0 0-1 1v9.18A3.5 3.5 0 1 0 10 16.5V8h8v3.18A3.5 3.5 0 1 0 20 14.5V4a1 1 0 0 0-1-1z"/></svg>`;
+      }
 
       function runOneSignal(fn) {
         return new Promise((resolve) => {
@@ -574,7 +616,7 @@
       }
 
       async function showEnabledNotification() {
-        await sendSystemNotification("Steve - Official", {
+        await sendSystemNotification("Steve Tagzóna", {
           body: "Bekapcsoltad az értesítéseket.",
           tag: "steve-notify-enabled"
         });
@@ -698,21 +740,17 @@
           ? `<div class="post-media"><video src="${String(post.video).replace(/"/g, "&quot;")}"${posterAttr} muted playsinline preload="metadata"></video></div>`
           : post.image
             ? `<div class="post-media"><img src="${String(post.image).replace(/"/g, "&quot;")}" alt="${String(post.title || "").replace(/"/g, "&quot;")}" loading="lazy" /></div>`
-            : "";
+            : `<div class="post-media"></div>`;
 
+        const isStory = post.category === "Apple Történetek";
         card.innerHTML = `
-          <div>
-            ${mediaHtml}
-            <div class="post-meta">
-              <span class="post-tag">${post.category}</span>
-              <span class="post-date">${post.date || ""}</span>
-            </div>
-            <h2 class="post-title">${post.title}</h2>
-            <p class="post-summary">${post.summary || ""}</p>
+          ${mediaHtml}
+          <div class="post-badge ${isStory ? "story" : ""}">
+            ${badgeIcon(post.category)}
+            <span>${badgeLabel(post.category)}</span>
           </div>
-          <div class="post-footer">
-            <span>Megnyitás</span>
-          </div>
+          <h2 class="post-title">${formatShortTitle(post.title)}</h2>
+          <div class="post-date">${post.date || ""}</div>
         `;
         card.addEventListener("click", () => openPost(post));
         return card;
