@@ -69,10 +69,7 @@
 
       const origReplace = window.location.replace.bind(window.location);
       window.location.replace = function (url) {
-        if (
-          typeof url === "string" &&
-          url.includes("tartalmak.bejegyzesek.html")
-        ) {
+        if (typeof url === "string" && url.includes("tartalmak.bejegyzesek.html")) {
           window.SteveHomeNav.clearHomeBrowse();
           return origReplace(url);
         }
@@ -178,6 +175,8 @@
       flex: 1 0 auto;
       width: 100%;
       padding-top: calc(84px + env(safe-area-inset-top));
+      position: relative;
+      z-index: 2;
     }
 
     .view.active {
@@ -265,6 +264,15 @@
       margin: 0 auto 28px;
     }
 
+    .pill-btn,
+    .already-member button,
+    .btn-continue,
+    .btn-agree,
+    .btn-decline {
+      pointer-events: auto !important;
+      cursor: pointer;
+    }
+
     .pill-btn {
       display: inline-flex;
       align-items: center;
@@ -276,7 +284,6 @@
       padding: 12px 26px;
       font-size: 17px;
       font-weight: 500;
-      cursor: pointer;
     }
 
     .pill-btn:hover {
@@ -294,7 +301,6 @@
       border: 0;
       color: var(--blue);
       font-size: 17px;
-      cursor: pointer;
     }
 
     .how-section {
@@ -395,7 +401,6 @@
       color: #ffffff;
       font-size: 17px;
       font-weight: 600;
-      cursor: pointer;
     }
 
     .btn-continue.ready {
@@ -469,13 +474,6 @@
       gap: 14px;
       max-width: 520px;
       margin: 0 auto;
-      position: relative;
-      z-index: 10;
-    }
-
-    .btn-agree,
-    .btn-decline {
-      pointer-events: auto !important;
     }
 
     .btn-agree {
@@ -486,7 +484,6 @@
       color: #ffffff;
       font-size: 18px;
       font-weight: 600;
-      cursor: pointer;
     }
 
     .btn-decline {
@@ -497,7 +494,6 @@
       color: var(--blue);
       font-size: 18px;
       font-weight: 500;
-      cursor: pointer;
     }
 
     .agreement-actions-desktop { display: none; }
@@ -513,8 +509,6 @@
         justify-content: flex-end;
         gap: 14px;
         margin-top: 12px;
-        position: relative;
-        z-index: 10;
       }
       .agreement-actions-desktop .btn-decline,
       .agreement-actions-desktop .btn-agree {
@@ -647,7 +641,7 @@
   </section>
 
   <script>
-    (function initMediaSlots() {
+    (function initMediaSlotsAndViews() {
       const MEDIA_SLOTS = {
         authBadge:
           "https://appleseedcdn.apple.com/sp/assets/welcome/feedback-assistant-2x-573627001958fc948b70f8051b00697422a795ed9ee089590f1dc611ad0d4d56.png",
@@ -664,12 +658,52 @@
       if (authBadge) authBadge.src = MEDIA_SLOTS.authBadge;
       if (agreementBadge) agreementBadge.src = MEDIA_SLOTS.authBadge;
       if (privacyBadge) privacyBadge.src = MEDIA_SLOTS.privacyBadge;
+
+      function showView(viewId, mode) {
+        document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+        const target = document.getElementById(viewId);
+        if (target) target.classList.add("active");
+
+        const heading = document.getElementById("authHeading");
+        const status = document.getElementById("authStatus");
+        if (status) status.textContent = "";
+        if (heading && mode === "register") {
+          heading.textContent = "Hozzon létre fiókot a bétaszoftver-programhoz";
+        } else if (heading && mode === "login") {
+          heading.textContent = "Jelentkezzen be a bétaszoftver-programhoz használt fiókjába";
+        }
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+
+      document.addEventListener(
+        "click",
+        (e) => {
+          if (e.target.closest("#goRegisterBtn")) {
+            e.preventDefault();
+            showView("viewAuth", "register");
+            return;
+          }
+          if (e.target.closest("#goLoginBtn")) {
+            e.preventDefault();
+            showView("viewAuth", "login");
+          }
+        },
+        true
+      );
     })();
   </script>
 
   <script type="module">
     import { initializeApp, getApps } from "firebase/app";
-    import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
+    import {
+      getAuth,
+      setPersistence,
+      browserLocalPersistence,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      onAuthStateChanged,
+      signOut
+    } from "firebase/auth";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBslJIGxsZrgLF4oR71wE9OFbGibw4B-88",
@@ -683,18 +717,26 @@
 
     const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    const persistenceReady = setPersistence(auth, browserLocalPersistence).catch(() => {});
+
     const LIST_URL = "./tartalmak.bejegyzesek.html";
     const SESSION_DURATION_MS = 60 * 60 * 1000;
+
+    const formEl = document.getElementById("authForm");
+    const emailEl = document.getElementById("emailInput");
+    const passwordEl = document.getElementById("passwordInput");
+    const continueBtn = document.getElementById("continueBtn");
+    const statusEl = document.getElementById("authStatus");
+    const headingEl = document.getElementById("authHeading");
 
     let currentUser = null;
     let busy = false;
 
     function getEmail() {
-      const inputEmail = document.getElementById("emailInput")?.value || "";
       return (
         auth.currentUser?.email ||
         currentUser?.email ||
-        inputEmail ||
+        emailEl?.value ||
         localStorage.getItem("steve_last_auth_email") ||
         ""
       ).trim();
@@ -716,13 +758,6 @@
       document.getElementById(id)?.classList.add("active");
     }
 
-    function setAgreementBusy(state) {
-      busy = state;
-      document.querySelectorAll(".agree-trigger, .decline-trigger").forEach((btn) => {
-        btn.disabled = state;
-      });
-    }
-
     function goToList(user) {
       const u = user || auth.currentUser || currentUser;
       const email = u?.email || getEmail();
@@ -737,83 +772,119 @@
       window.location.replace(LIST_URL);
     }
 
-    async function handleAgree() {
-      if (busy) return;
-      setAgreementBusy(true);
-
-      const u = auth.currentUser || currentUser;
-      const email = getEmail();
-      const uid = u?.uid || "";
-
-      try {
-        if (email && window.SteveAgreement?.markAcceptedEmail) {
-          window.SteveAgreement.markAcceptedEmail(email, uid);
-        } else if (email) {
-          const norm = email.toLowerCase();
-          localStorage.setItem(
-            `steve_agreement_email_v1_${encodeURIComponent(norm)}`,
-            JSON.stringify({ accepted: true, email: norm, version: "2026-12", acceptedAt: Date.now() })
-          );
-          if (uid) localStorage.setItem(`steve_agreement_accepted_${uid}`, "1");
-        }
-      } catch (_) {}
-
-      goToList(u);
+    function updateContinueState() {
+      const ok = Boolean((emailEl?.value || "").trim() && (passwordEl?.value || "").length >= 6);
+      continueBtn?.classList.toggle("ready", ok);
     }
 
-    async function handleDecline() {
+    emailEl?.addEventListener("input", updateContinueState);
+    passwordEl?.addEventListener("input", updateContinueState);
+
+    formEl?.addEventListener("submit", async (e) => {
+      e.preventDefault();
       if (busy) return;
-      setAgreementBusy(true);
 
-      const u = auth.currentUser || currentUser;
-      try {
-        if (u?.uid) {
-          localStorage.removeItem(`steve_session_expires_${u.uid}`);
-          localStorage.removeItem(`steve_agreement_accepted_${u.uid}`);
-        }
-        await signOut(auth);
-      } catch (_) {}
+      const email = (emailEl?.value || "").trim();
+      const password = passwordEl?.value || "";
 
-      const statusEl = document.getElementById("authStatus");
-      if (statusEl) statusEl.textContent = "A szerződés elutasítása miatt kijelentkeztél.";
-      showView("viewLanding");
-      setAgreementBusy(false);
-    }
-
-    document.addEventListener("click", (e) => {
-      const agreeBtn = e.target.closest(".agree-trigger");
-      if (agreeBtn) {
-        e.preventDefault();
-        e.stopPropagation();
-        handleAgree();
+      if (!email || password.length < 6) {
+        if (statusEl) statusEl.textContent = "Adj meg érvényes e-mail-címet és legalább 6 karakteres jelszót.";
         return;
       }
-      const declineBtn = e.target.closest(".decline-trigger");
-      if (declineBtn) {
-        e.preventDefault();
-        e.stopPropagation();
-        handleDecline();
+
+      busy = true;
+      if (continueBtn) continueBtn.disabled = true;
+      if (statusEl) statusEl.textContent = "Ellenőrzés…";
+
+      try {
+        await persistenceReady;
+        const isRegisterMode = (headingEl?.textContent || "").toLowerCase().includes("hozzon létre");
+        let cred;
+        if (isRegisterMode) {
+          cred = await createUserWithEmailAndPassword(auth, email, password);
+        } else {
+          cred = await signInWithEmailAndPassword(auth, email, password);
+        }
+        currentUser = cred.user;
+        localStorage.setItem("steve_last_auth_email", cred.user.email || email);
+
+        if (hasAcceptedEmail(cred.user.email)) {
+          window.SteveAgreement?.syncUidFromEmail?.(cred.user.email, cred.user.uid);
+          goToList(cred.user);
+        } else {
+          showView("viewAgreement");
+        }
+      } catch (err) {
+        const code = err?.code || "";
+        if (code === "auth/email-already-in-use") {
+          if (statusEl) statusEl.textContent = "Ez az e-mail-cím már regisztrálva van. Próbálj bejelentkezni.";
+        } else if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+          if (statusEl) statusEl.textContent = "Hibás e-mail-cím vagy jelszó.";
+        } else {
+          if (statusEl) statusEl.textContent = `Hiba történt (${code || "auth"}).`;
+        }
+      } finally {
+        busy = false;
+        if (continueBtn) continueBtn.disabled = false;
       }
-    }, true);
+    });
+
+    document.addEventListener(
+      "click",
+      async (e) => {
+        if (e.target.closest(".agree-trigger")) {
+          e.preventDefault();
+          e.stopPropagation();
+          const u = auth.currentUser || currentUser;
+          const email = getEmail();
+          if (email && window.SteveAgreement?.markAcceptedEmail) {
+            window.SteveAgreement.markAcceptedEmail(email, u?.uid || "");
+          } else if (email) {
+            const norm = email.toLowerCase();
+            localStorage.setItem(
+              `steve_agreement_email_v1_${encodeURIComponent(norm)}`,
+              JSON.stringify({ accepted: true, email: norm, version: "2026-12", acceptedAt: Date.now() })
+            );
+            if (u?.uid) localStorage.setItem(`steve_agreement_accepted_${u.uid}`, "1");
+          }
+          goToList(u);
+          return;
+        }
+
+        if (e.target.closest(".decline-trigger")) {
+          e.preventDefault();
+          e.stopPropagation();
+          const u = auth.currentUser || currentUser;
+          try {
+            if (u?.uid) {
+              localStorage.removeItem(`steve_session_expires_${u.uid}`);
+              localStorage.removeItem(`steve_agreement_accepted_${u.uid}`);
+            }
+            await signOut(auth);
+          } catch (_) {}
+          if (statusEl) statusEl.textContent = "A szerződés elutasítása miatt kijelentkeztél.";
+          showView("viewLanding");
+        }
+      },
+      true
+    );
+
+    const params = new URLSearchParams(window.location.search);
+    const stayOnHome = params.get("stay") === "1" || params.get("home") === "1";
 
     onAuthStateChanged(auth, (user) => {
       currentUser = user || null;
       if (!user?.email) return;
-
       try {
         localStorage.setItem("steve_last_auth_email", user.email);
       } catch (_) {}
-
-      if (hasAcceptedEmail(user.email)) {
+      if (!stayOnHome && hasAcceptedEmail(user.email)) {
         window.SteveAgreement?.syncUidFromEmail?.(user.email, user.uid);
-        const agreementView = document.getElementById("viewAgreement");
-        if (agreementView?.classList.contains("active")) {
+        if (document.getElementById("viewAgreement")?.classList.contains("active")) {
           goToList(user);
         }
       }
     });
   </script>
-
-  <script type="module" src="./bejelentkezes.js?v=2"></script>
 </body>
 </html>
