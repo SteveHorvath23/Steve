@@ -233,11 +233,11 @@
                 height: 54px;
                 padding: 0 12px 0 22px;
                 border-radius: 999px;
-                background: var(--liquid-bg, rgba(255, 255, 255, 0.84));
+                background: rgba(255, 255, 255, 0.88);
                 backdrop-filter: blur(28px) saturate(200%);
                 -webkit-backdrop-filter: blur(28px) saturate(200%);
-                border: 1px solid var(--liquid-border, rgba(255, 255, 255, 0.94));
-                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.07), 0 0 0 0.5px var(--liquid-ring, rgba(0, 0, 0, 0.06));
+                border: 1px solid rgba(0, 0, 0, 0.08);
+                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.07), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
@@ -245,9 +245,9 @@
                 z-index: 1000;
             }
             body.theme-dark header.steve-header {
-                background: var(--liquid-bg, rgba(28, 28, 32, 0.86));
-                border-color: var(--liquid-border, rgba(255, 255, 255, 0.18));
-                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), 0 0 0 0.5px var(--liquid-ring, rgba(255, 255, 255, 0.06));
+                background: rgba(28, 28, 32, 0.88);
+                border-color: rgba(255, 255, 255, 0.14);
+                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
             }
             body.device-webapp header.steve-header {
                 top: calc(8px + env(safe-area-inset-top));
@@ -261,14 +261,14 @@
             }
             .logo {
                 text-decoration: none;
-                color: var(--text, #1d1d1f);
+                color: #1d1d1f;
                 cursor: pointer;
                 display: inline-flex;
                 align-items: center;
                 gap: 8px;
             }
             body.theme-dark .logo {
-                color: var(--text, #f5f5f7);
+                color: #f5f5f7;
             }
             .logo.is-hidden {
                 display: none;
@@ -284,19 +284,32 @@
             .header-back-btn {
                 display: none;
                 align-items: center;
-                gap: 6px;
+                gap: 7px;
                 height: 38px;
-                padding: 0 15px;
+                padding: 0 16px;
                 border-radius: 999px;
-                background: var(--back-bg, rgba(0, 0, 0, 0.04));
-                border: 1px solid var(--back-border, rgba(0, 0, 0, 0.10));
-                color: var(--accent, #0071e3);
-                font-size: 14px;
+                background: rgba(0, 0, 0, 0.04);
+                border: 1px solid rgba(0, 0, 0, 0.10);
+                color: #0071e3;
+                font-size: 15px;
                 font-weight: 600;
                 font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
                 cursor: pointer;
                 white-space: nowrap;
                 transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+            }
+            body.theme-dark .header-back-btn {
+                background: rgba(255, 255, 255, 0.06);
+                border-color: rgba(255, 255, 255, 0.14);
+                color: #2997ff;
+            }
+            .header-back-btn:hover {
+                background: rgba(0, 113, 227, 0.10);
+                border-color: rgba(0, 113, 227, 0.32);
+            }
+            body.theme-dark .header-back-btn:hover {
+                background: rgba(41, 151, 255, 0.16);
+                border-color: rgba(41, 151, 255, 0.42);
             }
             .header-back-btn.is-visible {
                 display: inline-flex;
@@ -316,24 +329,36 @@
                 display: inline-flex;
                 padding: 2px;
                 border-radius: 999px;
-                border: 1.5px solid var(--accent, #0071e3);
-                background: var(--liquid-bg, rgba(255, 255, 255, 0.84));
+                border: 1.5px solid #0071e3;
+                background: rgba(255, 255, 255, 0.92);
                 flex-shrink: 0;
+            }
+            body.theme-dark .theme-segmented {
+                border-color: #2997ff;
+                background: rgba(22, 22, 26, 0.95);
             }
             .theme-seg-btn {
                 border: none;
                 background: transparent;
-                color: var(--accent, #0071e3);
+                color: #0071e3;
                 font-size: 12px;
                 font-weight: 600;
                 font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
                 padding: 5px 11px;
                 border-radius: 999px;
                 cursor: pointer;
+                transition: background-color 0.16s ease, color 0.16s ease;
+            }
+            body.theme-dark .theme-seg-btn {
+                color: #2997ff;
             }
             .theme-seg-btn.active {
-                background: var(--accent, #0071e3);
-                color: #fff;
+                background: #0071e3;
+                color: #ffffff;
+            }
+            body.theme-dark .theme-seg-btn.active {
+                background: #2997ff;
+                color: #ffffff;
             }
             .account-popover-wrap {
                 display: none;
@@ -344,11 +369,11 @@
                 display: inline-flex;
             }
             .header-icon-btn {
-                width: 34px;
-                height: 34px;
+                width: 36px;
+                height: 36px;
                 border-radius: 999px;
-                border: 1px solid var(--border, #d2d2d7);
-                background: var(--section-alt, #ffffff);
+                border: 1px solid rgba(0, 0, 0, 0.12);
+                background: #ffffff;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
@@ -358,8 +383,15 @@
                 flex-shrink: 0;
                 transition: border-color 0.18s ease, transform 0.15s ease;
             }
+            body.theme-dark .header-icon-btn {
+                border-color: rgba(255, 255, 255, 0.18);
+                background: #242429;
+            }
             .header-icon-btn:hover {
-                border-color: var(--accent, #0071e3);
+                border-color: #0071e3;
+            }
+            body.theme-dark .header-icon-btn:hover {
+                border-color: #2997ff;
             }
             .header-icon-btn img {
                 width: 100%;
@@ -370,7 +402,7 @@
                 pointer-events: none;
             }
             body.theme-dark .header-icon-btn img {
-                filter: invert(1) brightness(1.08);
+                filter: invert(1) brightness(0.95);
             }
             .account-email-popover {
                 position: absolute;
@@ -380,13 +412,18 @@
                 max-width: calc(100vw - 32px);
                 padding: 10px;
                 border-radius: 16px;
-                background: var(--popover-bg, #ffffff);
-                border: 1px solid var(--border, #d2d2d7);
+                background: #ffffff;
+                border: 1px solid rgba(0, 0, 0, 0.12);
                 box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
                 display: flex;
                 flex-direction: column;
                 gap: 8px;
                 z-index: 1200;
+            }
+            body.theme-dark .account-email-popover {
+                background: #1a1a20;
+                border-color: rgba(255, 255, 255, 0.14);
+                box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52);
             }
             .account-email-popover[hidden] {
                 display: none;
@@ -395,18 +432,22 @@
                 font-size: 12.5px;
                 font-weight: 500;
                 font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-                color: var(--muted, #6e6e73);
+                color: #6e6e73;
                 padding: 2px 6px 8px;
-                border-bottom: 1px solid var(--border, #d2d2d7);
+                border-bottom: 1px solid rgba(0, 0, 0, 0.08);
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
+            }
+            body.theme-dark .account-email-text {
+                color: #a1a1a6;
+                border-bottom-color: rgba(255, 255, 255, 0.12);
             }
             .popover-logout-btn {
                 width: 100%;
                 border: none;
                 background: transparent;
-                color: var(--danger, #d92d20);
+                color: #d92d20;
                 font-size: 13.5px;
                 font-weight: 600;
                 font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
@@ -420,7 +461,7 @@
                 transition: background-color 0.15s ease;
             }
             .popover-logout-btn:hover {
-                background: var(--danger-bg, rgba(217, 45, 32, 0.08));
+                background: rgba(217, 45, 32, 0.08);
             }
             .popover-logout-btn img {
                 width: 17px;
@@ -550,7 +591,11 @@
             const backBtn = document.getElementById('headerBackBtn');
             if (backBtn) {
                 backBtn.addEventListener('click', () => {
-                    if (typeof onBackCallback === 'function') onBackCallback();
+                    if (typeof onBackCallback === 'function') {
+                        onBackCallback();
+                    } else if (window.history.length > 1) {
+                        window.history.back();
+                    }
                 });
             }
 
