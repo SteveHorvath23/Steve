@@ -90,7 +90,7 @@
       width: 100%;
       max-width: 1180px;
       margin: 0 auto;
-      padding: calc(116px + env(safe-area-inset-top)) 20px 72px;
+      padding: calc(74px + env(safe-area-inset-top)) 20px 72px;
       order: 1;
     }
 
@@ -351,6 +351,11 @@
       z-index: 2;
     }
 
+    .header-spacer,
+    .fejlec-spacer,
+    .site-header-spacer,
+    [class*="header-spacer"],
+    [class*="nav-spacer"],
     .steve-video-error,
     .video-embed-error,
     .embed-error-card,
@@ -362,6 +367,11 @@
     [id*="player-error"] {
       display: none !important;
       visibility: hidden !important;
+      height: 0 !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
     }
 
     @media (max-width: 900px) {
@@ -799,17 +809,18 @@
   </script>
 
   <script>
-    (function cleanFooterAndVideoError() {
+    (function removeHeaderGapAndVideoError() {
       const ERROR_TEXT = "a videó nem tölthető be beágyazva ezen az eszközön";
 
       function clean() {
+        const shell = document.querySelector(".page-shell");
         const footer =
           document.querySelector("footer") ||
           document.querySelector("[data-steve-footer]") ||
           document.querySelector(".steve-footer");
 
         document.querySelectorAll("div, section, article, aside").forEach((el) => {
-          if (el === document.body || el === document.documentElement) return;
+          if (el === document.body || el === document.documentElement || el === shell) return;
           if (el.closest(".page-shell")) return;
           const txt = (el.textContent || "").toLowerCase().replace(/\s+/g, " ").trim();
           if (txt.includes(ERROR_TEXT) && txt.length < 220) {
@@ -817,14 +828,36 @@
           }
         });
 
+        if (shell) {
+          let prev = shell.previousElementSibling;
+          while (prev) {
+            const tag = prev.tagName.toLowerCase();
+            const isHeader =
+              tag === "header" ||
+              prev.hasAttribute("data-steve-header") ||
+              prev.classList.contains("steve-header");
+            const rect = prev.getBoundingClientRect();
+            const text = (prev.textContent || "").trim();
+            if (!isHeader && text === "" && rect.height > 12 && rect.height < 260) {
+              const toRemove = prev;
+              prev = prev.previousElementSibling;
+              toRemove.remove();
+              continue;
+            }
+            prev = prev.previousElementSibling;
+          }
+        }
+
         if (footer && footer.parentElement === document.body) {
           document.body.appendChild(footer);
         }
       }
 
+      clean();
       window.addEventListener("load", () => {
         clean();
-        setTimeout(clean, 800);
+        setTimeout(clean, 500);
+        setTimeout(clean, 1500);
       });
     })();
   </script>
