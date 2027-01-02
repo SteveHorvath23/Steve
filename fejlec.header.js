@@ -25,6 +25,19 @@
     let currentUserUid = '';
     let currentDisplayName = '';
 
+    let cropState = {
+        img: null,
+        zoom: 1,
+        minZoom: 1,
+        offsetX: 0,
+        offsetY: 0,
+        dragging: false,
+        startX: 0,
+        startY: 0,
+        startOffsetX: 0,
+        startOffsetY: 0
+    };
+
     function getAccountKeyId() {
         return (currentUserUid || currentUserEmail || '').toLowerCase().trim();
     }
@@ -589,7 +602,7 @@
                 align-items: center;
                 justify-content: center;
                 padding: 18px;
-                background: rgba(0, 0, 0, 0.62);
+                background: rgba(0, 0, 0, 0.65);
                 backdrop-filter: blur(8px);
             }
             .steve-username-backdrop.open {
@@ -640,6 +653,43 @@
             body.theme-dark .steve-username-input:focus {
                 border-color: #2997ff;
             }
+            .steve-crop-stage-wrap {
+                position: relative;
+                width: 268px;
+                height: 268px;
+                margin: 0 auto 14px;
+                border-radius: 999px;
+                overflow: hidden;
+                background: #0b0b0e;
+                border: 2px solid rgba(255, 255, 255, 0.24);
+                box-shadow: 0 0 0 4px rgba(41, 151, 255, 0.28);
+                touch-action: none;
+                cursor: grab;
+            }
+            .steve-crop-stage-wrap:active {
+                cursor: grabbing;
+            }
+            .steve-crop-canvas {
+                width: 100%;
+                height: 100%;
+                display: block;
+            }
+            .steve-crop-zoom-row {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin-bottom: 16px;
+                font-size: 12.5px;
+                font-weight: 600;
+            }
+            .steve-crop-zoom-slider {
+                flex: 1;
+                accent-color: #0071e3;
+                cursor: pointer;
+            }
+            body.theme-dark .steve-crop-zoom-slider {
+                accent-color: #2997ff;
+            }
             .steve-username-actions {
                 display: flex;
                 justify-content: flex-end;
@@ -681,6 +731,68 @@
         }
     }
 
+    function clampCropOffsets() {
+        const img = cropState.img;
+        if (!img) return;
+        const stageSize = 268;
+        const baseScale = Math.max(stageSize / img.width, stageSize / img.height);
+        const drawW = img.width * baseScale * cropState.zoom;
+        const drawH = img.height * baseScale * cropState.zoom;
+        const maxX = Math.max(0, (drawW - stageSize) / 2);
+        const maxY = Math.max(0, (drawH - stageSize) / 2);
+        cropState.offsetX = Math.max(-maxX, Math.min(maxX, cropState.offsetX));
+        cropState.offsetY = Math.max(-maxY, Math.min(maxY, cropState.offsetY));
+    }
+
+    function renderCropCanvas() {
+        const canvas = document.getElementById('steveCropCanvas');
+        if (!canvas || !cropState.img) return;
+        const size = 268;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        clampCropOffsets();
+        const img = cropState.img;
+        const baseScale = Math.max(size / img.width, size / img.height);
+        const drawW = img.width * baseScale * cropState.zoom;
+        const drawH = img.height * baseScale * cropState.zoom;
+        const drawX = (size - drawW) / 2 + cropState.offsetX;
+        const drawY = (size - drawH) / 2 + cropState.offsetY;
+
+        ctx.clearRect(0, 0, size, size);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+        ctx.restore();
+    }
+
+    function openAvatarCropModal(img) {
+        ensureProfileModals();
+        const modal = document.getElementById('steveAvatarCropModal');
+        const slider = document.getElementById('steveCropZoomSlider');
+        if (!modal || !slider) return;
+
+        cropState = {
+            img,
+            zoom: 1,
+            minZoom: 1,
+            offsetX: 0,
+            offsetY: 0,
+            dragging: false,
+            startX: 0,
+            startY: 0,
+            startOffsetX: 0,
+            startOffsetY: 0
+        };
+        slider.value = '1';
+        renderCropCanvas();
+        modal.classList.add('open');
+    }
+
     function ensureProfileModals() {
         if (!document.body || document.getElementById(MODAL_ROOT_ID)) return;
         const root = document.createElement('div');
@@ -697,6 +809,25 @@
                     </div>
                 </div>
             </div>
+
+            <div class="steve-username-backdrop" id="steveAvatarCropModal" role="dialog" aria-modal="true" aria-labelledby="steveAvatarCropTitle">
+                <div class="steve-username-card">
+                    <div class="steve-username-title" id="steveAvatarCropTitle">Profilkép igazítása</div>
+                    <div class="steve-username-desc">Húzd a képet a kör kereten belül, és nagyíts rajta a csúszkával mentés előtt.</div>
+                    <div class="steve-crop-stage-wrap" id="steveCropStage">
+                        <canvas class="steve-crop-canvas" id="steveCropCanvas" width="268" height="268"></canvas>
+                    </div>
+                    <div class="steve-crop-zoom-row">
+                        <span>Nagyítás</span>
+                        <input type="range" class="steve-crop-zoom-slider" id="steveCropZoomSlider" min="1" max="3.5" step="0.05" value="1" />
+                    </div>
+                    <div class="steve-username-actions">
+                        <button type="button" class="steve-username-btn cancel" id="steveCropCancelBtn">Mégse</button>
+                        <button type="button" class="steve-username-btn save" id="steveCropSaveBtn">Mentés</button>
+                    </div>
+                </div>
+            </div>
+
             <input type="file" id="steveAvatarFileInput" accept="image/*" style="display:none;" />
         `;
         document.body.appendChild(root);
@@ -707,7 +838,13 @@
         const saveBtn = document.getElementById('steveUsernameSaveBtn');
         const fileInput = document.getElementById('steveAvatarFileInput');
 
-        function closeModal() {
+        const cropModal = document.getElementById('steveAvatarCropModal');
+        const cropStage = document.getElementById('steveCropStage');
+        const cropSlider = document.getElementById('steveCropZoomSlider');
+        const cropCancelBtn = document.getElementById('steveCropCancelBtn');
+        const cropSaveBtn = document.getElementById('steveCropSaveBtn');
+
+        function closeNameModal() {
             modal.classList.remove('open');
         }
 
@@ -718,17 +855,98 @@
                 return;
             }
             setStoredUsername(val);
-            closeModal();
+            closeNameModal();
         }
 
-        cancelBtn.addEventListener('click', closeModal);
+        cancelBtn.addEventListener('click', closeNameModal);
         modal.addEventListener('click', (e) => {
-            if (e.target === modal) closeModal();
+            if (e.target === modal) closeNameModal();
         });
         saveBtn.addEventListener('click', saveName);
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') saveName();
-            if (e.key === 'Escape') closeModal();
+            if (e.key === 'Escape') closeNameModal();
+        });
+
+        function closeCropModal() {
+            cropModal.classList.remove('open');
+            cropState.dragging = false;
+            cropState.img = null;
+        }
+
+        cropCancelBtn.addEventListener('click', closeCropModal);
+        cropModal.addEventListener('click', (e) => {
+            if (e.target === cropModal) closeCropModal();
+        });
+
+        cropSlider.addEventListener('input', () => {
+            cropState.zoom = Number(cropSlider.value) || 1;
+            renderCropCanvas();
+        });
+
+        cropStage.addEventListener('pointerdown', (e) => {
+            if (!cropState.img) return;
+            cropState.dragging = true;
+            cropState.startX = e.clientX;
+            cropState.startY = e.clientY;
+            cropState.startOffsetX = cropState.offsetX;
+            cropState.startOffsetY = cropState.offsetY;
+            cropStage.setPointerCapture(e.pointerId);
+        });
+
+        cropStage.addEventListener('pointermove', (e) => {
+            if (!cropState.dragging || !cropState.img) return;
+            cropState.offsetX = cropState.startOffsetX + (e.clientX - cropState.startX);
+            cropState.offsetY = cropState.startOffsetY + (e.clientY - cropState.startY);
+            renderCropCanvas();
+        });
+
+        function stopCropDrag(e) {
+            if (!cropState.dragging) return;
+            cropState.dragging = false;
+            try { cropStage.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+        cropStage.addEventListener('pointerup', stopCropDrag);
+        cropStage.addEventListener('pointercancel', stopCropDrag);
+
+        cropStage.addEventListener('wheel', (e) => {
+            if (!cropState.img) return;
+            e.preventDefault();
+            const delta = e.deltaY < 0 ? 0.15 : -0.15;
+            const nextZoom = Math.max(1, Math.min(3.5, Number((cropState.zoom + delta).toFixed(2))));
+            cropState.zoom = nextZoom;
+            cropSlider.value = String(nextZoom);
+            renderCropCanvas();
+        }, { passive: false });
+
+        cropSaveBtn.addEventListener('click', () => {
+            if (!cropState.img) return;
+            const outSize = 256;
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = outSize;
+            outCanvas.height = outSize;
+            const ctx = outCanvas.getContext('2d');
+            if (ctx) {
+                clampCropOffsets();
+                const ratio = outSize / 268;
+                const img = cropState.img;
+                const baseScale = Math.max(268 / img.width, 268 / img.height);
+                const drawW = img.width * baseScale * cropState.zoom * ratio;
+                const drawH = img.height * baseScale * cropState.zoom * ratio;
+                const drawX = (outSize - drawW) / 2 + cropState.offsetX * ratio;
+                const drawY = (outSize - drawH) / 2 + cropState.offsetY * ratio;
+
+                ctx.beginPath();
+                ctx.arc(outSize / 2, outSize / 2, outSize / 2, 0, Math.PI * 2);
+                ctx.clip();
+                ctx.drawImage(img, drawX, drawY, drawW, drawH);
+                try {
+                    setStoredAvatar(outCanvas.toDataURL('image/jpeg', 0.86));
+                    closeCropModal();
+                    return;
+                } catch (_) {}
+            }
+            closeCropModal();
         });
 
         fileInput.addEventListener('change', () => {
@@ -739,26 +957,7 @@
             const reader = new FileReader();
             reader.onload = () => {
                 const img = new Image();
-                img.onload = () => {
-                    const canvas = document.createElement('canvas');
-                    const size = 256;
-                    canvas.width = size;
-                    canvas.height = size;
-                    const ctx = canvas.getContext('2d');
-                    if (ctx) {
-                        const scale = Math.max(size / img.width, size / img.height);
-                        const w = img.width * scale;
-                        const h = img.height * scale;
-                        const x = (size - w) / 2;
-                        const y = (size - h) / 2;
-                        ctx.drawImage(img, x, y, w, h);
-                        try {
-                            setStoredAvatar(canvas.toDataURL('image/jpeg', 0.85));
-                            return;
-                        } catch (_) {}
-                    }
-                    setStoredAvatar(String(reader.result || ''));
-                };
+                img.onload = () => openAvatarCropModal(img);
                 img.src = String(reader.result || '');
             };
             reader.readAsDataURL(file);
