@@ -75,7 +75,7 @@
     }
 
     body {
-      min-height: 100%;
+      min-height: 100dvh;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
@@ -95,7 +95,8 @@
       width: 100%;
       max-width: 1180px;
       margin: 0 auto;
-      padding: calc(92px + env(safe-area-inset-top)) 20px 72px;
+      padding: calc(116px + env(safe-area-inset-top)) 20px 72px !important;
+      order: 1;
     }
 
     .hero-head {
@@ -346,6 +347,18 @@
       display: block;
     }
 
+    footer,
+    [data-steve-footer],
+    .steve-footer {
+      order: 90 !important;
+      margin-top: auto !important;
+      position: relative !important;
+      z-index: 2 !important;
+    }
+
+    .steve-video-error,
+    .video-embed-error,
+    .embed-error-card,
     [class*="embed-error"],
     [class*="video-error"],
     [class*="player-error"],
@@ -354,6 +367,10 @@
     [id*="player-error"] {
       display: none !important;
       visibility: hidden !important;
+      height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
     }
 
     @media (max-width: 900px) {
@@ -793,6 +810,41 @@
 
       checkForUpdates();
       setInterval(checkForUpdates, POLL_MS);
+    })();
+  </script>
+
+  <script>
+    (function fixFooterAndHideVideoError() {
+      const ERROR_TEXT = "a videó nem tölthető be beágyazva ezen az eszközön";
+
+      function cleanLayout() {
+        const footer =
+          document.querySelector("footer") ||
+          document.querySelector("[data-steve-footer]") ||
+          document.querySelector(".steve-footer");
+
+        document.querySelectorAll("div, section, article, aside").forEach((el) => {
+          if (el === document.body || el === document.documentElement) return;
+          if (el.closest(".page-shell")) return;
+          const txt = (el.textContent || "").toLowerCase().replace(/\s+/g, " ").trim();
+          if (txt.includes(ERROR_TEXT) && txt.length < 220) {
+            el.remove();
+          }
+        });
+
+        if (footer && footer.parentElement === document.body) {
+          document.body.appendChild(footer);
+        }
+      }
+
+      cleanLayout();
+      document.addEventListener("DOMContentLoaded", cleanLayout);
+      window.addEventListener("load", cleanLayout);
+      setInterval(cleanLayout, 1000);
+      new MutationObserver(cleanLayout).observe(document.body, {
+        childList: true,
+        subtree: true
+      });
     })();
   </script>
 
