@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta
     name="viewport"
-    content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, viewport-fit=cover"
   />
   <meta name="theme-color" content="#07070a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -36,23 +36,25 @@
     :root {
       --bg: #f5f5f7;
       --surface: #ffffff;
+      --surface-2: #f2f2f5;
       --text: #1d1d1f;
       --muted: #6e6e73;
       --accent: #0071e3;
-      --accent-soft: rgba(0, 113, 227, 0.1);
+      --badge-bg: #fa233b;
       --border: rgba(0, 0, 0, 0.08);
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
     }
 
     body.theme-dark {
       --bg: #07070a;
       --surface: #121216;
+      --surface-2: #1a1a22;
       --text: #f5f5f7;
       --muted: #a1a1a6;
       --accent: #2997ff;
-      --accent-soft: rgba(41, 151, 255, 0.14);
+      --badge-bg: #ff2d55;
       --border: rgba(255, 255, 255, 0.11);
-      --shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+      --shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
     }
 
     *, *::before, *::after {
@@ -66,371 +68,279 @@
       overflow-x: clip;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
+      touch-action: pan-y pinch-zoom;
     }
 
     body {
-      min-height: 100%;
+      min-height: 100dvh;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow-x: clip;
       overflow-y: visible;
-      touch-action: pan-y;
+      touch-action: pan-y pinch-zoom;
       display: flex;
       flex-direction: column;
     }
 
-    .page-shell {
+    .article-shell {
       flex: 1 0 auto;
       width: 100%;
-      max-width: 820px;
+      max-width: 860px;
       margin: 0 auto;
-      padding: calc(96px + env(safe-area-inset-top)) 20px 64px;
-    }
-
-    .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--accent);
-      text-decoration: none;
-      font-size: 15px;
-      font-weight: 600;
-      margin-bottom: 20px;
+      padding: calc(84px + env(safe-area-inset-top)) clamp(16px, 3vw, 28px) 72px;
+      order: 1;
     }
 
     .article-card {
-      padding: 28px;
-      border-radius: 28px;
       background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: clamp(20px, 3.2vw, 36px);
       box-shadow: var(--shadow);
     }
 
-    .post-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .post-tag {
+    .article-badge {
       display: inline-flex;
       align-items: center;
-      padding: 6px 12px;
+      gap: 7px;
+      width: fit-content;
+      padding: 6px 14px;
       border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
+      background: var(--badge-bg);
+      color: #ffffff;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
+      margin-bottom: 16px;
     }
 
-    .post-date {
-      font-size: 14px;
-      color: var(--muted);
+    .article-badge.story {
+      background: var(--accent);
     }
 
-    .post-title {
-      font-size: clamp(28px, 4.5vw, 42px);
+    .article-title {
+      font-size: clamp(28px, 4vw, 42px);
       line-height: 1.12;
       font-weight: 700;
-      letter-spacing: -0.025em;
-      margin-bottom: 14px;
+      letter-spacing: -0.03em;
+      margin-bottom: 10px;
     }
 
-    .post-summary {
-      font-size: 17px;
-      line-height: 1.55;
+    .article-date {
+      font-size: 14px;
       color: var(--muted);
-      margin-bottom: 22px;
-    }
-
-    .post-media {
-      width: 100%;
-      aspect-ratio: 16 / 10;
-      border-radius: 22px;
-      overflow: hidden;
-      background: rgba(255, 255, 255, 0.04);
       margin-bottom: 24px;
-      display: none;
     }
 
-    .post-media.visible {
-      display: block;
-    }
-
-    .post-media img,
-    .post-media video {
+    .article-media {
       width: 100%;
-      height: 100%;
+      border-radius: 20px;
+      overflow: hidden;
+      background: var(--surface-2);
+      margin-bottom: 24px;
+    }
+
+    .article-media img,
+    .article-media video {
+      width: 100%;
+      max-height: 520px;
       object-fit: cover;
       display: block;
     }
 
-    .post-body {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      font-size: 17px;
-      line-height: 1.68;
+    .article-body {
+      font-size: clamp(16px, 1.8vw, 18px);
+      line-height: 1.72;
       color: var(--text);
+      white-space: pre-line;
     }
 
-    .post-footer {
+    .article-body p + p {
+      margin-top: 14px;
+    }
+
+    .article-link-wrap {
       margin-top: 28px;
-      padding-top: 18px;
+      padding-top: 20px;
       border-top: 1px solid var(--border);
-      display: flex;
+    }
+
+    .article-external-link {
+      display: inline-flex;
       align-items: center;
-      justify-content: flex-end;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
       font-size: 14px;
-      color: var(--muted);
+      font-weight: 600;
+      text-decoration: none;
     }
 
-    [class*="embed-error"],
-    [class*="video-error"],
-    [class*="player-error"],
-    [id*="embed-error"],
-    [id*="video-error"],
-    [id*="player-error"] {
-      display: none !important;
-      visibility: hidden !important;
-    }
-
-    @media (max-width: 640px) {
-      .article-card {
-        padding: 20px;
-        border-radius: 22px;
-      }
+    footer,
+    [data-steve-footer],
+    .steve-footer {
+      order: 90;
+      margin-top: auto;
+      position: relative;
+      z-index: 2;
     }
   </style>
 </head>
-<body class="theme-dark device-pc">
-  <div class="page-shell">
-    <a class="back-link" href="./tartalmak.bejegyzesek.html">← Vissza a bejegyzésekhez</a>
-
-    <article class="article-card" data-post-body>
-      <div class="post-meta">
-        <span class="post-tag" data-post-category>Apple Szolgáltatások</span>
-        <span class="post-date" data-post-date></span>
-      </div>
-
-      <h1 class="post-title" data-post-title>Bejegyzés betöltése...</h1>
-      <p class="post-summary" id="postSummary"></p>
-
-      <div class="post-media" id="postMedia"></div>
-
-      <div class="post-body" id="postBody">
-        <p>A bejegyzés tartalma hamarosan megjelenik.</p>
-      </div>
-
-      <div class="post-footer">
-        <a class="back-link" style="margin:0;" href="./tartalmak.bejegyzesek.html">Kategóriák</a>
+<body class="theme-dark">
+  <main class="article-shell">
+    <article class="article-card">
+      <div id="articleBadge" class="article-badge">Szolgáltatások</div>
+      <h1 id="articleTitle" class="article-title">Betöltés…</h1>
+      <div id="articleDate" class="article-date"></div>
+      <div id="articleMedia" class="article-media" style="display:none;"></div>
+      <div id="articleBody" class="article-body"></div>
+      <div id="articleLinkWrap" class="article-link-wrap" style="display:none;">
+        <a id="articleExternalLink" class="article-external-link" href="#" target="_blank" rel="noopener noreferrer">
+          Eredeti bejegyzés megnyitása
+        </a>
       </div>
     </article>
-  </div>
+  </main>
 
   <script>
-    (function enableFreeSiteNavigation() {
-      const BYPASS_KEY = "steve_allow_home_browse_v1";
-      function markHomeBrowse() {
-        try {
-          sessionStorage.setItem(BYPASS_KEY, "1");
-        } catch (_) {}
-      }
-      document.addEventListener("click", (e) => {
-        const link = e.target.closest("a[href]");
-        if (!link) return;
-        const href = (link.getAttribute("href") || "").trim();
-        if (
-          href === "./index.html" ||
-          href === "/index.html" ||
-          href === "index.html" ||
-          href.startsWith("./index.html?") ||
-          href.startsWith("/index.html?")
-        ) {
-          markHomeBrowse();
-          if (!href.includes("stay=")) {
-            const sep = href.includes("?") ? "&" : "?";
-            link.setAttribute("href", `${href}${sep}stay=1`);
-          }
-        }
-      });
-      window.SteveAllowHomeBrowse = markHomeBrowse;
-    })();
-  </script>
-
-  <script>
-    (function suppressEmbedVideoErrors() {
-      const phrases = [
-        "videó nem tölthető be",
-        "nem tölthető be beágyazva",
-        "ezen az eszközön",
-        "ezköztön"
-      ];
-
-      function hideNotices() {
-        document.querySelectorAll("div, section, p, span, aside").forEach((el) => {
-          if (el.closest(".page-shell, .article-card, header, footer")) return;
-          const text = (el.textContent || "").toLowerCase().replace(/\s+/g, " ").trim();
-          if (!text || text.length > 260) return;
-          if (phrases.some((p) => text.includes(p))) {
-            el.style.setProperty("display", "none", "important");
-            el.style.setProperty("visibility", "hidden", "important");
-          }
-        });
-      }
-
-      hideNotices();
-      document.addEventListener("DOMContentLoaded", hideNotices);
-      window.addEventListener("load", hideNotices);
-      setInterval(hideNotices, 1500);
-      new MutationObserver(hideNotices).observe(document.documentElement, {
-        childList: true,
-        subtree: true
-      });
-    })();
-  </script>
-
-  <script>
-    (function hydratePostPage() {
-      const SELECTED_POST_KEY = "steve_selected_post_v1";
+    (function initArticlePage() {
       const STORAGE_KEY = "steve_apple_hu_posts_v1";
-      const FEED_ENDPOINT = "./bejegyzesek.json";
+      const SELECTED_KEY = "steve_selected_post_v1";
+      const FEED_URL = "./bejegyzesek.json";
 
-      const params = new URLSearchParams(window.location.search);
-      const id = params.get("id");
-      const huCache = new Map();
-
-      async function translateHu(text = "") {
-        const clean = String(text || "").trim();
-        if (!clean) return "";
-        if (huCache.has(clean)) return huCache.get(clean);
+      function goBackToList() {
         try {
-          const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hu&dt=t&q=${encodeURIComponent(clean.slice(0, 1200))}`;
-          const r = await fetch(url);
-          if (!r.ok) return clean;
-          const data = await r.json();
-          const out = Array.isArray(data?.[0])
-            ? data[0].map((part) => part?.[0] || "").join("").trim()
-            : clean;
-          const result = out || clean;
-          huCache.set(clean, result);
-          return result;
-        } catch {
-          return clean;
+          if (document.referrer && document.referrer.includes("tartalmak.bejegyzesek.html") && window.history.length > 1) {
+            window.history.back();
+            return;
+          }
+        } catch (_) {}
+        if (window.history.length > 1) {
+          window.history.back();
+        } else {
+          window.location.replace("./tartalmak.bejegyzesek.html");
         }
+      }
+
+      function syncHeaderBack() {
+        if (window.SteveHeader) {
+          window.SteveHeader.init({
+            onBack: goBackToList,
+            onLogout: () => {
+              if (typeof window.SteveLogout === "function") {
+                window.SteveLogout();
+              } else {
+                window.dispatchEvent(new Event("steve:logout"));
+                window.location.replace("./index.html?stay=1");
+              }
+            }
+          });
+          window.SteveHeader.setBackVisible(true);
+        }
+      }
+
+      syncHeaderBack();
+      window.addEventListener("DOMContentLoaded", syncHeaderBack, { once: true });
+      window.addEventListener("load", syncHeaderBack, { once: true });
+
+      function cleanTitle(raw = "") {
+        const clean = String(raw || "")
+          .replace(/\.image-highlight-[a-z0-9_-]+\s*\{[^}]*\}?/gi, " ")
+          .replace(/\{[^}]*\}?/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        return clean || "Apple Newsroom bejegyzés";
       }
 
       function renderPost(post) {
         if (!post) return;
-        document.title = `${post.title || "Bejegyzés"} - Steve`;
+        const badgeEl = document.getElementById("articleBadge");
+        const titleEl = document.getElementById("articleTitle");
+        const dateEl = document.getElementById("articleDate");
+        const mediaEl = document.getElementById("articleMedia");
+        const bodyEl = document.getElementById("articleBody");
+        const linkWrapEl = document.getElementById("articleLinkWrap");
+        const linkEl = document.getElementById("articleExternalLink");
 
-        const titleEl = document.querySelector("[data-post-title]");
-        const catEl = document.querySelector("[data-post-category]");
-        const dateEl = document.querySelector("[data-post-date]");
-        const summaryEl = document.getElementById("postSummary");
-        const mediaEl = document.getElementById("postMedia");
-        const bodyEl = document.getElementById("postBody");
+        const isStory = post.category === "Apple Történetek";
+        badgeEl.classList.toggle("story", isStory);
+        badgeEl.textContent = isStory ? "Történetek" : "Szolgáltatások";
 
-        if (titleEl) titleEl.textContent = post.title || "Bejegyzés";
-        if (catEl) catEl.textContent = post.category || "Apple Szolgáltatások";
-        if (dateEl) dateEl.textContent = post.date || "";
+        const title = cleanTitle(post.title);
+        titleEl.textContent = title;
+        document.title = `${title} - Steve`;
+        dateEl.textContent = post.date || "";
 
-        if (summaryEl) {
-          summaryEl.textContent = post.summary || "";
-          summaryEl.style.display = post.summary ? "block" : "none";
+        if (post.video) {
+          const posterAttr = post.poster ? ` poster="${String(post.poster).replace(/"/g, "&quot;")}"` : "";
+          mediaEl.innerHTML = `<video src="${String(post.video).replace(/"/g, "&quot;")}"${posterAttr} controls playsinline preload="metadata"></video>`;
+          mediaEl.style.display = "block";
+        } else if (post.image) {
+          mediaEl.innerHTML = `<img src="${String(post.image).replace(/"/g, "&quot;")}" alt="${title.replace(/"/g, "&quot;")}" />`;
+          mediaEl.style.display = "block";
+        } else {
+          mediaEl.style.display = "none";
         }
 
-        if (mediaEl) {
-          if (post.video) {
-            const posterAttr = post.poster ? ` poster="${String(post.poster).replace(/"/g, "&quot;")}"` : "";
-            mediaEl.innerHTML = `<video src="${String(post.video).replace(/"/g, "&quot;")}"${posterAttr} controls playsinline preload="metadata"></video>`;
-            mediaEl.classList.add("visible");
-          } else if (post.image) {
-            mediaEl.innerHTML = `<img src="${String(post.image).replace(/"/g, "&quot;")}" alt="${String(post.title || "").replace(/"/g, "&quot;")}" />`;
-            mediaEl.classList.add("visible");
-          } else {
-            mediaEl.innerHTML = "";
-            mediaEl.classList.remove("visible");
-          }
-        }
+        const content = post.content || post.summary || post.excerpt || post.description || "";
+        bodyEl.textContent = String(content).trim() || "A bejegyzés részletei hamarosan elérhetők.";
 
-        if (bodyEl) {
-          const rawParagraphs = Array.isArray(post.body) && post.body.length
-            ? post.body
-            : (post.summary ? [post.summary] : ["Nincs megjeleníthető szöveg."]);
-          const paragraphs = rawParagraphs.filter(
-            (p) => !/^(Forrás:|Eredeti cikk:)/i.test(String(p || "").trim())
-          );
-          bodyEl.innerHTML = (paragraphs.length ? paragraphs : ["Nincs megjeleníthető szöveg."])
-            .map((p) => `<p>${String(p).replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`)
-            .join("");
+        const url = post.url || post.link || "";
+        if (url) {
+          linkEl.href = url;
+          linkWrapEl.style.display = "block";
+        } else {
+          linkWrapEl.style.display = "none";
         }
       }
 
-      async function renderPostInHungarian(post) {
-        if (!post) return;
-        renderPost(post);
-
-        const titleHu = await translateHu(post.title || "");
-        const summaryHu = await translateHu(post.summary || "");
-        const rawBody = Array.isArray(post.body) && post.body.length
-          ? post.body
-          : (post.summary ? [post.summary] : []);
-
-        const bodyHu = [];
-        for (const p of rawBody) {
-          if (!p || /^(Forrás:|Eredeti cikk:)/i.test(String(p).trim())) continue;
-          const line = await translateHu(String(p));
-          if (line && !bodyHu.includes(line)) bodyHu.push(line);
-        }
-
-        renderPost({
-          ...post,
-          title: titleHu || post.title,
-          summary: summaryHu || post.summary,
-          body: bodyHu.length ? bodyHu : post.body
-        });
-      }
-
-      let found = null;
-      try {
-        const rawSelected = sessionStorage.getItem(SELECTED_POST_KEY) || localStorage.getItem(SELECTED_POST_KEY);
-        if (rawSelected) {
-          const parsed = JSON.parse(rawSelected);
-          if (parsed && (!id || parsed.id === id)) found = parsed;
-        }
-      } catch (_) {}
-
-      if (!found && id) {
+      function findPostById(id) {
+        if (!id) return null;
+        try {
+          const sel = JSON.parse(sessionStorage.getItem(SELECTED_KEY) || localStorage.getItem(SELECTED_KEY) || "null");
+          if (sel && String(sel.id) === String(id)) return sel;
+        } catch (_) {}
         try {
           const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-          if (Array.isArray(cached)) found = cached.find((item) => item && item.id === id) || null;
+          if (Array.isArray(cached)) {
+            const match = cached.find((p) => p && String(p.id) === String(id));
+            if (match) return match;
+          }
         } catch (_) {}
+        return null;
       }
 
-      if (found) renderPostInHungarian(found);
+      async function load() {
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get("id");
+        const localMatch = findPostById(id);
+        if (localMatch) {
+          renderPost(localMatch);
+          return;
+        }
 
-      fetch(`${FEED_ENDPOINT}?t=${Date.now()}`, { cache: "no-store" })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          const list = Array.isArray(data) ? data : data?.posts;
-          if (!Array.isArray(list) || !id) return;
-          const match = list.find((item) => item && item.id === id);
-          if (match) renderPostInHungarian(match);
-        })
-        .catch(() => {
-          if (!found) {
-            const bodyEl = document.getElementById("postBody");
-            const titleEl = document.querySelector("[data-post-title]");
-            if (titleEl) titleEl.textContent = "A bejegyzés nem található";
-            if (bodyEl) bodyEl.innerHTML = "<p>Lehet, hogy a hivatkozás elavult, vagy a bejegyzés még nem szinkronizálódott.</p>";
+        try {
+          const r = await fetch(`${FEED_URL}?t=${Date.now()}`, { cache: "no-store" });
+          if (r.ok) {
+            const data = await r.json();
+            const list = Array.isArray(data) ? data : data?.posts;
+            if (Array.isArray(list)) {
+              const match = list.find((p) => p && String(p.id) === String(id)) || list[0];
+              if (match) {
+                renderPost(match);
+                return;
+              }
+            }
           }
-        });
+        } catch (_) {}
+
+        document.getElementById("articleTitle").textContent = "A bejegyzés nem található";
+      }
+
+      load();
     })();
   </script>
 
@@ -459,77 +369,53 @@
     getAnalytics(app);
     const auth = getAuth(app);
     const persistenceReady = setPersistence(auth, browserLocalPersistence);
-
     const HOME_PAGE_URL = "./index.html?stay=1";
-    const SESSION_DURATION_MS = 60 * 60 * 1000;
-    const WARNING_LEAD_MS = 60 * 1000;
-    let watcherTimer = null;
-    let warningShown = false;
 
-    const sessionKey = (uid) => `steve_session_expires_${uid}`;
-    const agreementKey = (uid) => `steve_agreement_accepted_${uid}`;
-
-    function unlockScroll() {
-      const root = document.documentElement;
-      const body = document.body;
-      if (root) {
-        root.style.visibility = "visible";
-        root.style.overflow = "";
-        root.style.overflowY = "auto";
-        root.style.position = "";
-        root.style.height = "";
-      }
-      if (body) {
-        body.style.overflow = "";
-        body.style.overflowY = "visible";
-        body.style.position = "";
-        body.style.height = "";
-        body.style.top = "";
-      }
+    function clearSessionKeys(uid) {
+      try {
+        sessionStorage.setItem("steve_allow_home_browse_v1", "1");
+        if (uid) {
+          localStorage.removeItem(`steve_session_expires_${uid}`);
+          localStorage.removeItem(`steve_agreement_accepted_${uid}`);
+        }
+        Object.keys(localStorage).forEach((k) => {
+          if (k.startsWith("steve_session_expires_") || k.startsWith("steve_agreement_accepted_")) {
+            localStorage.removeItem(k);
+          }
+        });
+      } catch (_) {}
     }
 
-    function denyAccess() {
-      if (watcherTimer) clearInterval(watcherTimer);
-      unlockScroll();
+    async function performLogout() {
+      const uid = auth.currentUser?.uid || "";
+      clearSessionKeys(uid);
+      try {
+        await persistenceReady;
+        await signOut(auth);
+      } catch (_) {}
       window.location.replace(HOME_PAGE_URL);
     }
 
-    if (document.documentElement) {
-      document.documentElement.style.visibility = "hidden";
-    }
-    const fallbackShowTimer = setTimeout(unlockScroll, 1800);
+    window.SteveLogout = performLogout;
 
     onAuthStateChanged(auth, (user) => {
-      clearTimeout(fallbackShowTimer);
-      if (!user || localStorage.getItem(agreementKey(user.uid)) !== "1") {
-        denyAccess();
+      window.SteveHeader?.init?.({
+        onBack: () => {
+          if (window.history.length > 1) window.history.back();
+          else window.location.replace("./tartalmak.bejegyzesek.html");
+        },
+        onLogout: () => performLogout()
+      });
+      window.SteveHeader?.setBackVisible?.(true);
+
+      if (!user || localStorage.getItem(`steve_agreement_accepted_${user.uid}`) !== "1") {
+        clearSessionKeys(user?.uid || "");
+        window.location.replace(HOME_PAGE_URL);
         return;
       }
+
       window.SteveHeader?.setAuthUser?.(user.email || "");
       window.SteveFooter?.sync?.();
-
-      const expiresAt = Number(localStorage.getItem(sessionKey(user.uid)) || 0);
-      if (!expiresAt || expiresAt <= Date.now()) {
-        localStorage.setItem(sessionKey(user.uid), String(Date.now() + SESSION_DURATION_MS));
-      }
-      unlockScroll();
-
-      if (watcherTimer) clearInterval(watcherTimer);
-      warningShown = false;
-      watcherTimer = setInterval(async () => {
-        const cur = auth.currentUser;
-        if (!cur) return denyAccess();
-        const rem = Number(localStorage.getItem(sessionKey(cur.uid)) || 0) - Date.now();
-        if (rem <= 0) {
-          localStorage.removeItem(sessionKey(cur.uid));
-          await persistenceReady;
-          await signOut(auth);
-          denyAccess();
-        } else if (rem <= WARNING_LEAD_MS && !warningShown) {
-          warningShown = true;
-          alert("Biztonsági okok miatt hamarosan kijelentkezel.");
-        }
-      }, 1000);
     });
   </script>
 </body>
