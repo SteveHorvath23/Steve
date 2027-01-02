@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta
     name="viewport"
-    content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, viewport-fit=cover"
   />
   <meta name="theme-color" content="#07070a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -36,23 +36,25 @@
     :root {
       --bg: #f5f5f7;
       --surface: #ffffff;
+      --surface-2: #f0f1f5;
       --text: #1d1d1f;
       --muted: #6e6e73;
       --accent: #0071e3;
-      --accent-soft: rgba(0, 113, 227, 0.1);
-      --border: rgba(0, 0, 0, 0.08);
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+      --accent-soft: rgba(0, 113, 227, 0.11);
+      --border: rgba(0, 0, 0, 0.09);
+      --shadow: 0 14px 34px rgba(0, 0, 0, 0.07);
     }
 
     body.theme-dark {
       --bg: #07070a;
       --surface: #121216;
+      --surface-2: #1a1a22;
       --text: #f5f5f7;
       --muted: #a1a1a6;
       --accent: #2997ff;
-      --accent-soft: rgba(41, 151, 255, 0.14);
-      --border: rgba(255, 255, 255, 0.11);
-      --shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+      --accent-soft: rgba(41, 151, 255, 0.16);
+      --border: rgba(255, 255, 255, 0.12);
+      --shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
     }
 
     *, *::before, *::after {
@@ -75,8 +77,6 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow-x: clip;
-      overflow-y: visible;
-      touch-action: pan-y;
       display: flex;
       flex-direction: column;
     }
@@ -84,48 +84,102 @@
     .page-shell {
       flex: 1 0 auto;
       width: 100%;
-      max-width: 1060px;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: calc(96px + env(safe-area-inset-top)) 20px 64px;
+      padding: calc(92px + env(safe-area-inset-top)) 20px 72px;
     }
 
     .hero-head {
-      margin-bottom: 24px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
     }
 
     .eyebrow {
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 0.05em;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--accent);
       margin-bottom: 8px;
     }
 
     .page-title {
-      font-size: clamp(34px, 5vw, 50px);
-      line-height: 1.05;
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.06;
       font-weight: 700;
       letter-spacing: -0.03em;
     }
 
     .page-lead {
       margin-top: 10px;
-      max-width: 620px;
-      font-size: 17px;
-      line-height: 1.5;
+      max-width: 680px;
+      font-size: 16px;
+      line-height: 1.55;
       color: var(--muted);
     }
 
-    .toolbar {
-      margin-bottom: 28px;
+    .notify-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .notify-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .live-banner {
+      display: none;
+      margin-bottom: 22px;
+      padding: 14px 18px;
+      border-radius: 18px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .live-banner.visible {
+      display: flex;
+    }
+
+    .live-banner-link {
+      color: var(--accent);
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: 0;
+      font: inherit;
+      font-weight: 700;
+    }
+
+    .content-layout {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
     }
 
     .category-stack {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      max-width: 340px;
+      gap: 10px;
+      position: sticky;
+      top: calc(96px + env(safe-area-inset-top));
     }
 
     .filter-chip {
@@ -133,13 +187,22 @@
       text-align: left;
       border: 1px solid var(--border);
       background: var(--surface);
-      color: var(--muted);
+      color: var(--text);
       border-radius: 16px;
-      padding: 12px 16px;
+      padding: 14px 18px;
       font-size: 15px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .filter-chip:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
     }
 
     .filter-chip.active {
@@ -149,24 +212,18 @@
     }
 
     .section-label {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.07em;
       color: var(--muted);
-      margin: 8px 0 14px;
+      margin-bottom: 14px;
     }
 
     .posts-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 18px;
-    }
-
-    .archive-section {
-      margin-top: 44px;
-      padding-top: 28px;
-      border-top: 1px solid var(--border);
     }
 
     .post-card {
@@ -175,7 +232,7 @@
       justify-content: space-between;
       gap: 16px;
       padding: 20px;
-      border-radius: 26px;
+      border-radius: 24px;
       background: var(--surface);
       border: 1px solid var(--border);
       box-shadow: var(--shadow);
@@ -184,27 +241,24 @@
     }
 
     .post-card:hover {
-      transform: translateY(-2px);
+      transform: translateY(-3px);
       border-color: var(--accent);
     }
 
     .post-media {
-      position: relative;
       width: 100%;
       aspect-ratio: 16 / 10;
-      border-radius: 20px;
+      border-radius: 18px;
       overflow: hidden;
-      background: rgba(255, 255, 255, 0.04);
+      background: var(--surface-2);
       margin-bottom: 14px;
     }
 
-    .post-media img,
-    .post-media video {
+    .post-media img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-      border-radius: 20px;
     }
 
     .post-meta {
@@ -227,21 +281,21 @@
     }
 
     .post-date {
-      font-size: 13px;
+      font-size: 12px;
       color: var(--muted);
     }
 
     .post-title {
-      font-size: 21px;
-      line-height: 1.24;
+      font-size: 20px;
+      line-height: 1.26;
       font-weight: 700;
       letter-spacing: -0.02em;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .post-summary {
-      font-size: 15px;
-      line-height: 1.54;
+      font-size: 14px;
+      line-height: 1.55;
       color: var(--muted);
     }
 
@@ -256,10 +310,16 @@
       border-top: 1px solid var(--border);
     }
 
+    .archive-section {
+      margin-top: 40px;
+      padding-top: 26px;
+      border-top: 1px solid var(--border);
+    }
+
     .empty-state {
-      padding: 48px 24px;
+      padding: 40px 24px;
       text-align: center;
-      border-radius: 26px;
+      border-radius: 24px;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--muted);
@@ -270,313 +330,189 @@
       display: block;
     }
 
-    [class*="embed-error"],
-    [class*="video-error"],
-    [id*="embed-error"],
-    [id*="video-error"] {
-      display: none !important;
-    }
-
-    @media (max-width: 640px) {
-      .category-stack {
-        max-width: 100%;
+    @media (max-width: 900px) {
+      .content-layout {
+        grid-template-columns: 1fr;
+        gap: 20px;
       }
-      .post-card {
-        padding: 18px;
-        border-radius: 22px;
+      .category-stack {
+        position: static;
+      }
+      .posts-grid {
+        grid-template-columns: 1fr;
       }
     }
   </style>
 </head>
-<body class="theme-dark device-pc">
+<body class="theme-dark">
   <div class="page-shell">
     <header class="hero-head">
       <div>
         <div class="eyebrow">Steve Tagzóna</div>
         <h1 class="page-title">Bejegyzések</h1>
         <p class="page-lead">
-          Legfeljebb 10 friss bejegyzés kategóriánként magyarra fordítva, a többi elem automatikusan az Archívumban.
+          Hivatalos magyar Apple Newsroom bejegyzések (Szolgáltatások és Történetek). Az oldal 1 percenként ellenőrzi az új tartalmakat.
         </p>
       </div>
+      <button id="enableNotifyBtn" type="button" class="notify-btn">
+        Értesítések bekapcsolása
+      </button>
     </header>
 
-    <section class="toolbar" aria-label="Kategóriák">
-      <div id="categoryChips" class="category-stack"></div>
-    </section>
+    <div id="liveBanner" class="live-banner" role="status" aria-live="polite">
+      <span id="liveBannerText">Új bejegyzés érkezett.</span>
+      <button id="openLatestNewBtn" type="button" class="live-banner-link">Megnyitás</button>
+    </div>
 
-    <main>
-      <div id="activeSectionLabel" class="section-label">Aktív bejegyzések (max. 10)</div>
-      <div id="postsGrid" class="posts-grid"></div>
-      <div id="emptyState" class="empty-state">
-        Nincs megjeleníthető bejegyzés ebben a kategóriában.
-      </div>
+    <div class="content-layout">
+      <aside aria-label="Kategóriák">
+        <div id="categoryStack" class="category-stack"></div>
+      </aside>
 
-      <section id="archiveSection" class="archive-section" style="display:none;">
-        <div class="section-label">Archívum</div>
-        <div id="archiveGrid" class="posts-grid"></div>
-      </section>
-    </main>
+      <main>
+        <div class="section-label">Aktív bejegyzések (max. 10)</div>
+        <div id="postsGrid" class="posts-grid"></div>
+        <div id="emptyState" class="empty-state">
+          Nincs megjeleníthető bejegyzés ebben a kategóriában.
+        </div>
+
+        <section id="archiveSection" class="archive-section" style="display:none;">
+          <div class="section-label">Archívum</div>
+          <div id="archiveGrid" class="posts-grid"></div>
+        </section>
+      </main>
+    </div>
   </div>
 
   <script>
-    (function initEditorialArchive() {
-      const MAX_VISIBLE_POSTS = 10;
-      const ARCHIVE_STORAGE_KEY = "steve_posts_archive_v1";
-      const SELECTED_POST_KEY = "steve_selected_post_v1";
-      const TRANSLATION_CACHE_KEY = "steve_hu_translation_cache_v1";
-      const FEED_ENDPOINT = "./bejegyzesek.json";
+    (function initAppleHuArchive() {
+      const MAX_VISIBLE = 10;
+      const POLL_MS = 60 * 1000;
+      const STORAGE_KEY = "steve_apple_hu_posts_v1";
+      const SEEN_IDS_KEY = "steve_seen_post_ids_v1";
+      const SELECTED_KEY = "steve_selected_post_v1";
+      const FEED_URL = "./bejegyzesek.json";
 
-      const CATEGORY_MAP = {
-        "ios": "iOS",
-        "ipados": "iPadOS",
-        "macos": "macOS",
-        "watchos": "watchOS",
-        "visionos": "visionOS",
-        "iphone": "iPhone",
-        "ipad": "iPad",
-        "mac": "Mac",
-        "macbook": "MacBook",
-        "airpods": "AirPods",
-        "apple watch": "Apple Watch",
-        "security": "Biztonság",
-        "privacy": "Adatvédelem",
-        "ai": "AI",
-        "apple intelligence": "AI",
-        "rumors": "Pletykák",
-        "reviews": "Teszt",
-        "guides": "Útmutató",
-        "news": "Hírek",
-        "roundups": "Összefoglaló",
-        "buyers guide": "Vásárlási tanácsadó"
-      };
-
-      const BASE_POSTS = [
-        {
-          id: "new-2027-01-01-continuity",
-          timestamp: 1798780800000,
-          category: "Újdonságok",
-          date: "2027. jan. 1.",
-          readTime: "3 perc olvasás",
-          title: "Élő kategória- és tartalomszinkronizálás",
-          summary: "A forrásoldalak új bejegyzései és kategóriái magyar nyelven, időrendi sorrendben jelennek meg.",
-          image: "",
-          video: "",
-          poster: "",
-          body: [
-            "Az archívum megőrzi a korábbi bejegyzéseket, és automatikusan hozzáadja a frissen megjelenő magyar nyelvű tartalmakat."
-          ]
-        }
+      const CATEGORIES = [
+        "Apple Szolgáltatások",
+        "Apple Történetek"
       ];
 
+      const stackEl = document.getElementById("categoryStack");
       const gridEl = document.getElementById("postsGrid");
       const archiveSectionEl = document.getElementById("archiveSection");
       const archiveGridEl = document.getElementById("archiveGrid");
       const emptyEl = document.getElementById("emptyState");
-      const chipsWrap = document.getElementById("categoryChips");
+      const bannerEl = document.getElementById("liveBanner");
+      const bannerTextEl = document.getElementById("liveBannerText");
+      const openLatestBtn = document.getElementById("openLatestNewBtn");
+      const notifyBtn = document.getElementById("enableNotifyBtn");
 
-      let activeCategory = "Újdonságok";
-      let postsState = [...BASE_POSTS];
-      let remoteCategories = [];
-      let translationCache = {};
-      let translateQueue = Promise.resolve();
+      let activeCategory = CATEGORIES[0];
+      let posts = [];
+      let latestNewPost = null;
+      let hasInitialLoad = false;
 
-      try {
-        translationCache = JSON.parse(localStorage.getItem(TRANSLATION_CACHE_KEY) || "{}");
-      } catch (_) {
-        translationCache = {};
+      function getSeenIds() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(SEEN_IDS_KEY) || "[]");
+          return new Set(Array.isArray(arr) ? arr : []);
+        } catch (_) {
+          return new Set();
+        }
       }
 
-      function saveTranslationCache() {
+      function saveSeenIds(set) {
         try {
-          const keys = Object.keys(translationCache);
-          if (keys.length > 600) {
-            const trimmed = {};
-            for (const k of keys.slice(-400)) trimmed[k] = translationCache[k];
-            translationCache = trimmed;
-          }
-          localStorage.setItem(TRANSLATION_CACHE_KEY, JSON.stringify(translationCache));
+          localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(Array.from(set).slice(-500)));
         } catch (_) {}
       }
 
-      function looksHungarian(text = "") {
-        const t = String(text).trim();
-        if (!t) return true;
-        if (/[áéíóöőúüű]/i.test(t)) return true;
-        return /\b(és|hogy|a|az|frissítés|rendszer|biztonság|új|bejegyzés|készülék|alkalmazás|útmutató|teszt|hírek|pletykák|összefoglaló|archívum)\b/i.test(t);
+      function updateNotifyButtonLabel() {
+        if (!("Notification" in window)) {
+          notifyBtn.textContent = "Értesítés nem támogatott";
+          notifyBtn.disabled = true;
+          return;
+        }
+        if (Notification.permission === "granted") {
+          notifyBtn.textContent = "Értesítések aktívak";
+        } else if (Notification.permission === "denied") {
+          notifyBtn.textContent = "Értesítés tiltva a böngészőben";
+        } else {
+          notifyBtn.textContent = "Értesítések bekapcsolása";
+        }
       }
 
-      function mapCategoryLabel(cat = "") {
-        const trimmed = String(cat || "").trim();
-        if (!trimmed) return "Újdonságok";
-        const mapped = CATEGORY_MAP[trimmed.toLowerCase()];
-        return mapped || trimmed;
-      }
+      notifyBtn.addEventListener("click", async () => {
+        if (!("Notification" in window)) return;
+        const perm = await Notification.requestPermission();
+        updateNotifyButtonLabel();
+        if (perm === "granted") {
+          new Notification("Steve Tagzóna", {
+            body: "Az 1 percenkénti új bejegyzés-értesítés bekapcsolva."
+          });
+        }
+      });
 
-      async function translateTextHu(text = "") {
-        const clean = String(text || "").replace(/\s+/g, " ").trim();
-        if (!clean) return "";
-        const mappedCat = CATEGORY_MAP[clean.toLowerCase()];
-        if (mappedCat) return mappedCat;
-        if (looksHungarian(clean)) return clean;
-        if (translationCache[clean]) return translationCache[clean];
+      function notifyUserAboutNewPosts(newItems) {
+        if (!newItems.length) return;
+        const newest = newItems[0];
+        latestNewPost = newest;
 
-        const runTask = async () => {
-          if (translationCache[clean]) return translationCache[clean];
+        bannerTextEl.textContent =
+          newItems.length === 1
+            ? `Új bejegyzés érkezett: ${newest.title}`
+            : `${newItems.length} új bejegyzés érkezett (legújabb: ${newest.title})`;
+        bannerEl.classList.add("visible");
+
+        if ("Notification" in window && Notification.permission === "granted") {
           try {
-            const url =
-              "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hu&dt=t&q=" +
-              encodeURIComponent(clean.slice(0, 1200));
-            const res = await fetch(url);
-            if (res.ok) {
-              const data = await res.json();
-              const out = Array.isArray(data?.[0])
-                ? data[0].map((part) => part?.[0] || "").join("").trim()
-                : "";
-              if (out) {
-                translationCache[clean] = out;
-                saveTranslationCache();
-                return out;
-              }
-            }
+            const n = new Notification("Új Steve bejegyzés", {
+              body: `${newest.category}: ${newest.title}`,
+              tag: newest.id
+            });
+            n.onclick = () => {
+              window.focus();
+              openPost(newest);
+            };
           } catch (_) {}
-
-          try {
-            const mmUrl =
-              "https://api.mymemory.translated.net/get?langpair=en|hu&q=" +
-              encodeURIComponent(clean.slice(0, 500));
-            const res = await fetch(mmUrl);
-            if (res.ok) {
-              const data = await res.json();
-              const out = data?.responseData?.translatedText;
-              if (out && !/MYMEMORY WARNING/i.test(out)) {
-                translationCache[clean] = out.trim();
-                saveTranslationCache();
-                return out.trim();
-              }
-            }
-          } catch (_) {}
-
-          return clean;
-        };
-
-        translateQueue = translateQueue.then(runTask, runTask);
-        return translateQueue;
-      }
-
-      async function translatePostToHungarian(post) {
-        const title = await translateTextHu(post.title || "");
-        const summary = await translateTextHu(post.summary || "");
-        const category = mapCategoryLabel(await translateTextHu(post.category || "Újdonságok"));
-        const rawBody = Array.isArray(post.body) && post.body.length
-          ? post.body
-          : (summary ? [summary] : []);
-        const body = [];
-        for (const p of rawBody) {
-          body.push(await translateTextHu(p));
         }
-
-        return {
-          ...post,
-          title: title || post.title,
-          summary: summary || post.summary,
-          category: category || "Újdonságok",
-          body: body.length ? body : [summary || title]
-        };
       }
 
-      function normalizeTimestamp(item) {
-        if (typeof item.timestamp === "number" && Number.isFinite(item.timestamp)) {
-          return item.timestamp;
-        }
-        const parsed = Date.parse(item.date || "");
-        return Number.isNaN(parsed) ? 0 : parsed;
-      }
+      openLatestBtn.addEventListener("click", () => {
+        if (latestNewPost) openPost(latestNewPost);
+      });
 
-      function getCategories() {
-        const set = new Set(["Újdonságok", ...remoteCategories.map(mapCategoryLabel)]);
-        postsState.forEach((p) => {
-          if (p.category) set.add(mapCategoryLabel(p.category));
-        });
-        return Array.from(set);
-      }
-
-      function renderCategoryChips() {
-        if (!chipsWrap) return;
-        const categories = getCategories();
-        if (!categories.includes(activeCategory)) {
-          activeCategory = categories[0] || "Újdonságok";
-        }
-        chipsWrap.innerHTML = categories
-          .map((cat) => {
-            const safe = String(cat).replace(/"/g, "&quot;");
-            const isActive = activeCategory === cat ? "active" : "";
-            return `<button class="filter-chip ${isActive}" data-category="${safe}" type="button">${cat}</button>`;
-          })
-          .join("");
-      }
-
-      function mergePosts(incomingList) {
-        const byId = new Map();
-        [...postsState, ...(Array.isArray(incomingList) ? incomingList : [])].forEach((raw) => {
-          if (!raw || !raw.id || !raw.title) return;
-          const existing = byId.get(raw.id);
-          const bodyArr = Array.isArray(raw.body) && raw.body.length
-            ? raw.body
-            : (existing?.body || (raw.summary ? [raw.summary] : []));
-
-          const merged = {
-            ...(existing || {}),
-            ...raw,
-            category: mapCategoryLabel(raw.category || existing?.category || "Újdonságok"),
-            timestamp: Math.max(normalizeTimestamp(existing || {}), normalizeTimestamp(raw)),
-            image: raw.image || raw.cover || existing?.image || "",
-            video: raw.video || existing?.video || "",
-            poster: raw.poster || raw.image || existing?.poster || "",
-            body: bodyArr
-          };
-          byId.set(raw.id, merged);
-        });
-
-        postsState = Array.from(byId.values()).sort((a, b) => b.timestamp - a.timestamp);
-        try {
-          localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(postsState));
-        } catch (_) {}
-      }
-
-      function buildCardMedia(post) {
-        if (post.video) {
-          const posterAttr = post.poster ? ` poster="${post.poster}"` : "";
+      function renderCategories() {
+        stackEl.innerHTML = CATEGORIES.map((cat) => {
+          const count = posts.filter((p) => p.category === cat).length;
+          const activeClass = cat === activeCategory ? "active" : "";
           return `
-            <div class="post-media">
-              <video src="${post.video}"${posterAttr} muted playsinline preload="metadata"></video>
-            </div>
+            <button type="button" class="filter-chip ${activeClass}" data-cat="${cat}">
+              <span>${cat}</span>
+              <span>${count}</span>
+            </button>
           `;
-        }
-        if (post.image) {
-          return `
-            <div class="post-media">
-              <img src="${post.image}" alt="${post.title}" loading="lazy" />
-            </div>
-          `;
-        }
-        return "";
+        }).join("");
       }
 
-      function openPostPage(post) {
-        if (!post?.id) return;
+      function openPost(post) {
         try {
-          sessionStorage.setItem(SELECTED_POST_KEY, JSON.stringify(post));
-          localStorage.setItem(SELECTED_POST_KEY, JSON.stringify(post));
+          sessionStorage.setItem(SELECTED_KEY, JSON.stringify(post));
+          localStorage.setItem(SELECTED_KEY, JSON.stringify(post));
         } catch (_) {}
         window.location.href = `./bejegyzes.html?id=${encodeURIComponent(post.id)}`;
       }
 
-      function createPostCard(post) {
+      function makeCard(post) {
         const card = document.createElement("article");
         card.className = "post-card";
+        const mediaHtml = post.image
+          ? `<div class="post-media"><img src="${post.image}" alt="${post.title}" loading="lazy" /></div>`
+          : "";
         card.innerHTML = `
           <div>
-            ${buildCardMedia(post)}
+            ${mediaHtml}
             <div class="post-meta">
               <span class="post-tag">${post.category}</span>
               <span class="post-date">${post.date || ""}</span>
@@ -589,99 +525,99 @@
             <span>Megnyitás</span>
           </div>
         `;
-        card.addEventListener("click", () => openPostPage(post));
+        card.addEventListener("click", () => openPost(post));
         return card;
       }
 
-      function renderPosts() {
-        const filtered = postsState.filter((post) => mapCategoryLabel(post.category) === activeCategory);
-        const visible = filtered.slice(0, MAX_VISIBLE_POSTS);
-        const archived = filtered.slice(MAX_VISIBLE_POSTS);
+      function renderLists() {
+        const filtered = posts
+          .filter((p) => p.category === activeCategory)
+          .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+        const visible = filtered.slice(0, MAX_VISIBLE);
+        const archived = filtered.slice(MAX_VISIBLE);
 
         gridEl.innerHTML = "";
-        visible.forEach((post) => gridEl.appendChild(createPostCard(post)));
+        visible.forEach((p) => gridEl.appendChild(makeCard(p)));
         emptyEl.classList.toggle("visible", visible.length === 0);
 
         archiveGridEl.innerHTML = "";
         if (archived.length > 0) {
-          archived.forEach((post) => archiveGridEl.appendChild(createPostCard(post)));
+          archived.forEach((p) => archiveGridEl.appendChild(makeCard(p)));
           archiveSectionEl.style.display = "block";
         } else {
           archiveSectionEl.style.display = "none";
         }
       }
 
-      async function translateVisibleAndActivePosts() {
-        const targets = postsState.filter(
-          (p) => !looksHungarian(p.title) || !looksHungarian(p.summary) || !looksHungarian(p.category)
-        );
-        if (!targets.length) return;
+      function setPosts(list, { detectNew = false } = {}) {
+        const allowed = new Set(CATEGORIES);
+        const filtered = (Array.isArray(list) ? list : [])
+          .filter((p) => p && allowed.has(p.category))
+          .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
-        for (const post of targets.slice(0, 20)) {
-          const translated = await translatePostToHungarian(post);
-          mergePosts([translated]);
+        const seen = getSeenIds();
+        const newlyArrived = [];
+
+        if (detectNew && hasInitialLoad) {
+          for (const p of filtered) {
+            if (p.id && !seen.has(p.id)) {
+              newlyArrived.push(p);
+            }
+          }
         }
-        renderCategoryChips();
-        renderPosts();
-      }
 
-      function hideEmbedErrorNotice() {
-        const needles = ["nem tölthető be beágyazva", "ezen az eszközön"];
-        document.querySelectorAll("div, section, p, aside").forEach((el) => {
-          if (el.closest(".page-shell, .posts-grid, .post-card, header, footer")) return;
-          const text = (el.textContent || "").toLowerCase();
-          if (needles.every((n) => text.includes(n)) && text.length < 180) {
-            el.style.display = "none";
-          }
-        });
-      }
+        for (const p of filtered) {
+          if (p.id) seen.add(p.id);
+        }
+        saveSeenIds(seen);
 
-      function hydrateFromCacheAndFeed() {
+        posts = filtered;
         try {
-          const cached = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || "null");
-          if (Array.isArray(cached) && cached.length) {
-            mergePosts(cached);
-            renderCategoryChips();
-            renderPosts();
-          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
         } catch (_) {}
 
-        fetch(`${FEED_ENDPOINT}?t=${Date.now()}`, { cache: "no-store" })
-          .then((res) => (res.ok ? res.json() : null))
-          .then(async (data) => {
-            if (Array.isArray(data?.categories)) {
-              remoteCategories = data.categories;
-            }
-            const list = Array.isArray(data) ? data : data?.posts;
-            if (Array.isArray(list) && list.length) {
-              mergePosts(list);
-              renderCategoryChips();
-              renderPosts();
-              await translateVisibleAndActivePosts();
-            }
-          })
-          .catch(() => {});
+        renderCategories();
+        renderLists();
+
+        if (newlyArrived.length > 0) {
+          notifyUserAboutNewPosts(newlyArrived);
+        }
       }
 
-      chipsWrap?.addEventListener("click", async (e) => {
+      async function checkForUpdates() {
+        try {
+          const r = await fetch(`${FEED_URL}?t=${Date.now()}`, { cache: "no-store" });
+          if (!r.ok) return;
+          const data = await r.json();
+          const list = Array.isArray(data) ? data : data?.posts;
+          if (Array.isArray(list)) {
+            setPosts(list, { detectNew: true });
+            hasInitialLoad = true;
+          }
+        } catch (_) {}
+      }
+
+      stackEl.addEventListener("click", (e) => {
         const btn = e.target.closest(".filter-chip");
         if (!btn) return;
-        activeCategory = btn.dataset.category || "Újdonságok";
-        renderCategoryChips();
-        renderPosts();
-        await translateVisibleAndActivePosts();
+        activeCategory = btn.dataset.cat || CATEGORIES[0];
+        renderCategories();
+        renderLists();
       });
 
-      mergePosts([]);
-      renderCategoryChips();
-      renderPosts();
-      hydrateFromCacheAndFeed();
-      setInterval(hydrateFromCacheAndFeed, 5 * 60 * 1000);
-      hideEmbedErrorNotice();
-      new MutationObserver(hideEmbedErrorNotice).observe(document.body, {
-        childList: true,
-        subtree: true
-      });
+      updateNotifyButtonLabel();
+
+      try {
+        const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (Array.isArray(cached) && cached.length) {
+          setPosts(cached, { detectNew: false });
+          hasInitialLoad = true;
+        }
+      } catch (_) {}
+
+      checkForUpdates();
+      setInterval(checkForUpdates, POLL_MS);
     })();
   </script>
 
@@ -707,144 +643,22 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const analytics = getAnalytics(app);
+    getAnalytics(app);
     const auth = getAuth(app);
     const persistenceReady = setPersistence(auth, browserLocalPersistence);
 
     const HOME_PAGE_URL = "./index.html";
     const SESSION_DURATION_MS = 60 * 60 * 1000;
     const WARNING_LEAD_MS = 60 * 1000;
-
     let watcherTimer = null;
     let warningShown = false;
 
-    function sessionKey(uid) {
-      return `steve_session_expires_${uid}`;
-    }
-
-    function agreementKey(uid) {
-      return `steve_agreement_accepted_${uid}`;
-    }
-
-    function unlockScroll() {
-      const root = document.documentElement;
-      const body = document.body;
-      if (root) {
-        root.style.overflow = "";
-        root.style.overflowY = "auto";
-        root.style.position = "";
-        root.style.height = "";
-      }
-      if (body) {
-        body.style.overflow = "";
-        body.style.overflowY = "visible";
-        body.style.position = "";
-        body.style.height = "";
-        body.style.top = "";
-      }
-    }
+    const sessionKey = (uid) => `steve_session_expires_${uid}`;
+    const agreementKey = (uid) => `steve_agreement_accepted_${uid}`;
 
     function denyAccess() {
-      if (watcherTimer) {
-        clearInterval(watcherTimer);
-        watcherTimer = null;
-      }
-      window.location.replace(HOME_PAGE_URL);
-    }
-
-    function removeWarningModal() {
-      document.getElementById("steveSessionModal")?.remove();
-    }
-
-    function showWarningModal(uid) {
-      if (document.getElementById("steveSessionModal")) return;
-
-      const backdrop = document.createElement("div");
-      backdrop.id = "steveSessionModal";
-      backdrop.style.cssText = [
-        "position:fixed",
-        "inset:0",
-        "z-index:2147483647",
-        "display:flex",
-        "align-items:center",
-        "justify-content:center",
-        "padding:20px",
-        "background:rgba(7,7,13,0.78)",
-        "backdrop-filter:blur(8px)"
-      ].join(";");
-
-      const box = document.createElement("div");
-      box.style.cssText = [
-        "width:100%",
-        "max-width:380px",
-        "padding:24px",
-        "border-radius:18px",
-        "background:#12121d",
-        "color:#f5f5f7",
-        "border:1px solid rgba(255,255,255,0.12)",
-        "text-align:center",
-        "font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif"
-      ].join(";");
-
-      box.innerHTML = `
-        <h3 style="margin:0 0 10px;font-size:20px;">Figyelmeztetés</h3>
-        <p style="margin:0 0 20px;font-size:15px;line-height:1.45;color:#d4d4d8;">
-          Biztonsági okok miatt hamarosan ki lesz jelentkeztetve az oldalról.
-        </p>
-        <button id="steveStayLoggedInBtn" type="button" style="
-          width:100%;
-          padding:12px 16px;
-          border:0;
-          border-radius:12px;
-          background:#f5f5f7;
-          color:#07070d;
-          font-size:15px;
-          font-weight:600;
-          cursor:pointer;
-        ">Maradj bejelentkezve</button>
-      `;
-
-      backdrop.appendChild(box);
-      document.body.appendChild(backdrop);
-
-      document.getElementById("steveStayLoggedInBtn")?.addEventListener("click", () => {
-        localStorage.setItem(sessionKey(uid), String(Date.now() + SESSION_DURATION_MS));
-        warningShown = false;
-        removeWarningModal();
-      });
-    }
-
-    function startGuardWatcher(user) {
       if (watcherTimer) clearInterval(watcherTimer);
-      warningShown = false;
-
-      watcherTimer = setInterval(async () => {
-        const currentUser = auth.currentUser;
-        if (!currentUser) {
-          denyAccess();
-          return;
-        }
-
-        const expiresAt = Number(localStorage.getItem(sessionKey(currentUser.uid)) || 0);
-        const remaining = expiresAt - Date.now();
-
-        if (remaining <= 0) {
-          localStorage.removeItem(sessionKey(currentUser.uid));
-          await persistenceReady;
-          await signOut(auth);
-          denyAccess();
-          return;
-        }
-
-        if (remaining <= WARNING_LEAD_MS && !warningShown) {
-          warningShown = true;
-          showWarningModal(currentUser.uid);
-        }
-      }, 1000);
-    }
-
-    if (document.documentElement) {
-      document.documentElement.style.visibility = "hidden";
+      window.location.replace(HOME_PAGE_URL);
     }
 
     onAuthStateChanged(auth, (user) => {
@@ -852,7 +666,6 @@
         denyAccess();
         return;
       }
-
       window.SteveHeader?.setAuthUser?.(user.email || "");
       window.SteveFooter?.sync?.();
 
@@ -861,13 +674,22 @@
         localStorage.setItem(sessionKey(user.uid), String(Date.now() + SESSION_DURATION_MS));
       }
 
-      if (document.documentElement) {
-        document.documentElement.style.visibility = "visible";
-      }
-      unlockScroll();
-      setTimeout(unlockScroll, 300);
-
-      startGuardWatcher(user);
+      if (watcherTimer) clearInterval(watcherTimer);
+      warningShown = false;
+      watcherTimer = setInterval(async () => {
+        const cur = auth.currentUser;
+        if (!cur) return denyAccess();
+        const rem = Number(localStorage.getItem(sessionKey(cur.uid)) || 0) - Date.now();
+        if (rem <= 0) {
+          localStorage.removeItem(sessionKey(cur.uid));
+          await persistenceReady;
+          await signOut(auth);
+          denyAccess();
+        } else if (rem <= WARNING_LEAD_MS && !warningShown) {
+          warningShown = true;
+          alert("Biztonsági okok miatt hamarosan kijelentkezel.");
+        }
+      }, 1000);
     });
   </script>
 </body>
