@@ -606,7 +606,7 @@
   <div id="newsroomModalBackdrop" class="newsroom-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="newsroomModalTitle">
     <div class="newsroom-modal">
       <div class="newsroom-modal-head">
-        <h2 id="newsroomModalTitle" class="newsroom-modal-title">Apple Newsroom kategóriák (18)</h2>
+        <h2 id="newsroomModalTitle" class="newsroom-modal-title">Apple Newsroom alkategóriák (16)</h2>
         <button id="closeNewsroomModalBtn" type="button" class="newsroom-modal-close" aria-label="Bezárás">×</button>
       </div>
       <ul id="newsroomModalList" class="newsroom-modal-list"></ul>
@@ -696,28 +696,29 @@
       const SCROLL_STATE_KEY = "steve_posts_scroll_v1";
       const FEED_URL = "./bejegyzesek.json";
 
+      const SIDEBAR_CATEGORIES = ["Apple Szolgáltatások", "Apple Stories"];
+
       const ALL_CATEGORIES = [
-        { name: "Apple Szolgáltatások", url: "https://www.apple.com/hu/newsroom/apple-services/" },
-        { name: "Apple Stories", url: "https://www.apple.com/hu/newsroom/apple-stories/" },
-        { name: "AirPods", url: "https://www.apple.com/hu/newsroom/topics/airpods/" },
-        { name: "Apple Store", url: "https://www.apple.com/hu/newsroom/topics/app-store/" },
-        { name: "Apple Arcade", url: "https://www.apple.com/hu/newsroom/topics/apple-arcade/" },
-        { name: "Apple TV+", url: "https://www.apple.com/hu/newsroom/topics/apple-tv/" },
-        { name: "Vállalati hírek", url: "https://www.apple.com/hu/newsroom/topics/company-news/" },
-        { name: "Oktatás", url: "https://www.apple.com/hu/newsroom/topics/education/" },
-        { name: "Környezetvédelem", url: "https://www.apple.com/hu/newsroom/topics/environment/" },
-        { name: "Események", url: "https://www.apple.com/hu/newsroom/topics/events/" },
-        { name: "Egészség", url: "https://www.apple.com/hu/newsroom/topics/health/" },
-        { name: "iPad", url: "https://www.apple.com/hu/newsroom/topics/ipad/" },
-        { name: "iPhone", url: "https://www.apple.com/hu/newsroom/topics/iphone/" },
-        { name: "Mac", url: "https://www.apple.com/hu/newsroom/topics/mac/" },
-        { name: "Music", url: "https://www.apple.com/hu/newsroom/topics/music/" },
-        { name: "Apple Store hírek", url: "https://www.apple.com/hu/newsroom/topics/store-news/" },
-        { name: "TV & Home", url: "https://www.apple.com/hu/newsroom/topics/tv-home/" },
-        { name: "Watch", url: "https://www.apple.com/hu/newsroom/topics/watch/" }
+        { name: "Apple Szolgáltatások", url: "https://www.apple.com/hu/newsroom/apple-services/", inModal: false },
+        { name: "Apple Stories", url: "https://www.apple.com/hu/newsroom/apple-stories/", inModal: false },
+        { name: "AirPods", url: "https://www.apple.com/hu/newsroom/topics/airpods/", inModal: true },
+        { name: "Apple Store", url: "https://www.apple.com/hu/newsroom/topics/app-store/", inModal: true },
+        { name: "Apple Arcade", url: "https://www.apple.com/hu/newsroom/topics/apple-arcade/", inModal: true },
+        { name: "Apple TV+", url: "https://www.apple.com/hu/newsroom/topics/apple-tv/", inModal: true },
+        { name: "Vállalati hírek", url: "https://www.apple.com/hu/newsroom/topics/company-news/", inModal: true },
+        { name: "Oktatás", url: "https://www.apple.com/hu/newsroom/topics/education/", inModal: true },
+        { name: "Környezetvédelem", url: "https://www.apple.com/hu/newsroom/topics/environment/", inModal: true },
+        { name: "Események", url: "https://www.apple.com/hu/newsroom/topics/events/", inModal: true },
+        { name: "Egészség", url: "https://www.apple.com/hu/newsroom/topics/health/", inModal: true },
+        { name: "iPad", url: "https://www.apple.com/hu/newsroom/topics/ipad/", inModal: true },
+        { name: "iPhone", url: "https://www.apple.com/hu/newsroom/topics/iphone/", inModal: true },
+        { name: "Mac", url: "https://www.apple.com/hu/newsroom/topics/mac/", inModal: true },
+        { name: "Music", url: "https://www.apple.com/hu/newsroom/topics/music/", inModal: true },
+        { name: "Apple Store hírek", url: "https://www.apple.com/hu/newsroom/topics/store-news/", inModal: true },
+        { name: "TV & Home", url: "https://www.apple.com/hu/newsroom/topics/tv-home/", inModal: true },
+        { name: "Watch", url: "https://www.apple.com/hu/newsroom/topics/watch/", inModal: true }
       ];
       const CATEGORY_NAMES = ALL_CATEGORIES.map((c) => c.name);
-      const SIDEBAR_CATEGORIES = ["Apple Szolgáltatások", "Apple Stories"];
 
       const stackEl = document.getElementById("categoryStack");
       const activeSectionLabelEl = document.getElementById("activeSectionLabel");
@@ -955,13 +956,14 @@
 
       function renderModalCategories() {
         if (!modalListEl) return;
-        modalListEl.innerHTML = ALL_CATEGORIES.map((cat, idx) => {
+        const modalItems = ALL_CATEGORIES.filter((cat) => cat.inModal !== false);
+        modalListEl.innerHTML = modalItems.map((cat, idx) => {
           const count = posts.filter((p) => p.category === cat.name).length;
           const activeClass = cat.name === activeCategory ? "active" : "";
           return `
             <li>
               <button type="button" class="newsroom-modal-item ${activeClass}" data-cat="${cat.name.replace(/"/g, "&quot;")}">
-                <span>${idx + 1}. ${cat.name}</span>
+                <span>${idx + 3}. ${cat.name}</span>
                 <span class="newsroom-modal-count">${count}</span>
               </button>
             </li>
