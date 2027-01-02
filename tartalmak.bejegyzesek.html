@@ -550,15 +550,20 @@
       let latestNewPost = null;
       let hasInitialLoad = false;
 
-      function formatShortTitle(raw = "", maxLen = 72) {
-        const clean = String(raw || "")
+      function formatShortTitle(raw = "", maxLen = 68) {
+        let clean = String(raw || "")
+          .replace(/\.image-highlight-[a-z0-9_-]+\s*\{[^}]*\}?/gi, " ")
+          .replace(/\{[^}]*\}?/g, " ")
           .replace(/\s*[–—|:]\s*.*$/, "")
           .replace(/\s+/g, " ")
           .trim();
+        if (!clean || /image-highlight-|background\s*:|font-family|@media/i.test(clean)) {
+          return "Apple Newsroom bejegyzés";
+        }
         if (clean.length <= maxLen) return clean;
         const cut = clean.slice(0, maxLen);
         const space = cut.lastIndexOf(" ");
-        return (space > 36 ? cut.slice(0, space) : cut).trim() + "…";
+        return (space > 32 ? cut.slice(0, space) : cut).trim() + "…";
       }
 
       function badgeLabel(category = "") {
@@ -689,15 +694,16 @@
         if (!newItems.length) return;
         const newest = newItems[0];
         latestNewPost = newest;
+        const cleanTitle = formatShortTitle(newest.title);
         bannerTextEl.textContent =
           newItems.length === 1
-            ? `Új bejegyzés érkezett: ${newest.title}`
-            : `${newItems.length} új bejegyzés érkezett (legújabb: ${newest.title})`;
+            ? `Új bejegyzés érkezett: ${cleanTitle}`
+            : `${newItems.length} új bejegyzés érkezett (legújabb: ${cleanTitle})`;
         bannerEl.classList.add("visible");
 
         if (isNotifyEnabled() && "Notification" in window && Notification.permission === "granted") {
           sendSystemNotification("Új Steve bejegyzés", {
-            body: `${newest.category}: ${newest.title}`,
+            body: `${newest.category}: ${cleanTitle}`,
             tag: newest.id,
             onClick: () => {
               window.focus();
@@ -739,7 +745,7 @@
         const mediaHtml = post.video
           ? `<div class="post-media"><video src="${String(post.video).replace(/"/g, "&quot;")}"${posterAttr} muted playsinline preload="metadata"></video></div>`
           : post.image
-            ? `<div class="post-media"><img src="${String(post.image).replace(/"/g, "&quot;")}" alt="${String(post.title || "").replace(/"/g, "&quot;")}" loading="lazy" /></div>`
+            ? `<div class="post-media"><img src="${String(post.image).replace(/"/g, "&quot;")}" alt="${String(formatShortTitle(post.title) || "").replace(/"/g, "&quot;")}" loading="lazy" /></div>`
             : `<div class="post-media"></div>`;
 
         const isStory = post.category === "Apple Történetek";
