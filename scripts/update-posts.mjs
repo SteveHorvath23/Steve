@@ -19,6 +19,7 @@ function decodeHtml(str = "") {
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/&apos;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&nbsp;/g, " ")
@@ -39,11 +40,68 @@ function toAbsUrl(href = "", base = "https://www.apple.com") {
   }
 }
 
+async function fetchHtml(url) {
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+      "Accept-Language": "hu-HU,hu;q=0.9,en;q=0.6"
+    }
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return await res.text();
+}
+
+function extractArticleMediaAndBody(articleHtml, fallbackImage, fallbackTitle, sourceUrl, absUrl) {
+  const videoMatch =
+    articleHtml.match(/<video[^>]*>[\s\S]*?<source[^>]*src=["']([^"']+)["'][\s\S]*?<\/video>/i) ||
+    articleHtml.match(/<video[^>]*src=["']([^"']+)["'][^>]*>/i) ||
+    articleHtml.match(/https?:\/\/[^"'\s]+\.(?:mp4|m3u8|mov)(?:\?[^"'\s]*)?/i);
+
+  const rawVideo = videoMatch ? (videoMatch[1] || videoMatch[0]) : "";
+  const video = rawVideo ? toAbsUrl(rawVideo, "https://www.apple.com") : "";
+
+  const posterMatch =
+    articleHtml.match(/<video[^>]*poster=["']([^"']+)["']/i) ||
+    articleHtml.match(/<meta[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i);
+  const image = posterMatch
+    ? toAbsUrl(posterMatch[1], "https://www.apple.com")
+    : fallbackImage;
+
+  const summaryMatch = articleHtml.match(
+    /<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i
+  );
+  const summary = summaryMatch ? decodeHtml(summaryMatch[1]) : fallbackTitle;
+
+  const paragraphs = [];
+  const pMatches = articleHtml.match(/<p\b[^>]*>([\s\S]*?)<\/p>/gi) || [];
+  for (const rawP of pMatches) {
+    const clean = stripTags(rawP);
+    if (clean.length < 35) continue;
+    if (/cookie|adatvédelmi|süti|minden jog fenntartva/i.test(clean)) continue;
+    if (!paragraphs.includes(clean)) paragraphs.push(clean);
+    if (paragraphs.length >= 12) break;
+  }
+
+  if (!paragraphs.length) {
+    paragraphs.push(summary, `Forrás: ${sourceUrl}`, `Eredeti cikk: ${absUrl}`);
+  }
+
+  return {
+    summary,
+    image,
+    video,
+    poster: image,
+    body: paragraphs
+  };
+}
+
 function extractCardsFromHtml(html, sourceUrl, defaultCategory) {
   const items = [];
   const seenUrls = new Set();
 
-  const anchorRegex = /<a\b[^>]*href=["'](\/hu\/newsroom\/202[0-9]\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const anchorRegex =
+    /<a\b[^>]*href=["'](\/hu\/newsroom\/202[0-9]\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let match;
 
   while ((match = anchorRegex.exec(html)) !== null) {
@@ -57,8 +115,9 @@ function extractCardsFromHtml(html, sourceUrl, defaultCategory) {
     const image = imgMatch ? toAbsUrl(imgMatch[1], "https://www.apple.com") : "";
 
     const headingMatch =
-      inner.match(/<(?:h2|h3|p)[^>]*class=["'][^"']*(?:title|headline|card-title)[^"']*["'][^>]*>([\s\S]*?)<\/(?:h2|h3|p)>/i) ||
-      inner.match(/<(?:h2|h3)[^>]*>([\s\S]*?)<\/(?:h2|h3)>/i);
+      inner.match(
+        /<(?:h2|h3|p)[^>]*class=["'][^"']*(?:title|headline|card-title)[^"']*["'][^>]*>([\s\S]*?)<\/(?:h2|h3|p)>/i
+      ) || inner.match(/<(?:h2|h3)[^>]*>([\s\S]*?)<\/(?:h2|h3)>/i);
     const title = stripTags(headingMatch ? headingMatch[1] : inner);
 
     if (!title || title.length < 6) continue;
@@ -81,25 +140,47 @@ function extractCardsFromHtml(html, sourceUrl, defaultCategory) {
       timestamp: ts || Date.now(),
       category: defaultCategory,
       date: dateHu,
-      readTime: "3 perc olvasás",
       title,
-      summary: `Hivatalos magyar Apple Newsroom bejegyzés (${defaultCategory}).`,
+      summary: title,
       image,
       video: "",
       poster: image,
       sourceUrl: absUrl,
       sourcePage: sourceUrl,
-      body: [
-        title,
-        `Forrás: ${sourceUrl}`,
-        `Eredeti cikk: ${absUrl}`
-      ]
+      body: [title]
     });
 
-    if (items.length >= 25) break;
+    if (items.length >= 20) break;
   }
 
   return items;
+}
+
+async function enrichItems(items, sourceUrl) {
+  const enriched = [];
+  for (const item of items) {
+    try {
+      const articleHtml = await fetchHtml(item.sourceUrl);
+      const details = extractArticleMediaAndBody(
+        articleHtml,
+        item.image,
+        item.title,
+        sourceUrl,
+        item.sourceUrl
+      );
+      enriched.push({
+        ...item,
+        summary: details.summary,
+        image: details.image,
+        video: details.video,
+        poster: details.poster,
+        body: details.body
+      });
+    } catch {
+      enriched.push(item);
+    }
+  }
+  return enriched;
 }
 
 async function run() {
@@ -119,19 +200,10 @@ async function run() {
   const collected = [];
   for (const src of SOURCES) {
     try {
-      const res = await fetch(src.url, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-          "Accept-Language": "hu-HU,hu;q=0.9,en;q=0.6"
-        }
-      });
-      if (!res.ok) {
-        console.warn(`Nem sikerült lekérni (${res.status}): ${src.url}`);
-        continue;
-      }
-      const html = await res.text();
-      const parsedItems = extractCardsFromHtml(html, src.url, src.category);
-      collected.push(...parsedItems);
+      const html = await fetchHtml(src.url);
+      const cards = extractCardsFromHtml(html, src.url, src.category);
+      const fullItems = await enrichItems(cards, src.url);
+      collected.push(...fullItems);
     } catch (err) {
       console.warn(`Hiba a lekérésnél (${src.url}):`, err.message);
     }
@@ -142,7 +214,8 @@ async function run() {
 
   for (const p of existing.posts) {
     if (p && allowedCategories.has(p.category)) {
-      byId.set(p.id, p);
+      const { readTime, ...cleanPost } = p;
+      byId.set(cleanPost.id, cleanPost);
     }
   }
   for (const p of collected) {
