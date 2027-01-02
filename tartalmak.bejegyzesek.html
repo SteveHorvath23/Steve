@@ -66,10 +66,8 @@
 
     html {
       min-height: 100%;
-      overflow-x: clip !important;
-      overflow-y: auto !important;
-      position: static !important;
-      height: auto !important;
+      overflow-x: clip;
+      overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       touch-action: pan-y pinch-zoom;
     }
@@ -80,11 +78,8 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
-      overflow-x: clip !important;
-      overflow-y: visible !important;
-      position: static !important;
-      height: auto !important;
-      top: auto !important;
+      overflow-x: clip;
+      overflow-y: visible;
       touch-action: pan-y pinch-zoom;
       display: flex;
       flex-direction: column;
@@ -95,7 +90,7 @@
       width: 100%;
       max-width: 1180px;
       margin: 0 auto;
-      padding: calc(116px + env(safe-area-inset-top)) 20px 72px !important;
+      padding: calc(116px + env(safe-area-inset-top)) 20px 72px;
       order: 1;
     }
 
@@ -350,10 +345,10 @@
     footer,
     [data-steve-footer],
     .steve-footer {
-      order: 90 !important;
-      margin-top: auto !important;
-      position: relative !important;
-      z-index: 2 !important;
+      order: 90;
+      margin-top: auto;
+      position: relative;
+      z-index: 2;
     }
 
     .steve-video-error,
@@ -367,10 +362,6 @@
     [id*="player-error"] {
       display: none !important;
       visibility: hidden !important;
-      height: 0 !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      overflow: hidden !important;
     }
 
     @media (max-width: 900px) {
@@ -428,34 +419,28 @@
   </div>
 
   <script>
-    (function forcePageScrollable() {
-      function unlockScroll() {
-        const html = document.documentElement;
-        const body = document.body;
-        if (html) {
-          html.style.setProperty("overflow-x", "clip", "important");
-          html.style.setProperty("overflow-y", "auto", "important");
-          html.style.setProperty("position", "static", "important");
-          html.style.setProperty("height", "auto", "important");
+    (function safeScrollUnlock() {
+      function unlock() {
+        const h = document.documentElement;
+        const b = document.body;
+        if (h) {
+          h.style.visibility = "visible";
+          h.style.overflowX = "clip";
+          h.style.overflowY = "auto";
+          h.style.position = "static";
+          h.style.height = "auto";
         }
-        if (body) {
-          body.style.setProperty("overflow-x", "clip", "important");
-          body.style.setProperty("overflow-y", "visible", "important");
-          body.style.setProperty("position", "static", "important");
-          body.style.setProperty("height", "auto", "important");
-          body.style.setProperty("top", "auto", "important");
-          body.style.setProperty("touch-action", "pan-y pinch-zoom", "important");
+        if (b) {
+          b.style.overflowX = "clip";
+          b.style.overflowY = "visible";
+          b.style.position = "static";
+          b.style.height = "auto";
+          b.style.top = "auto";
+          b.style.touchAction = "pan-y pinch-zoom";
         }
       }
-
-      unlockScroll();
-      document.addEventListener("DOMContentLoaded", unlockScroll);
-      window.addEventListener("load", unlockScroll);
-      setInterval(unlockScroll, 1000);
-      new MutationObserver(unlockScroll).observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ["style", "class"]
-      });
+      requestAnimationFrame(unlock);
+      window.addEventListener("load", () => setTimeout(unlock, 200));
     })();
   </script>
 
@@ -492,16 +477,16 @@
   <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     window.OneSignalDeferred.push(async function (OneSignal) {
-      await OneSignal.init({
-        appId: "1ecfcaa2-1f8f-4a90-9298-e104ccf9f038",
-        safari_web_id: "web.onesignal.auto.48d9c6a2-4943-4221-b17b-a4e235bf1c7d",
-        notifyButton: {
-          enable: false
-        },
-        serviceWorkerParam: { scope: "/" },
-        serviceWorkerPath: "OneSignalSDKWorker.js"
-      });
-      window.dispatchEvent(new Event("steve:onesignal-ready"));
+      try {
+        await OneSignal.init({
+          appId: "1ecfcaa2-1f8f-4a90-9298-e104ccf9f038",
+          safari_web_id: "web.onesignal.auto.48d9c6a2-4943-4221-b17b-a4e235bf1c7d",
+          notifyButton: { enable: false },
+          serviceWorkerParam: { scope: "/" },
+          serviceWorkerPath: "OneSignalSDKWorker.js"
+        });
+        window.dispatchEvent(new Event("steve:onesignal-ready"));
+      } catch (_) {}
     });
   </script>
 
@@ -814,10 +799,10 @@
   </script>
 
   <script>
-    (function fixFooterAndHideVideoError() {
+    (function cleanFooterAndVideoError() {
       const ERROR_TEXT = "a videó nem tölthető be beágyazva ezen az eszközön";
 
-      function cleanLayout() {
+      function clean() {
         const footer =
           document.querySelector("footer") ||
           document.querySelector("[data-steve-footer]") ||
@@ -837,13 +822,9 @@
         }
       }
 
-      cleanLayout();
-      document.addEventListener("DOMContentLoaded", cleanLayout);
-      window.addEventListener("load", cleanLayout);
-      setInterval(cleanLayout, 1000);
-      new MutationObserver(cleanLayout).observe(document.body, {
-        childList: true,
-        subtree: true
+      window.addEventListener("load", () => {
+        clean();
+        setTimeout(clean, 800);
       });
     })();
   </script>
