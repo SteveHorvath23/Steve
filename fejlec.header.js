@@ -468,6 +468,32 @@
         }));
     }
 
+    function triggerLogout() {
+        const popover = document.getElementById('accountEmailPopover');
+        const popoverBtn = document.getElementById('accountPopoverBtn');
+        if (popover) popover.hidden = true;
+        if (popoverBtn) popoverBtn.setAttribute('aria-expanded', 'false');
+
+        if (typeof onLogoutCallback === 'function') {
+            onLogoutCallback();
+            return;
+        }
+        if (typeof window.SteveLogout === 'function') {
+            window.SteveLogout();
+            return;
+        }
+        window.dispatchEvent(new Event('steve:logout'));
+        try {
+            sessionStorage.setItem('steve_allow_home_browse_v1', '1');
+            Object.keys(localStorage).forEach((k) => {
+                if (k.startsWith('steve_session_expires_') || k.startsWith('steve_agreement_accepted_')) {
+                    localStorage.removeItem(k);
+                }
+            });
+        } catch (_) {}
+        window.location.replace('./index.html?stay=1');
+    }
+
     function ensureHeaderElement() {
         if (!document.body) return null;
         applyThemeColorMeta(resolveIsDark());
@@ -556,8 +582,10 @@
 
             const logoutBtn = document.getElementById('popoverLogoutBtn');
             if (logoutBtn) {
-                logoutBtn.addEventListener('click', () => {
-                    if (typeof onLogoutCallback === 'function') onLogoutCallback();
+                logoutBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    triggerLogout();
                 });
             }
         }
