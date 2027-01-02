@@ -303,6 +303,27 @@
 
       const params = new URLSearchParams(window.location.search);
       const id = params.get("id");
+      const huCache = new Map();
+
+      async function translateHu(text = "") {
+        const clean = String(text || "").trim();
+        if (!clean) return "";
+        if (huCache.has(clean)) return huCache.get(clean);
+        try {
+          const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hu&dt=t&q=${encodeURIComponent(clean.slice(0, 1200))}`;
+          const r = await fetch(url);
+          if (!r.ok) return clean;
+          const data = await r.json();
+          const out = Array.isArray(data?.[0])
+            ? data[0].map((part) => part?.[0] || "").join("").trim()
+            : clean;
+          const result = out || clean;
+          huCache.set(clean, result);
+          return result;
+        } catch {
+          return clean;
+        }
+      }
 
       function renderPost(post) {
         if (!post) return;
@@ -339,17 +360,41 @@
         }
 
         if (bodyEl) {
-          const paragraphs = Array.isArray(post.body) && post.body.length
+          const rawParagraphs = Array.isArray(post.body) && post.body.length
             ? post.body
             : (post.summary ? [post.summary] : ["Nincs megjeleníthető szöveg."]);
-          const sourceLinkHtml = post.sourceUrl
-            ? `<p><a href="${String(post.sourceUrl).replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:600;">Eredeti cikk megnyitása az Apple Newsroomon →</a></p>`
-            : "";
-          bodyEl.innerHTML =
-            paragraphs
-              .map((p) => `<p>${String(p).replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`)
-              .join("") + sourceLinkHtml;
+          const paragraphs = rawParagraphs.filter(
+            (p) => !/^(Forrás:|Eredeti cikk:)/i.test(String(p || "").trim())
+          );
+          bodyEl.innerHTML = (paragraphs.length ? paragraphs : ["Nincs megjeleníthető szöveg."])
+            .map((p) => `<p>${String(p).replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`)
+            .join("");
         }
+      }
+
+      async function renderPostInHungarian(post) {
+        if (!post) return;
+        renderPost(post);
+
+        const titleHu = await translateHu(post.title || "");
+        const summaryHu = await translateHu(post.summary || "");
+        const rawBody = Array.isArray(post.body) && post.body.length
+          ? post.body
+          : (post.summary ? [post.summary] : []);
+
+        const bodyHu = [];
+        for (const p of rawBody) {
+          if (!p || /^(Forrás:|Eredeti cikk:)/i.test(String(p).trim())) continue;
+          const line = await translateHu(String(p));
+          if (line && !bodyHu.includes(line)) bodyHu.push(line);
+        }
+
+        renderPost({
+          ...post,
+          title: titleHu || post.title,
+          summary: summaryHu || post.summary,
+          body: bodyHu.length ? bodyHu : post.body
+        });
       }
 
       let found = null;
@@ -368,7 +413,7 @@
         } catch (_) {}
       }
 
-      if (found) renderPost(found);
+      if (found) renderPostInHungarian(found);
 
       fetch(`${FEED_ENDPOINT}?t=${Date.now()}`, { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
@@ -376,7 +421,7 @@
           const list = Array.isArray(data) ? data : data?.posts;
           if (!Array.isArray(list) || !id) return;
           const match = list.find((item) => item && item.id === id);
-          if (match) renderPost(match);
+          if (match) renderPostInHungarian(match);
         })
         .catch(() => {
           if (!found) {
