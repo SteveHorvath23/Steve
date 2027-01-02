@@ -185,7 +185,7 @@
       border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       font-size: 14px;
       color: var(--muted);
     }
@@ -228,7 +228,6 @@
       </div>
 
       <div class="post-footer">
-        <span id="postReadTime">3 perc olvasás</span>
         <a class="back-link" style="margin:0;" href="./tartalmak.bejegyzesek.html">Kategóriák</a>
       </div>
     </article>
@@ -285,12 +284,10 @@
         const summaryEl = document.getElementById("postSummary");
         const mediaEl = document.getElementById("postMedia");
         const bodyEl = document.getElementById("postBody");
-        const readTimeEl = document.getElementById("postReadTime");
 
         if (titleEl) titleEl.textContent = post.title || "Bejegyzés";
         if (catEl) catEl.textContent = post.category || "Apple Szolgáltatások";
         if (dateEl) dateEl.textContent = post.date || "";
-        if (readTimeEl) readTimeEl.textContent = post.readTime || "3 perc olvasás";
 
         if (summaryEl) {
           summaryEl.textContent = post.summary || "";
