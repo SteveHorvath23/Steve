@@ -79,7 +79,7 @@ function parseArticles(html, category, baseUrl) {
 async function sendOneSignalPush(newPosts) {
   const appId = process.env.ONESIGNAL_APP_ID;
   const apiKey = process.env.ONESIGNAL_REST_API_KEY;
-  const baseUrl = (process.env.SITE_BASE_URL || "https://stevestore.hu").replace(/\/$/, "");
+  const baseUrl = (process.env.SITE_BASE_URL || "https://steve.co.hu").replace(/\/$/, "");
   if (!appId || !apiKey || !newPosts.length) return;
 
   const latest = newPosts[0];
@@ -125,9 +125,7 @@ async function main() {
       const html = await res.text();
       const items = parseArticles(html, cat.name, cat.url);
       for (const item of items) {
-        if (!prevIds.has(item.id)) {
-          newlyFound.push(item);
-        }
+        if (!prevIds.has(item.id)) newlyFound.push(item);
         merged.set(item.id, { ...merged.get(item.id), ...item });
       }
     } catch (_) {}
@@ -136,9 +134,7 @@ async function main() {
   const allPosts = Array.from(merged.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   await fs.writeFile(OUT_FILE, JSON.stringify(allPosts, null, 2), "utf8");
 
-  if (newlyFound.length > 0) {
-    await sendOneSignalPush(newlyFound);
-  }
+  if (newlyFound.length > 0) await sendOneSignalPush(newlyFound);
 }
 
 main();
