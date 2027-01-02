@@ -968,16 +968,67 @@
     const WARNING_LEAD_MS = 60 * 1000;
     let watcherTimer = null;
     let warningShown = false;
+    let loggingOut = false;
 
     const sessionKey = (uid) => `steve_session_expires_${uid}`;
     const agreementKey = (uid) => `steve_agreement_accepted_${uid}`;
 
+    function clearLocalSessionKeys(uid) {
+      try {
+        sessionStorage.removeItem("steve_selected_post_v1");
+        sessionStorage.setItem("steve_allow_home_browse_v1", "1");
+        localStorage.removeItem("steve_selected_post_v1");
+        if (uid) {
+          localStorage.removeItem(sessionKey(uid));
+          localStorage.removeItem(agreementKey(uid));
+        }
+        Object.keys(localStorage).forEach((k) => {
+          if (k.startsWith("steve_session_expires_") || k.startsWith("steve_agreement_accepted_")) {
+            localStorage.removeItem(k);
+          }
+        });
+      } catch (_) {}
+    }
+
+    async function performLogout() {
+      if (loggingOut) return;
+      loggingOut = true;
+      if (watcherTimer) clearInterval(watcherTimer);
+      const uid = auth.currentUser?.uid || "";
+      clearLocalSessionKeys(uid);
+      try {
+        await persistenceReady;
+        await signOut(auth);
+      } catch (_) {}
+      window.location.replace(HOME_PAGE_URL);
+    }
+
+    window.SteveLogout = performLogout;
+
+    document.addEventListener("click", (e) => {
+      const target = e.target.closest("button, a, [role='button']");
+      if (!target) return;
+      const txt = (target.textContent || "").toLowerCase();
+      const action = (target.getAttribute("data-action") || target.id || "").toLowerCase();
+      if (txt.includes("kijelentkez") || action.includes("logout") || action.includes("signout")) {
+        e.preventDefault();
+        e.stopPropagation();
+        performLogout();
+      }
+    }, true);
+
+    window.addEventListener("steve:logout", () => {
+      performLogout();
+    });
+
     function denyAccess() {
       if (watcherTimer) clearInterval(watcherTimer);
+      clearLocalSessionKeys(auth.currentUser?.uid || "");
       window.location.replace(HOME_PAGE_URL);
     }
 
     onAuthStateChanged(auth, (user) => {
+      if (loggingOut) return;
       if (!user || localStorage.getItem(agreementKey(user.uid)) !== "1") {
         denyAccess();
         return;
@@ -993,14 +1044,12 @@
       if (watcherTimer) clearInterval(watcherTimer);
       warningShown = false;
       watcherTimer = setInterval(async () => {
+        if (loggingOut) return;
         const cur = auth.currentUser;
         if (!cur) return denyAccess();
         const rem = Number(localStorage.getItem(sessionKey(cur.uid)) || 0) - Date.now();
         if (rem <= 0) {
-          localStorage.removeItem(sessionKey(cur.uid));
-          await persistenceReady;
-          await signOut(auth);
-          denyAccess();
+          await performLogout();
         } else if (rem <= WARNING_LEAD_MS && !warningShown) {
           warningShown = true;
           alert("Biztonsági okok miatt hamarosan kijelentkezel.");
