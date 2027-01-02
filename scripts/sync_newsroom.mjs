@@ -2,8 +2,7 @@ import fs from "node:fs/promises";
 import crypto from "node:crypto";
 
 const CATEGORIES = [
-  { name: "Apple Szolgáltatások", url: "https://www.apple.com/hu/newsroom/apple-services/" },
-  { name: "Apple Stories", url: "https://www.apple.com/hu/newsroom/apple-stories/" },
+  { name: "Legfrissebb hírek", url: "https://www.apple.com/hu/newsroom/" },
   { name: "AirPods", url: "https://www.apple.com/hu/newsroom/topics/airpods/" },
   { name: "Apple Store", url: "https://www.apple.com/hu/newsroom/topics/app-store/" },
   { name: "Apple Arcade", url: "https://www.apple.com/hu/newsroom/topics/apple-arcade/" },
@@ -53,6 +52,14 @@ function makeId(category, url, title) {
     .update(`${category}|${url}|${title}`)
     .digest("hex")
     .slice(0, 16);
+}
+
+function normalizeCategory(raw = "") {
+  const val = String(raw || "").trim();
+  if (val === "Apple Szolgáltatások" || val === "Apple Stories" || val === "Apple Történetek") {
+    return "Legfrissebb hírek";
+  }
+  return val;
 }
 
 async function fetchHtml(url) {
@@ -245,7 +252,12 @@ async function main() {
   } catch (_) {}
 
   const prevIds = new Set(previous.map((p) => p.id));
-  const merged = new Map(previous.map((p) => [p.id, p]));
+  const merged = new Map(
+    previous.map((p) => {
+      const cat = normalizeCategory(p.category);
+      return [p.id, { ...p, category: cat }];
+    })
+  );
   const discoveredByUrl = new Map();
 
   for (const cat of CATEGORIES) {
@@ -278,7 +290,7 @@ async function main() {
       ...item,
       ...(details || {}),
       id: item.id,
-      category: existing?.category || item.category,
+      category: normalizeCategory(existing?.category || item.category),
       title: details?.title || existing?.title || item.title,
       image: details?.image || existing?.image || item.image,
       date: details?.date || existing?.date || item.date,
