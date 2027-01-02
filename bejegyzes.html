@@ -234,6 +234,36 @@
   </div>
 
   <script>
+    (function enableFreeSiteNavigation() {
+      const BYPASS_KEY = "steve_allow_home_browse_v1";
+      function markHomeBrowse() {
+        try {
+          sessionStorage.setItem(BYPASS_KEY, "1");
+        } catch (_) {}
+      }
+      document.addEventListener("click", (e) => {
+        const link = e.target.closest("a[href]");
+        if (!link) return;
+        const href = (link.getAttribute("href") || "").trim();
+        if (
+          href === "./index.html" ||
+          href === "/index.html" ||
+          href === "index.html" ||
+          href.startsWith("./index.html?") ||
+          href.startsWith("/index.html?")
+        ) {
+          markHomeBrowse();
+          if (!href.includes("stay=")) {
+            const sep = href.includes("?") ? "&" : "?";
+            link.setAttribute("href", `${href}${sep}stay=1`);
+          }
+        }
+      });
+      window.SteveAllowHomeBrowse = markHomeBrowse;
+    })();
+  </script>
+
+  <script>
     (function suppressEmbedVideoErrors() {
       const phrases = [
         "videó nem tölthető be",
@@ -385,7 +415,7 @@
     const auth = getAuth(app);
     const persistenceReady = setPersistence(auth, browserLocalPersistence);
 
-    const HOME_PAGE_URL = "./index.html";
+    const HOME_PAGE_URL = "./index.html?stay=1";
     const SESSION_DURATION_MS = 60 * 60 * 1000;
     const WARNING_LEAD_MS = 60 * 1000;
     let watcherTimer = null;
