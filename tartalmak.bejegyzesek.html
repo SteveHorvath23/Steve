@@ -463,11 +463,6 @@
       let latestNewPost = null;
       let hasInitialLoad = false;
 
-      function isPhoneDevice() {
-        const ua = navigator.userAgent || "";
-        return /Android|iPhone|iPod|IEMobile|Opera Mini/i.test(ua);
-      }
-
       function isNotifyEnabled() {
         const stored = localStorage.getItem(NOTIFY_OPT_KEY);
         if (stored === "0") return false;
@@ -478,6 +473,30 @@
       function setNotifyEnabled(enabled) {
         localStorage.setItem(NOTIFY_OPT_KEY, enabled ? "1" : "0");
         updateNotifyButtonLabel();
+      }
+
+      async function sendSystemNotification(title, options = {}) {
+        if (!("Notification" in window) || Notification.permission !== "granted") return;
+        try {
+          if ("serviceWorker" in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg && typeof reg.showNotification === "function") {
+              await reg.showNotification(title, options);
+              return;
+            }
+          }
+        } catch (_) {}
+        try {
+          const n = new Notification(title, options);
+          if (options.onClick) n.onclick = options.onClick;
+        } catch (_) {}
+      }
+
+      async function showEnabledNotification() {
+        await sendSystemNotification("Steve Tagzóna", {
+          body: "Bekapcsoltad az értesítéseket.",
+          tag: "steve-notify-enabled"
+        });
       }
 
       function getSeenIds() {
@@ -530,22 +549,14 @@
 
         if (Notification.permission === "granted") {
           setNotifyEnabled(true);
-          if (!isPhoneDevice()) {
-            new Notification("Steve Tagzóna", {
-              body: "A bejegyzés-értesítések bekapcsolva."
-            });
-          }
+          await showEnabledNotification();
           return;
         }
 
         const perm = await Notification.requestPermission();
         if (perm === "granted") {
           setNotifyEnabled(true);
-          if (!isPhoneDevice()) {
-            new Notification("Steve Tagzóna", {
-              body: "A bejegyzés-értesítések bekapcsolva."
-            });
-          }
+          await showEnabledNotification();
         } else {
           setNotifyEnabled(false);
         }
@@ -563,16 +574,14 @@
         bannerEl.classList.add("visible");
 
         if (isNotifyEnabled() && "Notification" in window && Notification.permission === "granted") {
-          try {
-            const n = new Notification("Új Steve bejegyzés", {
-              body: `${newest.category}: ${newest.title}`,
-              tag: newest.id
-            });
-            n.onclick = () => {
+          sendSystemNotification("Új Steve bejegyzés", {
+            body: `${newest.category}: ${newest.title}`,
+            tag: newest.id,
+            onClick: () => {
               window.focus();
               openPost(newest);
-            };
-          } catch (_) {}
+            }
+          });
         }
       }
 
