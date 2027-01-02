@@ -80,7 +80,16 @@ async function sendOneSignalPush(newPosts) {
   const appId = process.env.ONESIGNAL_APP_ID;
   const apiKey = process.env.ONESIGNAL_REST_API_KEY;
   const baseUrl = (process.env.SITE_BASE_URL || "https://steve.co.hu").replace(/\/$/, "");
-  if (!appId || !apiKey || !newPosts.length) return;
+
+  if (!newPosts.length) {
+    console.log("Nincs új bejegyzés, push értesítés nem ment ki.");
+    return;
+  }
+
+  if (!appId || !apiKey) {
+    console.error("Hiányzik ONESIGNAL_APP_ID vagy ONESIGNAL_REST_API_KEY.");
+    return;
+  }
 
   const latest = newPosts[0];
   const body =
@@ -88,23 +97,36 @@ async function sendOneSignalPush(newPosts) {
       ? `${latest.category}: ${latest.title}`
       : `${newPosts.length} új Apple Newsroom bejegyzés (pl. ${latest.category}: ${latest.title})`;
 
-  await fetch("https://api.onesignal.com/notifications", {
+  const payload = {
+    app_id: appId,
+    included_segments: ["Total Subscriptions"],
+    headings: { hu: "Új Steve bejegyzés", en: "New Steve post" },
+    contents: { hu: body.slice(0, 180), en: body.slice(0, 180) },
+    url: `${baseUrl}/tartalmak.bejegyzesek.html?category=${encodeURIComponent(latest.category)}`
+  };
+
+  if (latest.image && /^https:\/\//i.test(latest.image)) {
+    payload.chrome_web_image = latest.image;
+  }
+
+  const res = await fetch("https://api.onesignal.com/notifications", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Key ${apiKey}`
     },
-    body: JSON.stringify({
-      app_id: appId,
-      included_segments: ["Total Subscriptions"],
-      headings: { hu: "Új Steve bejegyzés" },
-      contents: { hu: body.slice(0, 180) },
-      url: `${baseUrl}/tartalmak.bejegyzesek.html?category=${encodeURIComponent(latest.category)}`
-    })
+    body: JSON.stringify(payload)
   });
+
+  const text = await res.text();
+  if (!res.ok) {
+    throw new Error(`OneSignal API hiba (${res.status}): ${text}`);
+  }
+  console.log("OneSignal push elküldve:", text);
 }
 
 async function main() {
+  const isManual = process.env.GITHUB_EVENT_NAME === "workflow_dispatch";
   let previous = [];
   try {
     const raw = await fs.readFile(OUT_FILE, "utf8");
@@ -134,7 +156,12 @@ async function main() {
   const allPosts = Array.from(merged.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   await fs.writeFile(OUT_FILE, JSON.stringify(allPosts, null, 2), "utf8");
 
-  if (newlyFound.length > 0) await sendOneSignalPush(newlyFound);
+  console.log(`Esemény: ${process.env.GITHUB_EVENT_NAME || "local"}, új tételek: ${newlyFound.length}`);
+  if (newlyFound.length > 0) {
+    await sendOneSignalPush(newlyFound);
+  } else if (isManual) {
+    console.log("Kézi futtatásnál nem volt új azonosító a bejegyzesek.json-hoz képest.");
+  }
 }
 
 main();
