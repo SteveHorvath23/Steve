@@ -90,12 +90,12 @@
       width: 100%;
       max-width: 1180px;
       margin: 0 auto;
-      padding: calc(74px + env(safe-area-inset-top)) 20px 72px;
+      padding: calc(16px + env(safe-area-inset-top)) 20px 72px;
       order: 1;
     }
 
     .hero-head {
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
@@ -109,7 +109,7 @@
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--accent);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .page-title {
@@ -120,7 +120,7 @@
     }
 
     .page-lead {
-      margin-top: 10px;
+      margin-top: 8px;
       max-width: 680px;
       font-size: 16px;
       line-height: 1.55;
@@ -151,7 +151,7 @@
 
     .live-banner {
       display: none;
-      margin-bottom: 22px;
+      margin-bottom: 18px;
       padding: 14px 18px;
       border-radius: 18px;
       background: var(--accent-soft);
@@ -190,7 +190,7 @@
       flex-direction: column;
       gap: 10px;
       position: sticky;
-      top: calc(96px + env(safe-area-inset-top));
+      top: calc(76px + env(safe-area-inset-top));
     }
 
     .filter-chip {
@@ -836,13 +836,12 @@
               tag === "header" ||
               prev.hasAttribute("data-steve-header") ||
               prev.classList.contains("steve-header");
-            const rect = prev.getBoundingClientRect();
             const text = (prev.textContent || "").trim();
-            if (!isHeader && text === "" && rect.height > 12 && rect.height < 260) {
-              const toRemove = prev;
-              prev = prev.previousElementSibling;
-              toRemove.remove();
-              continue;
+            if (!isHeader && text === "") {
+              prev.style.setProperty("display", "none", "important");
+              prev.style.setProperty("height", "0", "important");
+              prev.style.setProperty("margin", "0", "important");
+              prev.style.setProperty("padding", "0", "important");
             }
             prev = prev.previousElementSibling;
           }
