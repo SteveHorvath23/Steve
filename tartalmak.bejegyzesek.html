@@ -68,16 +68,23 @@
       padding: 0;
     }
 
-    html, body {
+    html {
+      min-height: 100%;
+      overflow-x: clip;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y pinch-zoom;
+    }
+
+    body {
       min-height: 100dvh;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow-x: clip;
-    }
-
-    body {
+      overflow-y: visible;
+      touch-action: pan-y pinch-zoom;
       display: flex;
       flex-direction: column;
     }
@@ -92,7 +99,7 @@
     }
 
     .hero-head {
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
@@ -124,83 +131,56 @@
       color: var(--muted);
     }
 
-    .toolbar {
+    .head-actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
-      padding: 14px;
-      border-radius: 22px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow);
+      gap: 10px;
     }
 
-    .back-btn,
-    .notify-btn {
+    .notify-btn,
+    .newsroom-search-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 9px;
       min-height: 44px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
       border-radius: 999px;
       padding: 10px 18px;
       font-size: 14px;
       font-weight: 600;
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
+      letter-spacing: -0.01em;
       white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+      flex-shrink: 0;
     }
 
-    .back-btn:hover,
-    .notify-btn:hover:not(:disabled) {
+    .notify-btn:hover:not(:disabled),
+    .newsroom-search-btn:hover {
       border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .notify-btn:active:not(:disabled),
+    .newsroom-search-btn:active {
+      transform: scale(0.98);
+    }
+
+    .notify-btn:disabled {
+      opacity: 0.62;
+      cursor: not-allowed;
     }
 
     .notify-btn.active {
       background: var(--accent);
       border-color: var(--accent);
       color: #ffffff;
-    }
-
-    .category-dropdown-wrap {
-      position: relative;
-      flex: 1 1 280px;
-      min-width: 220px;
-    }
-
-    .category-select {
-      width: 100%;
-      min-height: 44px;
-      padding: 10px 40px 10px 16px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 15px;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      appearance: none;
-    }
-
-    .category-select:focus {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    .dropdown-caret {
-      position: pointer-events-none;
-      pointer-events: none;
-      position: absolute;
-      right: 16px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--muted);
-      font-size: 12px;
+      box-shadow: 0 10px 24px rgba(0, 113, 227, 0.25);
     }
 
     .live-banner {
@@ -210,6 +190,7 @@
       border-radius: 18px;
       background: var(--accent-soft);
       border: 1px solid var(--accent);
+      color: var(--text);
       align-items: center;
       justify-content: space-between;
       gap: 14px;
@@ -224,11 +205,55 @@
     .live-banner-link {
       color: var(--accent);
       text-decoration: underline;
+      cursor: pointer;
       background: none;
       border: 0;
       font: inherit;
       font-weight: 700;
+    }
+
+    .content-layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .category-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: sticky;
+      top: calc(84px + env(safe-area-inset-top));
+    }
+
+    .filter-chip {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 14px 18px;
+      font-size: 15px;
+      font-weight: 600;
       cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .filter-chip:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .filter-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
     }
 
     .section-label {
@@ -255,6 +280,13 @@
       border: 1px solid var(--border);
       box-shadow: var(--shadow);
       cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      min-width: 0;
+    }
+
+    .post-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
     }
 
     .post-media {
@@ -266,7 +298,8 @@
       margin-bottom: 16px;
     }
 
-    .post-media img {
+    .post-media img,
+    .post-media video {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -275,27 +308,46 @@
 
     .post-badge {
       display: inline-flex;
+      align-items: center;
+      gap: 7px;
       width: fit-content;
       padding: 6px 14px;
       border-radius: 999px;
       background: var(--badge-bg);
       color: var(--badge-text);
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 700;
+      letter-spacing: -0.01em;
       margin-bottom: 12px;
     }
 
+    .post-badge.story {
+      background: var(--accent);
+    }
+
     .post-title {
-      font-size: clamp(19px, 2vw, 24px);
-      line-height: 1.2;
+      font-size: clamp(20px, 2.1vw, 25px);
+      line-height: 1.18;
       font-weight: 700;
+      letter-spacing: -0.025em;
       margin-bottom: 10px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     .post-date {
       margin-top: auto;
-      font-size: 14px;
+      font-size: clamp(13px, 1.3vw, 15px);
+      font-weight: 500;
       color: var(--muted);
+    }
+
+    .archive-section {
+      margin-top: 36px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
     }
 
     .empty-state {
@@ -312,16 +364,143 @@
       display: block;
     }
 
+    .newsroom-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(10px);
+    }
+
+    .newsroom-modal-backdrop.open {
+      display: flex;
+    }
+
+    .newsroom-modal {
+      width: 100%;
+      max-width: 540px;
+      max-height: 82dvh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .newsroom-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .newsroom-modal-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .newsroom-modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: inherit;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .newsroom-modal-list {
+      list-style: none;
+      overflow-y: auto;
+      padding: 10px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .newsroom-modal-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      color: inherit;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 500;
+      transition: background-color 0.15s ease;
+    }
+
+    .newsroom-modal-link:hover {
+      background: var(--accent-soft);
+    }
+
+    .newsroom-modal-link span:last-child {
+      opacity: 0.6;
+      font-size: 13px;
+    }
+
     footer,
     [data-steve-footer],
     .steve-footer {
       order: 90;
       margin-top: auto;
+      position: relative;
+      z-index: 2;
     }
 
-    @media (max-width: 1020px) {
+    .header-spacer,
+    .fejlec-spacer,
+    .site-header-spacer,
+    [class*="header-spacer"],
+    [class*="nav-spacer"],
+    .steve-video-error,
+    .video-embed-error,
+    .embed-error-card,
+    [class*="embed-error"],
+    [class*="video-error"],
+    [class*="player-error"],
+    [id*="embed-error"],
+    [id*="video-error"],
+    [id*="player-error"] {
+      display: none !important;
+      visibility: hidden !important;
+      height: 0 !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+    }
+
+    @media (max-width: 1120px) {
       .posts-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 900px) {
+      .content-layout {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+      .category-stack {
+        position: static;
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .filter-chip {
+        flex: 1 1 220px;
       }
     }
 
@@ -329,12 +508,35 @@
       .page-shell {
         padding-top: calc(78px + env(safe-area-inset-top));
       }
+      .hero-head {
+        align-items: stretch;
+        margin-bottom: 14px;
+      }
+      .head-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .notify-btn,
+      .newsroom-search-btn {
+        width: 100%;
+        padding: 12px 18px;
+      }
+      .category-stack {
+        flex-direction: column;
+      }
+      .filter-chip {
+        flex: none;
+      }
       .posts-grid {
         grid-template-columns: 1fr;
+        gap: 16px;
       }
-      .back-btn,
-      .notify-btn {
-        width: 100%;
+      .post-card {
+        border-radius: 24px;
+      }
+      .post-media {
+        aspect-ratio: 16 / 11;
+        border-radius: 18px;
       }
     }
   </style>
@@ -345,39 +547,167 @@
       <div>
         <div class="eyebrow">Steve Tagzóna</div>
         <h1 class="page-title">Bejegyzések</h1>
-        <p class="page-lead">18 hivatalos Apple Newsroom alkategória egy helyen, legördülő menüben.</p>
+        <p class="page-lead">
+          Hivatalos magyar Apple Newsroom bejegyzések (Szolgáltatások és Történetek).
+        </p>
+      </div>
+      <div class="head-actions">
+        <button id="openNewsroomModalBtn" type="button" class="newsroom-search-btn" aria-haspopup="dialog" aria-controls="newsroomModalBackdrop">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <span>Keresés a Newsroom-ban</span>
+        </button>
+        <button id="enableNotifyBtn" type="button" class="notify-btn">
+          <svg id="notifyIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span id="notifyBtnLabel">Értesítések bekapcsolása</span>
+        </button>
       </div>
     </header>
-
-    <div class="toolbar">
-      <button id="menuBackBtn" type="button" class="back-btn">← Vissza</button>
-
-      <div class="category-dropdown-wrap">
-        <label for="categorySelect" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;">
-          Alkategória kiválasztása
-        </label>
-        <select id="categorySelect" class="category-select" aria-label="Alkategória kiválasztása"></select>
-        <span class="dropdown-caret" aria-hidden="true">▼</span>
-      </div>
-
-      <button id="enableNotifyBtn" type="button" class="notify-btn">
-        <span id="notifyBtnLabel">Értesítések bekapcsolása</span>
-      </button>
-    </div>
 
     <div id="liveBanner" class="live-banner" role="status" aria-live="polite">
       <span id="liveBannerText">Új bejegyzés érkezett.</span>
       <button id="openLatestNewBtn" type="button" class="live-banner-link">Megnyitás</button>
     </div>
 
-    <main>
-      <div id="sectionLabel" class="section-label">Aktív bejegyzések</div>
-      <div id="postsGrid" class="posts-grid"></div>
-      <div id="emptyState" class="empty-state">
-        Nincs megjeleníthető bejegyzés ebben az alkategóriában.
-      </div>
-    </main>
+    <div class="content-layout">
+      <aside aria-label="Kategóriák">
+        <div id="categoryStack" class="category-stack"></div>
+      </aside>
+
+      <main>
+        <div class="section-label">Aktív bejegyzések</div>
+        <div id="postsGrid" class="posts-grid"></div>
+        <div id="emptyState" class="empty-state">
+          Nincs megjeleníthető bejegyzés ebben a kategóriában.
+        </div>
+
+        <section id="archiveSection" class="archive-section" style="display:none;">
+          <div class="section-label">Archívum</div>
+          <div id="archiveGrid" class="posts-grid"></div>
+        </section>
+      </main>
+    </div>
   </div>
+
+  <div id="newsroomModalBackdrop" class="newsroom-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="newsroomModalTitle">
+    <div class="newsroom-modal">
+      <div class="newsroom-modal-head">
+        <h2 id="newsroomModalTitle" class="newsroom-modal-title">Apple Newsroom kategóriák (18)</h2>
+        <button id="closeNewsroomModalBtn" type="button" class="newsroom-modal-close" aria-label="Bezárás">×</button>
+      </div>
+      <ul id="newsroomModalList" class="newsroom-modal-list"></ul>
+    </div>
+  </div>
+
+  <script>
+    (function initNewsroomModal() {
+      const ITEMS = [
+        { label: "1. Apple Szolgáltatások", url: "https://www.apple.com/hu/newsroom/apple-services/" },
+        { label: "2. Apple Stories", url: "https://www.apple.com/hu/newsroom/apple-stories/" },
+        { label: "3. AirPods", url: "https://www.apple.com/hu/newsroom/topics/airpods/" },
+        { label: "4. Apple Store", url: "https://www.apple.com/hu/newsroom/topics/app-store/" },
+        { label: "5. Apple Arcade", url: "https://www.apple.com/hu/newsroom/topics/apple-arcade/" },
+        { label: "6. Apple TV+", url: "https://www.apple.com/hu/newsroom/topics/apple-tv/" },
+        { label: "7. Vállalati hírek", url: "https://www.apple.com/hu/newsroom/topics/company-news/" },
+        { label: "8. Oktatás", url: "https://www.apple.com/hu/newsroom/topics/education/" },
+        { label: "9. Környezetvédelem", url: "https://www.apple.com/hu/newsroom/topics/environment/" },
+        { label: "10. Események", url: "https://www.apple.com/hu/newsroom/topics/events/" },
+        { label: "11. Egészség", url: "https://www.apple.com/hu/newsroom/topics/health/" },
+        { label: "12. iPad", url: "https://www.apple.com/hu/newsroom/topics/ipad/" },
+        { label: "13. iPhone", url: "https://www.apple.com/hu/newsroom/topics/iphone/" },
+        { label: "14. Mac", url: "https://www.apple.com/hu/newsroom/topics/mac/" },
+        { label: "15. Music", url: "https://www.apple.com/hu/newsroom/topics/music/" },
+        { label: "16. Apple Store hírek", url: "https://www.apple.com/hu/newsroom/topics/store-news/" },
+        { label: "17. TV & Home", url: "https://www.apple.com/hu/newsroom/topics/tv-home/" },
+        { label: "18. Watch", url: "https://www.apple.com/hu/newsroom/topics/watch/" }
+      ];
+
+      const openBtn = document.getElementById("openNewsroomModalBtn");
+      const backdrop = document.getElementById("newsroomModalBackdrop");
+      const closeBtn = document.getElementById("closeNewsroomModalBtn");
+      const listEl = document.getElementById("newsroomModalList");
+
+      if (!openBtn || !backdrop || !closeBtn || !listEl) return;
+
+      listEl.innerHTML = ITEMS.map(
+        (item) =>
+          `<li><a class="newsroom-modal-link" href="${item.url}" target="_blank" rel="noopener noreferrer"><span>${item.label}</span><span>↗</span></a></li>`
+      ).join("");
+
+      const openModal = () => backdrop.classList.add("open");
+      const closeModal = () => backdrop.classList.remove("open");
+
+      openBtn.addEventListener("click", openModal);
+      closeBtn.addEventListener("click", closeModal);
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeModal();
+      });
+    })();
+  </script>
+
+  <script>
+    (function safeScrollUnlock() {
+      function unlock() {
+        const h = document.documentElement;
+        const b = document.body;
+        if (h) {
+          h.style.visibility = "visible";
+          h.style.overflowX = "clip";
+          h.style.overflowY = "auto";
+          h.style.position = "static";
+          h.style.height = "auto";
+        }
+        if (b) {
+          b.style.overflowX = "clip";
+          b.style.overflowY = "visible";
+          b.style.position = "static";
+          b.style.height = "auto";
+          b.style.top = "auto";
+          b.style.touchAction = "pan-y pinch-zoom";
+        }
+      }
+      requestAnimationFrame(unlock);
+      window.addEventListener("load", () => setTimeout(unlock, 200));
+    })();
+  </script>
+
+  <script>
+    (function enableFreeSiteNavigation() {
+      const BYPASS_KEY = "steve_allow_home_browse_v1";
+      function markHomeBrowse() {
+        try {
+          sessionStorage.setItem(BYPASS_KEY, "1");
+        } catch (_) {}
+      }
+      document.addEventListener("click", (e) => {
+        const link = e.target.closest("a[href]");
+        if (!link) return;
+        const href = (link.getAttribute("href") || "").trim();
+        if (
+          href === "./index.html" ||
+          href === "/index.html" ||
+          href === "index.html" ||
+          href.startsWith("./index.html?") ||
+          href.startsWith("/index.html?")
+        ) {
+          markHomeBrowse();
+          if (!href.includes("stay=")) {
+            const sep = href.includes("?") ? "&" : "?";
+            link.setAttribute("href", `${href}${sep}stay=1`);
+          }
+        }
+      });
+      window.SteveAllowHomeBrowse = markHomeBrowse;
+    })();
+  </script>
 
   <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -390,136 +720,152 @@
           serviceWorkerParam: { scope: "/" },
           serviceWorkerPath: "OneSignalSDKWorker.js"
         });
+        window.dispatchEvent(new Event("steve:onesignal-ready"));
       } catch (_) {}
     });
   </script>
 
   <script>
-    (function init18CategoriesMenu() {
-      const CATEGORIES = [
-        { name: "Apple Szolgáltatások", url: "https://www.apple.com/hu/newsroom/apple-services/" },
-        { name: "Apple Stories", url: "https://www.apple.com/hu/newsroom/apple-stories/" },
-        { name: "AirPods", url: "https://www.apple.com/hu/newsroom/topics/airpods/" },
-        { name: "Apple Store", url: "https://www.apple.com/hu/newsroom/topics/app-store/" },
-        { name: "Apple Arcade", url: "https://www.apple.com/hu/newsroom/topics/apple-arcade/" },
-        { name: "Apple TV+", url: "https://www.apple.com/hu/newsroom/topics/apple-tv/" },
-        { name: "Vállalati hírek", url: "https://www.apple.com/hu/newsroom/topics/company-news/" },
-        { name: "Oktatás", url: "https://www.apple.com/hu/newsroom/topics/education/" },
-        { name: "Környezetvédelem", url: "https://www.apple.com/hu/newsroom/topics/environment/" },
-        { name: "Események", url: "https://www.apple.com/hu/newsroom/topics/events/" },
-        { name: "Egészség", url: "https://www.apple.com/hu/newsroom/topics/health/" },
-        { name: "iPad", url: "https://www.apple.com/hu/newsroom/topics/ipad/" },
-        { name: "iPhone", url: "https://www.apple.com/hu/newsroom/topics/iphone/" },
-        { name: "Mac", url: "https://www.apple.com/hu/newsroom/topics/mac/" },
-        { name: "Music", url: "https://www.apple.com/hu/newsroom/topics/music/" },
-        { name: "Apple Store hírek", url: "https://www.apple.com/hu/newsroom/topics/store-news/" },
-        { name: "TV & Home", url: "https://www.apple.com/hu/newsroom/topics/tv-home/" },
-        { name: "Watch", url: "https://www.apple.com/hu/newsroom/topics/watch/" }
-      ];
-
+    (function initAppleHuArchive() {
+      const MAX_VISIBLE = 12;
+      const POLL_MS = 60 * 1000;
       const STORAGE_KEY = "steve_apple_hu_posts_v1";
       const SEEN_IDS_KEY = "steve_seen_post_ids_v1";
       const SELECTED_KEY = "steve_selected_post_v1";
       const NOTIFY_OPT_KEY = "steve_notify_enabled_v1";
+      const SCROLL_STATE_KEY = "steve_posts_scroll_v1";
       const FEED_URL = "./bejegyzesek.json";
 
-      const selectEl = document.getElementById("categorySelect");
-      const backBtn = document.getElementById("menuBackBtn");
+      const CATEGORIES = [
+        "Apple Szolgáltatások",
+        "Apple Történetek"
+      ];
+
+      const stackEl = document.getElementById("categoryStack");
       const gridEl = document.getElementById("postsGrid");
+      const archiveSectionEl = document.getElementById("archiveSection");
+      const archiveGridEl = document.getElementById("archiveGrid");
       const emptyEl = document.getElementById("emptyState");
-      const sectionLabelEl = document.getElementById("sectionLabel");
       const bannerEl = document.getElementById("liveBanner");
       const bannerTextEl = document.getElementById("liveBannerText");
       const openLatestBtn = document.getElementById("openLatestNewBtn");
       const notifyBtn = document.getElementById("enableNotifyBtn");
       const notifyBtnLabel = document.getElementById("notifyBtnLabel");
 
-      const params = new URLSearchParams(window.location.search);
-      const initialCat = CATEGORIES.some((c) => c.name === params.get("category"))
-        ? params.get("category")
-        : CATEGORIES[0].name;
-
-      let activeCategory = initialCat;
-      let categoryHistory = [];
+      let activeCategory = CATEGORIES[0];
       let posts = [];
       let latestNewPost = null;
       let hasInitialLoad = false;
+      let scrollRestored = false;
 
-      function populateDropdown(counts = {}) {
-        selectEl.innerHTML = CATEGORIES.map((cat, idx) => {
-          const count = counts[cat.name] || 0;
-          const selected = cat.name === activeCategory ? " selected" : "";
-          return `<option value="${cat.name.replace(/"/g, "&quot;")}"${selected}>${idx + 1}. ${cat.name} (${count})</option>`;
-        }).join("");
-      }
-
-      function setActiveCategory(nextCat, pushHistory = true) {
-        if (!CATEGORIES.some((c) => c.name === nextCat)) return;
-        if (pushHistory && nextCat !== activeCategory) {
-          categoryHistory.push(activeCategory);
-        }
-        activeCategory = nextCat;
-        selectEl.value = activeCategory;
-        renderPosts();
-      }
-
-      backBtn.addEventListener("click", () => {
-        if (categoryHistory.length > 0) {
-          const prev = categoryHistory.pop();
-          setActiveCategory(prev, false);
-          return;
-        }
-        if (window.history.length > 1) {
-          window.history.back();
-        } else {
-          window.location.href = "./index.html?stay=1";
-        }
-      });
-
-      selectEl.addEventListener("change", () => {
-        setActiveCategory(selectEl.value, true);
-      });
-
-      function openPost(post) {
+      function saveScrollState() {
         try {
-          sessionStorage.setItem(SELECTED_KEY, JSON.stringify(post));
-          localStorage.setItem(SELECTED_KEY, JSON.stringify(post));
+          sessionStorage.setItem(SCROLL_STATE_KEY, JSON.stringify({
+            y: window.scrollY || window.pageYOffset || 0,
+            category: activeCategory,
+            ts: Date.now()
+          }));
         } catch (_) {}
-        window.location.href = `./bejegyzes.html?id=${encodeURIComponent(post.id)}`;
       }
 
-      function renderPosts() {
-        const counts = {};
-        for (const c of CATEGORIES) counts[c.name] = 0;
-        for (const p of posts) {
-          if (p?.category in counts) counts[p.category] += 1;
+      function restoreScrollState() {
+        if (scrollRestored) return;
+        try {
+          const raw = sessionStorage.getItem(SCROLL_STATE_KEY);
+          if (!raw) return;
+          const state = JSON.parse(raw);
+          if (!state || Date.now() - (state.ts || 0) > 30 * 60 * 1000) return;
+          if (state.category && CATEGORIES.includes(state.category)) {
+            activeCategory = state.category;
+            renderCategories();
+            renderLists();
+          }
+          const targetY = Number(state.y || 0);
+          if (targetY > 0) {
+            scrollRestored = true;
+            requestAnimationFrame(() => {
+              window.scrollTo({ top: targetY, behavior: "instant" });
+              setTimeout(() => window.scrollTo({ top: targetY, behavior: "instant" }), 180);
+            });
+          }
+        } catch (_) {}
+      }
+
+      function formatShortTitle(raw = "", maxLen = 68) {
+        let clean = String(raw || "")
+          .replace(/\.image-highlight-[a-z0-9_-]+\s*\{[^}]*\}?/gi, " ")
+          .replace(/\{[^}]*\}?/g, " ")
+          .replace(/\s*[–—|:]\s*.*$/, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!clean || /image-highlight-|background\s*:|font-family|@media/i.test(clean)) {
+          return "Apple Newsroom bejegyzés";
         }
-        populateDropdown(counts);
+        if (clean.length <= maxLen) return clean;
+        const cut = clean.slice(0, maxLen);
+        const space = cut.lastIndexOf(" ");
+        return (space > 32 ? cut.slice(0, space) : cut).trim() + "…";
+      }
 
-        const filtered = posts
-          .filter((p) => p.category === activeCategory)
-          .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      function badgeLabel(category = "") {
+        return category === "Apple Történetek" ? "Történetek" : "Szolgáltatások";
+      }
 
-        sectionLabelEl.textContent = `${activeCategory} (${filtered.length})`;
-        gridEl.innerHTML = "";
-
-        for (const post of filtered) {
-          const card = document.createElement("article");
-          card.className = "post-card";
-          const imgHtml = post.image
-            ? `<div class="post-media"><img src="${String(post.image).replace(/"/g, "&quot;")}" alt="" loading="lazy" /></div>`
-            : `<div class="post-media"></div>`;
-          card.innerHTML = `
-            ${imgHtml}
-            <div class="post-badge">${post.category}</div>
-            <h2 class="post-title">${post.title || "Bejegyzés"}</h2>
-            <div class="post-date">${post.date || ""}</div>
-          `;
-          card.addEventListener("click", () => openPost(post));
-          gridEl.appendChild(card);
+      function badgeIcon(category = "") {
+        if (category === "Apple Történetek") {
+          return `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.5h-2v-6h2zm0-8h-2v-2h2z"/></svg>`;
         }
+        return `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3H9a1 1 0 0 0-1 1v9.18A3.5 3.5 0 1 0 10 16.5V8h8v3.18A3.5 3.5 0 1 0 20 14.5V4a1 1 0 0 0-1-1z"/></svg>`;
+      }
 
-        emptyEl.classList.toggle("visible", filtered.length === 0);
+      function runOneSignal(fn) {
+        return new Promise((resolve) => {
+          window.OneSignalDeferred = window.OneSignalDeferred || [];
+          window.OneSignalDeferred.push(async function (OneSignal) {
+            try {
+              resolve(await fn(OneSignal));
+            } catch (_) {
+              resolve(null);
+            }
+          });
+        });
+      }
+
+      function isNotifyEnabled() {
+        const stored = localStorage.getItem(NOTIFY_OPT_KEY);
+        if (stored === "0") return false;
+        if (stored === "1") return true;
+        return "Notification" in window && Notification.permission === "granted";
+      }
+
+      function setNotifyEnabled(enabled) {
+        localStorage.setItem(NOTIFY_OPT_KEY, enabled ? "1" : "0");
+        updateNotifyButtonLabel();
+      }
+
+      async function sendSystemNotification(title, options = {}) {
+        if (!("Notification" in window) || Notification.permission !== "granted") return;
+        try {
+          if ("serviceWorker" in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration("/OneSignalSDKWorker.js")
+              || await navigator.serviceWorker.getRegistration();
+            if (reg && typeof reg.showNotification === "function") {
+              await reg.showNotification(title, options);
+              return;
+            }
+          }
+        } catch (_) {}
+        try {
+          const n = new Notification(title, options);
+          if (options.onClick) n.onclick = options.onClick;
+        } catch (_) {}
+      }
+
+      async function showEnabledNotification() {
+        await sendSystemNotification("Steve Tagzóna", {
+          body: "Bekapcsoltad az értesítéseket.",
+          tag: "steve-notify-enabled"
+        });
       }
 
       function getSeenIds() {
@@ -533,105 +879,236 @@
 
       function saveSeenIds(set) {
         try {
-          localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(Array.from(set).slice(-1500)));
+          localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(Array.from(set).slice(-500)));
         } catch (_) {}
       }
 
-      function isNotifyEnabled() {
-        const stored = localStorage.getItem(NOTIFY_OPT_KEY);
-        if (stored === "0") return false;
-        if (stored === "1") return true;
-        return "Notification" in window && Notification.permission === "granted";
-      }
-
-      function updateNotifyLabel() {
+      function updateNotifyButtonLabel() {
+        notifyBtn.style.display = "";
         if (!("Notification" in window)) {
           notifyBtnLabel.textContent = "Értesítés nem támogatott";
           notifyBtn.disabled = true;
+          notifyBtn.classList.remove("active");
+          return;
+        }
+        if (Notification.permission === "denied") {
+          notifyBtnLabel.textContent = "Értesítés tiltva a böngészőben";
+          notifyBtn.disabled = true;
+          notifyBtn.classList.remove("active");
           return;
         }
         notifyBtn.disabled = false;
-        notifyBtn.classList.toggle("active", isNotifyEnabled());
-        notifyBtnLabel.textContent = isNotifyEnabled()
-          ? "Értesítések kikapcsolása"
-          : "Értesítések bekapcsolása";
+        if (isNotifyEnabled()) {
+          notifyBtnLabel.textContent = "Értesítések kikapcsolása";
+          notifyBtn.classList.add("active");
+        } else {
+          notifyBtnLabel.textContent = "Értesítések bekapcsolása";
+          notifyBtn.classList.remove("active");
+        }
       }
 
       notifyBtn.addEventListener("click", async () => {
         if (!("Notification" in window)) return;
-        const next = !isNotifyEnabled();
-        localStorage.setItem(NOTIFY_OPT_KEY, next ? "1" : "0");
-        if (next && Notification.permission !== "granted") {
-          try { await Notification.requestPermission(); } catch (_) {}
+        if (isNotifyEnabled()) {
+          await runOneSignal(async (OneSignal) => {
+            await OneSignal.User.PushSubscription.optOut();
+          });
+          setNotifyEnabled(false);
+          return;
         }
-        updateNotifyLabel();
+        const permissionGranted = await runOneSignal(async (OneSignal) => {
+          await OneSignal.User.PushSubscription.optIn();
+          if (Notification.permission !== "granted") {
+            await OneSignal.Notifications.requestPermission();
+          }
+          return Notification.permission === "granted";
+        });
+        if (permissionGranted) {
+          setNotifyEnabled(true);
+          await showEnabledNotification();
+        } else {
+          setNotifyEnabled(false);
+        }
       });
+
+      function notifyUserAboutNewPosts(newItems) {
+        if (!newItems.length) return;
+        const newest = newItems[0];
+        latestNewPost = newest;
+        const cleanTitle = formatShortTitle(newest.title);
+        bannerTextEl.textContent =
+          newItems.length === 1
+            ? `Új bejegyzés érkezett: ${cleanTitle}`
+            : `${newItems.length} új bejegyzés érkezett (legújabb: ${cleanTitle})`;
+        bannerEl.classList.add("visible");
+
+        if (isNotifyEnabled() && "Notification" in window && Notification.permission === "granted") {
+          sendSystemNotification("Új Steve bejegyzés", {
+            body: `${newest.category}: ${cleanTitle}`,
+            tag: newest.id,
+            onClick: () => {
+              window.focus();
+              openPost(newest);
+            }
+          });
+        }
+      }
 
       openLatestBtn.addEventListener("click", () => {
         if (latestNewPost) openPost(latestNewPost);
       });
 
-      function applyPosts(list, detectNew) {
-        const allowed = new Set(CATEGORIES.map((c) => c.name));
-        const clean = (Array.isArray(list) ? list : []).filter((p) => p && allowed.has(p.category));
+      function renderCategories() {
+        stackEl.innerHTML = CATEGORIES.map((cat) => {
+          const count = posts.filter((p) => p.category === cat).length;
+          const activeClass = cat === activeCategory ? "active" : "";
+          return `
+            <button type="button" class="filter-chip ${activeClass}" data-cat="${cat}">
+              <span>${cat}</span>
+              <span>${count}</span>
+            </button>
+          `;
+        }).join("");
+      }
+
+      function openPost(post) {
+        saveScrollState();
+        try {
+          sessionStorage.setItem(SELECTED_KEY, JSON.stringify(post));
+          localStorage.setItem(SELECTED_KEY, JSON.stringify(post));
+        } catch (_) {}
+        window.location.href = `./bejegyzes.html?id=${encodeURIComponent(post.id)}`;
+      }
+
+      function makeCard(post) {
+        const card = document.createElement("article");
+        card.className = "post-card";
+        const posterAttr = post.poster ? ` poster="${String(post.poster).replace(/"/g, "&quot;")}"` : "";
+        const mediaHtml = post.video
+          ? `<div class="post-media"><video src="${String(post.video).replace(/"/g, "&quot;")}"${posterAttr} muted playsinline preload="metadata"></video></div>`
+          : post.image
+            ? `<div class="post-media"><img src="${String(post.image).replace(/"/g, "&quot;")}" alt="${String(formatShortTitle(post.title) || "").replace(/"/g, "&quot;")}" loading="lazy" /></div>`
+            : `<div class="post-media"></div>`;
+
+        const isStory = post.category === "Apple Történetek";
+        card.innerHTML = `
+          ${mediaHtml}
+          <div class="post-badge ${isStory ? "story" : ""}">
+            ${badgeIcon(post.category)}
+            <span>${badgeLabel(post.category)}</span>
+          </div>
+          <h2 class="post-title">${formatShortTitle(post.title)}</h2>
+          <div class="post-date">${post.date || ""}</div>
+        `;
+        card.addEventListener("click", () => openPost(post));
+        return card;
+      }
+
+      function renderLists() {
+        const filtered = posts
+          .filter((p) => p.category === activeCategory)
+          .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+        const visible = filtered.slice(0, MAX_VISIBLE);
+        const archived = filtered.slice(MAX_VISIBLE);
+
+        gridEl.innerHTML = "";
+        visible.forEach((p) => gridEl.appendChild(makeCard(p)));
+        emptyEl.classList.toggle("visible", visible.length === 0);
+
+        archiveGridEl.innerHTML = "";
+        if (archived.length > 0) {
+          archived.forEach((p) => archiveGridEl.appendChild(makeCard(p)));
+          archiveSectionEl.style.display = "block";
+        } else {
+          archiveSectionEl.style.display = "none";
+        }
+      }
+
+      function setPosts(list, { detectNew = false } = {}) {
+        const allowed = new Set(CATEGORIES);
+        const filtered = (Array.isArray(list) ? list : [])
+          .filter((p) => p && allowed.has(p.category))
+          .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
         const seen = getSeenIds();
-        const newly = [];
+        const newlyArrived = [];
 
         if (detectNew && hasInitialLoad) {
-          for (const p of clean) {
-            if (p.id && !seen.has(p.id)) newly.push(p);
+          for (const p of filtered) {
+            if (p.id && !seen.has(p.id)) newlyArrived.push(p);
           }
         }
-        for (const p of clean) {
+
+        for (const p of filtered) {
           if (p.id) seen.add(p.id);
         }
         saveSeenIds(seen);
 
-        posts = clean;
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(posts)); } catch (_) {}
-        renderPosts();
+        posts = filtered;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+        } catch (_) {}
 
-        if (newly.length > 0) {
-          latestNewPost = newly[0];
-          bannerTextEl.textContent = `Új tartalom (${latestNewPost.category}): ${latestNewPost.title}`;
-          bannerEl.classList.add("visible");
-          if (isNotifyEnabled() && Notification.permission === "granted") {
-            new Notification("Új Steve bejegyzés", { body: `${latestNewPost.category}: ${latestNewPost.title}` });
-          }
-        }
+        renderCategories();
+        renderLists();
+        restoreScrollState();
+
+        if (newlyArrived.length > 0) notifyUserAboutNewPosts(newlyArrived);
       }
 
-      async function fetchFeed() {
+      async function checkForUpdates() {
         try {
-          const res = await fetch(`${FEED_URL}?t=${Date.now()}`, { cache: "no-store" });
-          if (!res.ok) return;
-          const data = await res.json();
+          const r = await fetch(`${FEED_URL}?t=${Date.now()}`, { cache: "no-store" });
+          if (!r.ok) return;
+          const data = await r.json();
           const list = Array.isArray(data) ? data : data?.posts;
           if (Array.isArray(list)) {
-            applyPosts(list, true);
+            setPosts(list, { detectNew: true });
             hasInitialLoad = true;
           }
         } catch (_) {}
       }
 
-      populateDropdown();
-      updateNotifyLabel();
+      stackEl.addEventListener("click", (e) => {
+        const btn = e.target.closest(".filter-chip");
+        if (!btn) return;
+        activeCategory = btn.dataset.cat || CATEGORIES[0];
+        renderCategories();
+        renderLists();
+      });
+
+      window.addEventListener("resize", updateNotifyButtonLabel);
+      window.addEventListener("steve:onesignal-ready", updateNotifyButtonLabel);
+      window.addEventListener("pageshow", () => {
+        scrollRestored = false;
+        restoreScrollState();
+      });
+      updateNotifyButtonLabel();
+
       try {
         const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
         if (Array.isArray(cached) && cached.length) {
-          applyPosts(cached, false);
+          setPosts(cached, { detectNew: false });
           hasInitialLoad = true;
         }
       } catch (_) {}
 
-      fetchFeed();
-      setInterval(fetchFeed, 60 * 1000);
+      checkForUpdates();
+      setInterval(checkForUpdates, POLL_MS);
     })();
   </script>
 
   <script type="module">
-    import { initializeApp, getApps } from "firebase/app";
-    import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
+    import { initializeApp } from "firebase/app";
+    import { getAnalytics } from "firebase/analytics";
+    import {
+      getAuth,
+      setPersistence,
+      browserLocalPersistence,
+      onAuthStateChanged,
+      signOut
+    } from "firebase/auth";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBslJIGxsZrgLF4oR71wE9OFbGibw4B-88",
@@ -643,27 +1120,118 @@
       measurementId: "G-EVWXGXBY9M"
     };
 
-    const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+    const app = initializeApp(firebaseConfig);
+    getAnalytics(app);
     const auth = getAuth(app);
+    const persistenceReady = setPersistence(auth, browserLocalPersistence);
 
-    window.SteveLogout = async () => {
+    const HOME_PAGE_URL = "./index.html?stay=1";
+    const SESSION_DURATION_MS = 60 * 60 * 1000;
+    const WARNING_LEAD_MS = 60 * 1000;
+    let watcherTimer = null;
+    let warningShown = false;
+    let loggingOut = false;
+
+    const sessionKey = (uid) => `steve_session_expires_${uid}`;
+    const agreementKey = (uid) => `steve_agreement_accepted_${uid}`;
+
+    function clearLocalSessionKeys(uid) {
       try {
+        sessionStorage.removeItem("steve_selected_post_v1");
         sessionStorage.setItem("steve_allow_home_browse_v1", "1");
+        localStorage.removeItem("steve_selected_post_v1");
+        if (uid) {
+          localStorage.removeItem(sessionKey(uid));
+          localStorage.removeItem(agreementKey(uid));
+        }
+        Object.keys(localStorage).forEach((k) => {
+          if (k.startsWith("steve_session_expires_") || k.startsWith("steve_agreement_accepted_")) {
+            localStorage.removeItem(k);
+          }
+        });
+      } catch (_) {}
+    }
+
+    async function performLogout() {
+      if (loggingOut) return;
+      loggingOut = true;
+      if (watcherTimer) clearInterval(watcherTimer);
+      const uid = auth.currentUser?.uid || "";
+      clearLocalSessionKeys(uid);
+      try {
+        await persistenceReady;
         await signOut(auth);
       } catch (_) {}
-      window.location.replace("./index.html?stay=1");
-    };
+      window.location.replace(HOME_PAGE_URL);
+    }
+
+    window.SteveLogout = performLogout;
+    window.SteveHeader?.init?.({
+      onLogout: () => performLogout()
+    });
+
+    document.addEventListener("click", (e) => {
+      const target = e.target.closest("button, a, [role='button']");
+      if (!target) return;
+      const txt = (target.textContent || "").toLowerCase();
+      const action = (target.getAttribute("data-action") || target.id || "").toLowerCase();
+      if (txt.includes("kijelentkez") || action.includes("logout") || action.includes("signout")) {
+        e.preventDefault();
+        e.stopPropagation();
+        performLogout();
+      }
+    }, true);
+
+    window.addEventListener("steve:logout", () => {
+      performLogout();
+    });
+
+    function denyAccess() {
+      if (watcherTimer) clearInterval(watcherTimer);
+      clearLocalSessionKeys(auth.currentUser?.uid || "");
+      window.location.replace(HOME_PAGE_URL);
+    }
 
     onAuthStateChanged(auth, (user) => {
-      window.SteveHeader?.init?.({ onLogout: () => window.SteveLogout() });
+      window.SteveHeader?.init?.({
+        onLogout: () => performLogout()
+      });
+
+      if (loggingOut) return;
+
       const emailAccepted = window.SteveAgreement?.hasAcceptedEmail?.(user?.email || "") || false;
-      const uidAccepted = user ? localStorage.getItem(`steve_agreement_accepted_${user.uid}`) === "1" : false;
+      const uidAccepted = user ? localStorage.getItem(agreementKey(user.uid)) === "1" : false;
+      if (user && emailAccepted && !uidAccepted) {
+        window.SteveAgreement?.syncUidFromEmail?.(user.email || "", user.uid);
+      }
+
       if (!user || (!emailAccepted && !uidAccepted)) {
-        window.location.replace("./index.html?stay=1");
+        denyAccess();
         return;
       }
+
       window.SteveHeader?.setAuthUser?.(user.email || "");
       window.SteveFooter?.sync?.();
+
+      const expiresAt = Number(localStorage.getItem(sessionKey(user.uid)) || 0);
+      if (!expiresAt || expiresAt <= Date.now()) {
+        localStorage.setItem(sessionKey(user.uid), String(Date.now() + SESSION_DURATION_MS));
+      }
+
+      if (watcherTimer) clearInterval(watcherTimer);
+      warningShown = false;
+      watcherTimer = setInterval(async () => {
+        if (loggingOut) return;
+        const cur = auth.currentUser;
+        if (!cur) return denyAccess();
+        const rem = Number(localStorage.getItem(sessionKey(cur.uid)) || 0) - Date.now();
+        if (rem <= 0) {
+          await performLogout();
+        } else if (rem <= WARNING_LEAD_MS && !warningShown) {
+          warningShown = true;
+          alert("Biztonsági okok miatt hamarosan kijelentkezel.");
+        }
+      }, 1000);
     });
   </script>
 </body>
