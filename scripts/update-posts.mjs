@@ -33,8 +33,59 @@ function decodeHtml(str = "") {
     .trim();
 }
 
-function stripTags(str = "") {
-  return decodeHtml(str.replace(/<[^>]+>/g, " "));
+function stripTagsKeepClean(str = "") {
+  return decodeHtml(
+    String(str || "")
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+  );
+}
+
+function looksLikeCssOrNoise(text = "") {
+  const t = String(text || "").trim();
+  if (!t) return true;
+  if (/[{}]|image-highlight-|@media|background\s*:|font-family|margin\s*:|padding\s*:/i.test(t)) {
+    return true;
+  }
+  if (/^(környezetvédelem|szolgáltatások|történetek)\s+(mapping|introducing|apple\s+announces)/i.test(t)) {
+    return false;
+  }
+  return false;
+}
+
+function cleanArticleTitle(raw = "", fallbackFromUrl = "") {
+  let t = stripTagsKeepClean(raw)
+    .replace(/\.image-highlight-[a-z0-9_-]+\s*\{[^}]*\}?/gi, " ")
+    .replace(/\s*[–—|]\s*Apple\s*(Newsroom|HU)?\s*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (looksLikeCssOrNoise(t) || t.length < 4) {
+    if (fallbackFromUrl) {
+      try {
+        const slug = new URL(fallbackFromUrl).pathname
+          .split("/")
+          .filter(Boolean)
+          .pop() || "";
+        const readable = slug.replace(/[-_]+/g, " ").trim();
+        if (readable.length >= 4) {
+          t = readable.charAt(0).toUpperCase() + readable.slice(1);
+        }
+      } catch {}
+    }
+  }
+  return t;
+}
+
+function shortenCardTitle(title = "", maxLen = 68) {
+  const clean = cleanArticleTitle(title)
+    .replace(/\s*[–—|:]\s*.*$/, "")
+    .trim();
+  if (clean.length <= maxLen) return clean;
+  const cut = clean.slice(0, maxLen);
+  const space = cut.lastIndexOf(" ");
+  return (space > 32 ? cut.slice(0, space) : cut).trim() + "…";
 }
 
 function toAbsUrl(href = "", base = "https://www.apple.com") {
@@ -93,7 +144,7 @@ function looksHungarian(text = "") {
 }
 
 async function translateToHungarian(text = "") {
-  const clean = String(text || "").trim();
+  const clean = cleanArticleTitle(text);
   if (!clean) return "";
   if (translationCache.has(clean)) return translationCache.get(clean);
 
@@ -104,7 +155,7 @@ async function translateToHungarian(text = "") {
     const translated = Array.isArray(data?.[0])
       ? data[0].map((part) => part?.[0] || "").join("").trim()
       : clean;
-    const out = translated || clean;
+    const out = cleanArticleTitle(translated || clean);
     translationCache.set(clean, out);
     return out;
   } catch {
@@ -115,23 +166,28 @@ async function translateToHungarian(text = "") {
 
 async function translatePostToHungarian(post) {
   const { readTime, ...clean } = post;
-  const title = looksHungarian(clean.title) ? clean.title : await translateToHungarian(clean.title || "");
-  const summaryBase = clean.summary || title;
+  const rawTitle = cleanArticleTitle(clean.title || "", clean.sourceUrl || "");
+  const titleHu = looksHungarian(rawTitle) ? rawTitle : await translateToHungarian(rawTitle);
+  const title = shortenCardTitle(titleHu || rawTitle);
+
+  const summaryBase = cleanArticleTitle(clean.summary || title);
   const summary = looksHungarian(summaryBase) ? summaryBase : await translateToHungarian(summaryBase);
 
   const rawBody = Array.isArray(clean.body) && clean.body.length
-    ? clean.body.filter((p) => p && !/^(Forrás:|Eredeti cikk:)/i.test(String(p).trim()))
+    ? clean.body
+        .map((p) => cleanArticleTitle(String(p || "")))
+        .filter((p) => p && !looksLikeCssOrNoise(p) && !/^(Forrás:|Eredeti cikk:)/i.test(p))
     : [summary || title];
 
   const body = [];
   for (const p of rawBody.slice(0, 8)) {
-    const line = looksHungarian(p) ? String(p) : await translateToHungarian(String(p));
+    const line = looksHungarian(p) ? p : await translateToHungarian(p);
     if (line && !body.includes(line)) body.push(line);
   }
 
   return {
     ...clean,
-    title: title || clean.title,
+    title: title || "Apple Newsroom bejegyzés",
     summary: summary || title,
     body: body.length ? body : [summary || title]
   };
@@ -161,7 +217,10 @@ function extractCardsFromHtml(html, sourceUrl, defaultCategory) {
     const pathname = new URL(canonUrl).pathname;
     if (isExcludedNewsroomPath(pathname)) continue;
 
-    const inner = match[2] || "";
+    const inner = (match[2] || "")
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ");
+
     const imgMatch =
       inner.match(/data-src=["']([^"']+)["']/i) ||
       inner.match(/src=["']([^"']+\.(?:jpg|jpeg|png|webp)[^"']*)["']/i);
@@ -171,8 +230,8 @@ function extractCardsFromHtml(html, sourceUrl, defaultCategory) {
       inner.match(
         /<(?:h2|h3|p)[^>]*class=["'][^"']*(?:title|headline|card-title)[^"']*["'][^>]*>([\s\S]*?)<\/(?:h2|h3|p)>/i
       ) || inner.match(/<(?:h2|h3)[^>]*>([\s\S]*?)<\/(?:h2|h3)>/i);
-    const title = stripTags(headingMatch ? headingMatch[1] : inner);
-    if (!title || title.length < 6) continue;
+    const title = cleanArticleTitle(headingMatch ? headingMatch[1] : inner, canonUrl);
+    if (!title || title.length < 4) continue;
 
     const dateMatch = canonUrl.match(/\/newsroom\/(\d{4})\/(\d{2})\/(\d{2})\//);
     const ts = dateMatch
@@ -216,14 +275,14 @@ function extractFromRss(xml) {
     const descMatch = rawItem.match(/<description>([\s\S]*?)<\/description>/i);
     const pubMatch = rawItem.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
 
-    const rawLink = stripTags(linkMatch?.[1] || "");
+    const rawLink = stripTagsKeepClean(linkMatch?.[1] || "");
     const canonUrl = canonicalArticleUrl(rawLink);
     if (!canonUrl) continue;
 
-    const title = stripTags(titleMatch?.[1] || "");
+    const title = cleanArticleTitle(titleMatch?.[1] || "", canonUrl);
     if (!title) continue;
 
-    const summary = stripTags(descMatch?.[1] || title);
+    const summary = cleanArticleTitle(descMatch?.[1] || title, canonUrl);
     const ts = pubMatch?.[1] ? Date.parse(pubMatch[1]) || Date.now() : Date.now();
     const dateHu = new Intl.DateTimeFormat("hu-HU", {
       year: "numeric",
@@ -254,35 +313,45 @@ function extractFromRss(xml) {
   return items;
 }
 
-function extractArticleMediaAndBody(articleHtml, fallbackImage, fallbackTitle) {
+function extractArticleMediaAndBody(articleHtml, fallbackImage, fallbackTitle, sourceUrl) {
+  const cleanHtml = String(articleHtml || "")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ");
+
+  const ogTitleMatch = cleanHtml.match(
+    /<meta[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["']/i
+  );
+  const title = cleanArticleTitle(ogTitleMatch?.[1] || fallbackTitle, sourceUrl) || fallbackTitle;
+
   const videoMatch =
-    articleHtml.match(/<video[^>]*>[\s\S]*?<source[^>]*src=["']([^"']+)["'][\s\S]*?<\/video>/i) ||
-    articleHtml.match(/<video[^>]*src=["']([^"']+)["'][^>]*>/i);
+    cleanHtml.match(/<video[^>]*>[\s\S]*?<source[^>]*src=["']([^"']+)["'][\s\S]*?<\/video>/i) ||
+    cleanHtml.match(/<video[^>]*src=["']([^"']+)["'][^>]*>/i);
   const video = videoMatch?.[1] ? toAbsUrl(videoMatch[1], "https://www.apple.com") : "";
 
   const posterMatch =
-    articleHtml.match(/<video[^>]*poster=["']([^"']+)["']/i) ||
-    articleHtml.match(/<meta[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i);
+    cleanHtml.match(/<video[^>]*poster=["']([^"']+)["']/i) ||
+    cleanHtml.match(/<meta[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i);
   const image = posterMatch?.[1]
     ? toAbsUrl(posterMatch[1], "https://www.apple.com")
     : fallbackImage;
 
-  const summaryMatch = articleHtml.match(
+  const summaryMatch = cleanHtml.match(
     /<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i
   );
-  const summary = summaryMatch?.[1] ? decodeHtml(summaryMatch[1]) : fallbackTitle;
+  const summary = cleanArticleTitle(summaryMatch?.[1] || title, sourceUrl) || title;
 
   const paragraphs = [];
-  const pMatches = articleHtml.match(/<p\b[^>]*>([\s\S]*?)<\/p>/gi) || [];
+  const pMatches = cleanHtml.match(/<p\b[^>]*>([\s\S]*?)<\/p>/gi) || [];
   for (const rawP of pMatches) {
-    const clean = stripTags(rawP);
-    if (clean.length < 35) continue;
+    const clean = cleanArticleTitle(rawP);
+    if (clean.length < 35 || looksLikeCssOrNoise(clean)) continue;
     if (/cookie|adatvédelmi|süti|minden jog fenntartva/i.test(clean)) continue;
     if (!paragraphs.includes(clean)) paragraphs.push(clean);
     if (paragraphs.length >= 10) break;
   }
 
   return {
+    title,
     summary,
     image,
     video,
@@ -296,9 +365,15 @@ async function enrichItems(items) {
   for (const item of items) {
     try {
       const articleHtml = await fetchText(item.sourceUrl, 9000);
-      const details = extractArticleMediaAndBody(articleHtml, item.image, item.title);
+      const details = extractArticleMediaAndBody(
+        articleHtml,
+        item.image,
+        item.title,
+        item.sourceUrl
+      );
       out.push({
         ...item,
+        title: details.title,
         summary: details.summary,
         image: details.image,
         video: details.video,
