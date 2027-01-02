@@ -557,7 +557,7 @@
         <div class="eyebrow">Steve Tagzóna</div>
         <h1 class="page-title">Bejegyzések</h1>
         <p class="page-lead">
-          Hivatalos magyar Apple Newsroom bejegyzések (összesen 18 alkategória egy helyen).
+          Hivatalos magyar Apple Newsroom bejegyzések (összesen 17 kategória egy helyen).
         </p>
       </div>
       <div class="head-actions">
@@ -696,11 +696,10 @@
       const SCROLL_STATE_KEY = "steve_posts_scroll_v1";
       const FEED_URL = "./bejegyzesek.json";
 
-      const SIDEBAR_CATEGORIES = ["Apple Szolgáltatások", "Apple Stories"];
+      const SIDEBAR_CATEGORIES = ["Legfrissebb hírek"];
 
       const ALL_CATEGORIES = [
-        { name: "Apple Szolgáltatások", url: "https://www.apple.com/hu/newsroom/apple-services/", inModal: false },
-        { name: "Apple Stories", url: "https://www.apple.com/hu/newsroom/apple-stories/", inModal: false },
+        { name: "Legfrissebb hírek", url: "https://www.apple.com/hu/newsroom/", inModal: false },
         { name: "AirPods", url: "https://www.apple.com/hu/newsroom/topics/airpods/", inModal: true },
         { name: "Apple Store", url: "https://www.apple.com/hu/newsroom/topics/app-store/", inModal: true },
         { name: "Apple Arcade", url: "https://www.apple.com/hu/newsroom/topics/apple-arcade/", inModal: true },
@@ -745,7 +744,9 @@
 
       function normalizeCategory(raw = "") {
         const val = String(raw || "").trim();
-        if (val === "Apple Történetek") return "Apple Stories";
+        if (val === "Apple Szolgáltatások" || val === "Apple Stories" || val === "Apple Történetek") {
+          return "Legfrissebb hírek";
+        }
         return val;
       }
 
@@ -801,14 +802,13 @@
 
       function badgeLabel(category = "") {
         const norm = normalizeCategory(category);
-        if (norm === "Apple Stories") return "Történetek";
-        if (norm === "Apple Szolgáltatások") return "Szolgáltatások";
+        if (norm === "Legfrissebb hírek") return "Legfrissebb";
         return norm;
       }
 
       function badgeIcon(category = "") {
         const norm = normalizeCategory(category);
-        if (norm === "Apple Stories") {
+        if (norm === "Legfrissebb hírek") {
           return `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.5h-2v-6h2zm0-8h-2v-2h2z"/></svg>`;
         }
         return `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3H9a1 1 0 0 0-1 1v9.18A3.5 3.5 0 1 0 10 16.5V8h8v3.18A3.5 3.5 0 1 0 20 14.5V4a1 1 0 0 0-1-1z"/></svg>`;
@@ -1019,7 +1019,7 @@
             ? `<div class="post-media"><img src="${String(post.image).replace(/"/g, "&quot;")}" alt="${String(formatShortTitle(post.title) || "").replace(/"/g, "&quot;")}" loading="lazy" /></div>`
             : `<div class="post-media"></div>`;
 
-        const isStory = normalizeCategory(post.category) === "Apple Stories";
+        const isStory = normalizeCategory(post.category) === "Legfrissebb hírek";
         card.innerHTML = `
           ${mediaHtml}
           <div class="post-badge ${isStory ? "story" : ""}">
@@ -1059,8 +1059,8 @@
       function setPosts(list, { detectNew = false } = {}) {
         const allowed = new Set(CATEGORY_NAMES);
         const filtered = (Array.isArray(list) ? list : [])
-          .filter((p) => p && allowed.has(normalizeCategory(p.category)))
-          .map((p) => ({ ...p, category: normalizeCategory(p.category) }))
+          .map((p) => (p ? { ...p, category: normalizeCategory(p.category) } : null))
+          .filter((p) => p && allowed.has(p.category))
           .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
         const seen = getSeenIds();
