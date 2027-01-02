@@ -94,7 +94,7 @@
       width: 100%;
       max-width: 1280px;
       margin: 0 auto;
-      padding: calc(16px + env(safe-area-inset-top)) clamp(14px, 3vw, 28px) 72px;
+      padding: calc(74px + env(safe-area-inset-top)) clamp(14px, 3vw, 28px) 72px;
       order: 1;
     }
 
@@ -1004,6 +1004,9 @@
     }
 
     window.SteveLogout = performLogout;
+    window.SteveHeader?.init?.({
+      onLogout: () => performLogout()
+    });
 
     document.addEventListener("click", (e) => {
       const target = e.target.closest("button, a, [role='button']");
@@ -1028,6 +1031,10 @@
     }
 
     onAuthStateChanged(auth, (user) => {
+      window.SteveHeader?.init?.({
+        onLogout: () => performLogout()
+      });
+
       if (loggingOut) return;
       if (!user || localStorage.getItem(agreementKey(user.uid)) !== "1") {
         denyAccess();
