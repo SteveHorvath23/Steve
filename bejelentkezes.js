@@ -4,10 +4,9 @@ import {
   getAuth,
   setPersistence,
   browserLocalPersistence,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  deleteUser,
   onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
   signOut
 } from "firebase/auth";
 
@@ -22,335 +21,244 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
+try {
+  getAnalytics(app);
+} catch (_) {}
+
 const auth = getAuth(app);
-const persistenceReady = setPersistence(auth, browserLocalPersistence);
+const persistenceReady = setPersistence(auth, browserLocalPersistence).catch(() => {});
 
-const CONTENTS_PAGE_URL = "./tartalmak.bejegyzesek.html";
-const HOME_PAGE_URL = "./index.html";
+const MEMBER_PAGE_URL = "./tartalmak.bejegyzesek.html";
+const SESSION_DURATION_MS = 60 * 60 * 1000;
+const BYPASS_KEY = "steve_allow_home_browse_v1";
 
-const SESSION_DURATION_MS = 60 * 60 * 1000; // 1 óra
-const WARNING_LEAD_MS = 60 * 1000;        // 1 perccel a lejárat előtt figyelmeztet
+const sessionKey = (uid) => `steve_session_expires_${uid}`;
+const agreementKey = (uid) => `steve_agreement_accepted_${uid}`;
+
+const params = new URLSearchParams(window.location.search);
+if (
+  params.get("stay") === "1" ||
+  params.get("home") === "1" ||
+  document.referrer.includes("tartalmak.bejegyzesek.html") ||
+  document.referrer.includes("bejegyzes.html")
+) {
+  try {
+    sessionStorage.setItem(BYPASS_KEY, "1");
+  } catch (_) {}
+}
+
+function shouldSkipAutoRedirect() {
+  if (params.get("stay") === "1" || params.get("home") === "1") return true;
+  try {
+    return sessionStorage.getItem(BYPASS_KEY) === "1";
+  } catch (_) {
+    return false;
+  }
+}
+
+function clearHomeBypass() {
+  try {
+    sessionStorage.removeItem(BYPASS_KEY);
+  } catch (_) {}
+}
 
 const viewLanding = document.getElementById("viewLanding");
 const viewAuth = document.getElementById("viewAuth");
 const viewAgreement = document.getElementById("viewAgreement");
 const authHeading = document.getElementById("authHeading");
+const authForm = document.getElementById("authForm");
 const emailInput = document.getElementById("emailInput");
 const passwordInput = document.getElementById("passwordInput");
 const continueBtn = document.getElementById("continueBtn");
-const authForm = document.getElementById("authForm");
 const authStatus = document.getElementById("authStatus");
 
-let authMode = "login";
-let pendingNewUser = null;
-let isDecliningAgreement = false;
-let sessionTimer = null;
-let warningShown = false;
-
-function sessionKey(uid) {
-  return `steve_session_expires_${uid}`;
-}
-
-function agreementKey(uid) {
-  return `steve_agreement_accepted_${uid}`;
-}
-
-function hasAcceptedAgreement(uid) {
-  return localStorage.getItem(agreementKey(uid)) === "1";
-}
-
-function saveAgreementAcceptance(uid) {
-  localStorage.setItem(agreementKey(uid), "1");
-}
-
-function clearUserLocalState(uid) {
-  if (!uid) return;
-  localStorage.removeItem(agreementKey(uid));
-  localStorage.removeItem(sessionKey(uid));
-}
-
-function renewSession(uid) {
-  if (!uid) return;
-  const expiresAt = Date.now() + SESSION_DURATION_MS;
-  localStorage.setItem(sessionKey(uid), String(expiresAt));
-  warningShown = false;
-  removeSessionWarningModal();
-}
-
-function getSessionExpiresAt(uid) {
-  const raw = Number(localStorage.getItem(sessionKey(uid)) || 0);
-  return Number.isFinite(raw) ? raw : 0;
-}
-
-function removeSessionWarningModal() {
-  document.getElementById("steveSessionModal")?.remove();
-}
-
-function showSessionWarningModal(uid) {
-  if (document.getElementById("steveSessionModal")) return;
-
-  const backdrop = document.createElement("div");
-  backdrop.id = "steveSessionModal";
-  backdrop.style.cssText = [
-    "position:fixed",
-    "inset:0",
-    "z-index:2147483647",
-    "display:flex",
-    "align-items:center",
-    "justify-content:center",
-    "padding:20px",
-    "background:rgba(7,7,13,0.78)",
-    "backdrop-filter:blur(8px)"
-  ].join(";");
-
-  const box = document.createElement("div");
-  box.style.cssText = [
-    "width:100%",
-    "max-width:380px",
-    "padding:24px",
-    "border-radius:18px",
-    "background:#12121d",
-    "color:#f5f5f7",
-    "border:1px solid rgba(255,255,255,0.12)",
-    "text-align:center",
-    "font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif"
-  ].join(";");
-
-  box.innerHTML = `
-    <h3 style="margin:0 0 10px;font-size:20px;">Figyelmeztetés</h3>
-    <p style="margin:0 0 20px;font-size:15px;line-height:1.45;color:#d4d4d8;">
-      Biztonsági okok miatt hamarosan ki lesz jelentkeztetve az oldalról.
-    </p>
-    <button id="steveStayLoggedInBtn" type="button" style="
-      width:100%;
-      padding:12px 16px;
-      border:0;
-      border-radius:12px;
-      background:#f5f5f7;
-      color:#07070d;
-      font-size:15px;
-      font-weight:600;
-      cursor:pointer;
-    ">Maradj bejelentkezve</button>
-  `;
-
-  backdrop.appendChild(box);
-  document.body.appendChild(backdrop);
-
-  document.getElementById("steveStayLoggedInBtn")?.addEventListener("click", () => {
-    renewSession(uid);
-  });
-}
-
-function stopSessionWatcher() {
-  if (sessionTimer) {
-    clearInterval(sessionTimer);
-    sessionTimer = null;
-  }
-  warningShown = false;
-  removeSessionWarningModal();
-}
-
-function startSessionWatcher(user) {
-  stopSessionWatcher();
-  if (!user) return;
-
-  const existingExpiry = getSessionExpiresAt(user.uid);
-  if (!existingExpiry || existingExpiry <= Date.now()) {
-    renewSession(user.uid);
-  }
-
-  sessionTimer = setInterval(async () => {
-    const currentUser = auth.currentUser;
-    if (!currentUser) {
-      stopSessionWatcher();
-      return;
-    }
-
-    const expiresAt = getSessionExpiresAt(currentUser.uid);
-    const remaining = expiresAt - Date.now();
-
-    if (remaining <= 0) {
-      stopSessionWatcher();
-      clearUserLocalState(currentUser.uid);
-      await signOut(auth);
-      window.location.replace(HOME_PAGE_URL);
-      return;
-    }
-
-    if (remaining <= WARNING_LEAD_MS && !warningShown) {
-      warningShown = true;
-      showSessionWarningModal(currentUser.uid);
-    }
-  }, 1000);
-}
-
-function syncHeaderNav(target) {
-  const showBack = target === viewAuth || target === viewAgreement;
-  window.SteveHeader?.setBackVisible(showBack);
-}
+let mode = "login"; // "login" | "register"
+let pendingCredentials = null;
+let redirecting = false;
 
 function showView(target) {
-  [viewLanding, viewAuth, viewAgreement].forEach((v) => v?.classList.remove("active"));
-  target?.classList.add("active");
-  syncHeaderNav(target);
-  window.scrollTo(0, 0);
-  window.SteveFooter?.sync?.();
+  [viewLanding, viewAuth, viewAgreement].forEach((v) => {
+    if (!v) return;
+    v.classList.toggle("active", v === target);
+  });
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-function openAuth(mode) {
-  authMode = mode;
-  if (authStatus) authStatus.textContent = "";
-  if (mode === "register") {
-    if (authHeading) authHeading.textContent = "Regisztráljon a bétaszoftver-programhoz";
-    if (passwordInput) passwordInput.autocomplete = "new-password";
-    if (continueBtn) continueBtn.textContent = "Fiók létrehozása";
-  } else {
-    if (authHeading) authHeading.textContent = "Jelentkezzen be a bétaszoftver-programhoz használt fiókjába";
-    if (passwordInput) passwordInput.autocomplete = "current-password";
-    if (continueBtn) continueBtn.textContent = "Folytatás";
+function setStatus(msg = "") {
+  if (authStatus) authStatus.textContent = msg;
+}
+
+function syncContinueButton() {
+  if (!continueBtn) return;
+  const emailOk = (emailInput?.value || "").trim().includes("@");
+  const passOk = (passwordInput?.value || "").length >= 6;
+  continueBtn.classList.toggle("ready", Boolean(emailOk && passOk));
+}
+
+function goToMemberZone() {
+  if (shouldSkipAutoRedirect() || redirecting) return;
+  redirecting = true;
+  window.location.replace(MEMBER_PAGE_URL);
+}
+
+document.getElementById("goRegisterBtn")?.addEventListener("click", () => {
+  mode = "register";
+  pendingCredentials = null;
+  if (authHeading) {
+    authHeading.textContent = "Hozzon létre fiókot a steve.co.hu Beta programhoz";
   }
+  setStatus("");
   showView(viewAuth);
-}
-
-function updateReadyState() {
-  const ok =
-    Boolean(emailInput?.value.trim().includes("@")) &&
-    Boolean(passwordInput && passwordInput.value.length >= 6);
-  continueBtn?.classList.toggle("ready", ok);
-}
-
-function routeAuthenticatedUser(user) {
-  if (!hasAcceptedAgreement(user.uid)) {
-    pendingNewUser = user;
-    showView(viewAgreement);
-    return false;
-  }
-  renewSession(user.uid);
-  startSessionWatcher(user);
-  window.location.replace(CONTENTS_PAGE_URL);
-  return true;
-}
-
-async function handleLogout() {
-  const uid = auth.currentUser?.uid;
-  stopSessionWatcher();
-  await persistenceReady;
-  clearUserLocalState(uid);
-  await signOut(auth);
-  pendingNewUser = null;
-  window.SteveHeader?.setAuthUser("");
-  showView(viewLanding);
-}
-
-window.SteveHeader?.init({
-  onBack: () => showView(viewLanding),
-  onLogout: handleLogout
+  emailInput?.focus();
 });
 
-syncHeaderNav(viewLanding);
-
-onAuthStateChanged(auth, (user) => {
-  window.SteveHeader?.setAuthUser(user && user.email ? user.email : "");
-  if (!user || isDecliningAgreement) {
-    stopSessionWatcher();
-    return;
+document.getElementById("goLoginBtn")?.addEventListener("click", () => {
+  mode = "login";
+  pendingCredentials = null;
+  if (authHeading) {
+    authHeading.textContent = "Jelentkezzen be a bétaszoftver-programhoz használt fiókjába";
   }
-  routeAuthenticatedUser(user);
+  setStatus("");
+  showView(viewAuth);
+  emailInput?.focus();
 });
 
-document.getElementById("goRegisterBtn")?.addEventListener("click", () => openAuth("register"));
-document.getElementById("goLoginBtn")?.addEventListener("click", () => openAuth("login"));
-
-emailInput?.addEventListener("input", updateReadyState);
-passwordInput?.addEventListener("input", updateReadyState);
+emailInput?.addEventListener("input", syncContinueButton);
+passwordInput?.addEventListener("input", syncContinueButton);
 
 authForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const email = emailInput ? emailInput.value.trim() : "";
-  const password = passwordInput ? passwordInput.value : "";
+  setStatus("");
 
-  if (!email || password.length < 6) {
-    if (authStatus) {
-      authStatus.textContent = "Adjon meg érvényes e-mail-címet és legalább 6 karakteres jelszót.";
-    }
+  const email = (emailInput?.value || "").trim();
+  const password = passwordInput?.value || "";
+
+  if (!email || !email.includes("@")) {
+    setStatus("Kérjük, érvényes e-mail-címet adjon meg.");
+    return;
+  }
+  if (password.length < 6) {
+    setStatus("A jelszónak legalább 6 karakter hosszúnak kell lennie.");
     return;
   }
 
-  if (authStatus) authStatus.textContent = "Feldolgozás...";
+  if (continueBtn) continueBtn.disabled = true;
+
   try {
     await persistenceReady;
-    if (authMode === "register") {
-      const cred = await createUserWithEmailAndPassword(auth, email, password);
-      pendingNewUser = cred.user;
-      localStorage.removeItem(agreementKey(cred.user.uid));
+
+    if (mode === "register") {
+      pendingCredentials = { email, password };
       showView(viewAgreement);
     } else {
       const cred = await signInWithEmailAndPassword(auth, email, password);
-      routeAuthenticatedUser(cred.user);
+      const uid = cred.user.uid;
+      localStorage.setItem(sessionKey(uid), String(Date.now() + SESSION_DURATION_MS));
+
+      if (localStorage.getItem(agreementKey(uid)) === "1") {
+        clearHomeBypass();
+        goToMemberZone();
+      } else {
+        pendingCredentials = { email, password, existingUser: cred.user };
+        showView(viewAgreement);
+      }
     }
   } catch (err) {
-    console.error(err);
-    if (!authStatus) return;
-    if (err.code === "auth/email-already-in-use") {
-      authStatus.textContent = "Ez az e-mail-cím már regisztrálva van.";
-    } else if (
-      err.code === "auth/invalid-credential" ||
-      err.code === "auth/wrong-password" ||
-      err.code === "auth/user-not-found"
-    ) {
-      authStatus.textContent = "Hibás e-mail-cím vagy jelszó.";
-    } else if (err.code === "auth/weak-password") {
-      authStatus.textContent = "A jelszónak legalább 6 karakter hosszúnak kell lennie.";
-    } else if (err.code === "auth/invalid-email") {
-      authStatus.textContent = "Érvénytelen e-mail-cím formátum.";
+    const code = err?.code || "";
+    if (code === "auth/invalid-credential" || code === "auth/user-not-found" || code === "auth/wrong-password") {
+      setStatus("Hibás e-mail-cím vagy jelszó.");
+    } else if (code === "auth/email-already-in-use") {
+      setStatus("Ez az e-mail-cím már regisztrálva van. Próbáljon bejelentkezni.");
     } else {
-      authStatus.textContent = "Hiba történt: " + (err.message || "Próbálja újra.");
+      setStatus("Hiba történt a belépés során. Próbálja újra.");
     }
+  } finally {
+    if (continueBtn) continueBtn.disabled = false;
   }
 });
 
-// Elfogadás gomb -> menti az elfogadást, elindítja az 1 órás munkamenetet, átvisz a tartalmak.js-re
 document.querySelectorAll(".agree-trigger").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const user = auth.currentUser || pendingNewUser;
-    if (!user) {
-      window.location.replace(HOME_PAGE_URL);
-      return;
+  btn.addEventListener("click", async () => {
+    setStatus("");
+    try {
+      await persistenceReady;
+      let user = auth.currentUser;
+
+      if (!user && pendingCredentials) {
+        if (mode === "register") {
+          const cred = await createUserWithEmailAndPassword(
+            auth,
+            pendingCredentials.email,
+            pendingCredentials.password
+          );
+          user = cred.user;
+        } else {
+          const cred = await signInWithEmailAndPassword(
+            auth,
+            pendingCredentials.email,
+            pendingCredentials.password
+          );
+          user = cred.user;
+        }
+      }
+
+      if (!user) {
+        showView(viewAuth);
+        setStatus("Kérjük, jelentkezzen be újra a szerződés elfogadásához.");
+        return;
+      }
+
+      localStorage.setItem(agreementKey(user.uid), "1");
+      localStorage.setItem(sessionKey(user.uid), String(Date.now() + SESSION_DURATION_MS));
+      clearHomeBypass();
+      goToMemberZone();
+    } catch (err) {
+      showView(viewAuth);
+      const code = err?.code || "";
+      if (code === "auth/email-already-in-use") {
+        setStatus("Ez az e-mail-cím már regisztrálva van.");
+      } else {
+        setStatus("Nem sikerült menteni a fiókot. Próbálja újra.");
+      }
     }
-    saveAgreementAcceptance(user.uid);
-    renewSession(user.uid);
-    startSessionWatcher(user);
-    pendingNewUser = null;
-    window.location.replace(CONTENTS_PAGE_URL);
   });
 });
 
-// Elutasítás gomb -> törli a felhasználó fiókját és adatait, majd index.html-re visz
 document.querySelectorAll(".decline-trigger").forEach((btn) => {
   btn.addEventListener("click", async () => {
-    isDecliningAgreement = true;
-    stopSessionWatcher();
-    const user = auth.currentUser || pendingNewUser;
+    pendingCredentials = null;
     try {
-      if (user) {
-        clearUserLocalState(user.uid);
-        await deleteUser(user);
-      }
-    } catch (err) {
-      console.error("Fiók törlési hiba:", err);
-      try {
+      await persistenceReady;
+      if (auth.currentUser) {
+        const uid = auth.currentUser.uid;
+        localStorage.removeItem(agreementKey(uid));
+        localStorage.removeItem(sessionKey(uid));
         await signOut(auth);
-      } catch (_) {}
-    } finally {
-      pendingNewUser = null;
-      isDecliningAgreement = false;
-      window.SteveHeader?.setAuthUser("");
-      if (emailInput) emailInput.value = "";
-      if (passwordInput) passwordInput.value = "";
-      updateReadyState();
-      window.location.replace(HOME_PAGE_URL);
-    }
+      }
+    } catch (_) {}
+    clearHomeBypass();
+    showView(viewLanding);
   });
+});
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    window.SteveHeader?.setAuthUser?.("");
+    window.SteveFooter?.sync?.();
+    return;
+  }
+
+  window.SteveHeader?.setAuthUser?.(user.email || "");
+  window.SteveFooter?.sync?.();
+
+  const accepted = localStorage.getItem(agreementKey(user.uid)) === "1";
+  const expiresAt = Number(localStorage.getItem(sessionKey(user.uid)) || 0);
+
+  if (accepted && (!expiresAt || expiresAt <= Date.now())) {
+    localStorage.setItem(sessionKey(user.uid), String(Date.now() + SESSION_DURATION_MS));
+  }
+
+  if (accepted && !shouldSkipAutoRedirect()) {
+    goToMemberZone();
+  }
 });
