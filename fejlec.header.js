@@ -35,6 +35,7 @@
     let currentUserUid = '';
     let currentDisplayName = '';
     let isSavingProfile = false;
+    let isDeletingProfile = false;
     let firebaseReadyPromise = null;
 
     function getFirebaseServices() {
@@ -77,6 +78,35 @@
         try {
             if (clean) localStorage.setItem(`${USERNAME_PREFIX}${id}`, clean);
             else localStorage.removeItem(`${USERNAME_PREFIX}${id}`);
+        } catch (_) {}
+    }
+
+    function clearLocalAccountData() {
+        const keysToRemove = [];
+        const uidLower = (currentUserUid || '').toLowerCase().trim();
+        const emailLower = (currentUserEmail || '').toLowerCase().trim();
+        try {
+            for (let i = 0; i < localStorage.length; i += 1) {
+                const key = localStorage.key(i);
+                if (!key) continue;
+                const kLower = key.toLowerCase();
+                if (
+                    key.startsWith(USERNAME_PREFIX) ||
+                    key.startsWith('steve_avatar_v1_') ||
+                    key.startsWith('steve_session_expires_') ||
+                    key.startsWith('steve_agreement_accepted_')
+                ) {
+                    if (
+                        (!uidLower && !emailLower) ||
+                        (uidLower && kLower.includes(uidLower)) ||
+                        (emailLower && kLower.includes(emailLower))
+                    ) {
+                        keysToRemove.push(key);
+                    }
+                }
+            }
+            keysToRemove.forEach((k) => localStorage.removeItem(k));
+            sessionStorage.setItem('steve_allow_home_browse_v1', '1');
         } catch (_) {}
     }
 
@@ -146,6 +176,44 @@
             alert('Nem sikerült elmenteni a felhasználónevet a Firestore-ba. Ellenőrizd a szabályokat és a bejelentkezést.');
             return false;
         }
+    }
+
+    async function deleteProfileAndAllData() {
+        const fb = await getFirebaseServices();
+        const user = fb?.auth?.currentUser || null;
+        const uid = user?.uid || currentUserUid;
+
+        if (fb && uid) {
+            try {
+                const { doc, deleteDoc } = fb.firestoreMod;
+                await deleteDoc(doc(fb.db, 'users', uid));
+            } catch (err) {
+                console.warn('Firestore profil törlési hiba:', err);
+            }
+        }
+
+        if (fb && user) {
+            try {
+                await fb.authMod.deleteUser(user);
+            } catch (err) {
+                if (err && err.code === 'auth/requires-recent-login') {
+                    clearLocalAccountData();
+                    alert('Biztonsági okból a fiók végleges törléséhez jelentkezz be újra, majd próbáld meg még egyszer.');
+                    try { await fb.authMod.signOut(fb.auth); } catch (_) {}
+                    window.location.replace('./index.html?stay=1');
+                    return;
+                }
+                console.warn('Firebase Auth fiók törlési hiba:', err);
+                alert('A profiladatok törlődtek, de a fiók törléséhez ellenőrizd a bejelentkezést.');
+            }
+        }
+
+        clearLocalAccountData();
+        currentUserEmail = '';
+        currentUserUid = '';
+        currentDisplayName = '';
+        window.dispatchEvent(new Event('steve:profile-deleted'));
+        window.location.replace('./index.html?stay=1');
     }
 
     function getThemePalette(isDark) {
@@ -400,6 +468,9 @@
             body.theme-dark .popover-action-btn { color: #f5f5f7; }
             .popover-action-btn:hover { background: rgba(0, 113, 227, 0.08); color: #0071e3; }
             body.theme-dark .popover-action-btn:hover { background: rgba(41, 151, 255, 0.14); color: #2997ff; }
+            .popover-delete-btn { width: 100%; border: none; background: transparent; color: #d92d20; font-size: 13.5px; font-weight: 600; padding: 8px 10px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; }
+            body.theme-dark .popover-delete-btn { color: #ff5c4d; }
+            .popover-delete-btn:hover { background: rgba(217, 45, 32, 0.10); }
             .popover-logout-btn { width: 100%; border: none; background: transparent; color: #d92d20; font-size: 13.5px; font-weight: 600; padding: 8px 10px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; }
             .popover-logout-btn:hover { background: rgba(217, 45, 32, 0.08); }
             .popover-logout-btn img { width: 17px; height: 17px; object-fit: contain; filter: brightness(0) saturate(100%) invert(24%) sepia(87%) saturate(3825%) hue-rotate(353deg) brightness(91%) contrast(96%); }
@@ -414,9 +485,12 @@
             .steve-username-actions { display: flex; justify-content: flex-end; gap: 8px; }
             .steve-username-btn { border: none; border-radius: 11px; padding: 9px 15px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
             .steve-username-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-            .steve-username-btn.cancel { background: rgba(128, 128, 128, 0.18); color: inherit; }
+            .steve-username-btn.cancel { background: rgba(128, 128, 128, 0.18); color: #1d1d1f; }
+            body.theme-dark .steve-username-btn.cancel { background: rgba(255, 255, 255, 0.14); color: #f5f5f7; }
             .steve-username-btn.save { background: #0071e3; color: #ffffff; }
             body.theme-dark .steve-username-btn.save { background: #2997ff; }
+            .steve-username-btn.danger { background: #d92d20; color: #ffffff; }
+            body.theme-dark .steve-username-btn.danger { background: #e03125; color: #ffffff; }
         `;
     }
 
@@ -444,8 +518,18 @@
                     <div class="steve-username-desc">Add meg a felhasználónevedet, amely a Firestore-fiókodhoz mentve jelenik meg.</div>
                     <input type="text" class="steve-username-input" id="steveUsernameInput" maxlength="40" placeholder="Pl. Steve" autocomplete="nickname" />
                     <div class="steve-username-actions">
-                        <button type="button" class="steve-username-btn cancel" id="steveUsernameCancelBtn">Mégse</button>
+                        <button type="button" class="steve-username-btn cancel" id="steveUsernameCancelBtn">Mégsem</button>
                         <button type="button" class="steve-username-btn save" id="steveUsernameSaveBtn">Mentés</button>
+                    </div>
+                </div>
+            </div>
+            <div class="steve-username-backdrop" id="steveDeleteProfileModal" role="dialog" aria-modal="true" aria-labelledby="steveDeleteProfileTitle">
+                <div class="steve-username-card">
+                    <div class="steve-username-title" id="steveDeleteProfileTitle">Profil törlése</div>
+                    <div class="steve-username-desc">Biztosan törölni szeretnéd a profilt? Ez a művelet véglegesen törli a regisztrált fiókot és a hozzá tartozó összes adatot.</div>
+                    <div class="steve-username-actions">
+                        <button type="button" class="steve-username-btn cancel" id="steveDeleteProfileCancelBtn">Mégsem</button>
+                        <button type="button" class="steve-username-btn danger" id="steveDeleteProfileConfirmBtn">Törlés</button>
                     </div>
                 </div>
             </div>
@@ -483,6 +567,33 @@
             if (e.key === 'Enter') saveName();
             if (e.key === 'Escape') closeNameModal();
         });
+
+        const deleteModal = document.getElementById('steveDeleteProfileModal');
+        const deleteCancelBtn = document.getElementById('steveDeleteProfileCancelBtn');
+        const deleteConfirmBtn = document.getElementById('steveDeleteProfileConfirmBtn');
+
+        function closeDeleteModal() {
+            if (isDeletingProfile) return;
+            deleteModal.classList.remove('open');
+        }
+
+        deleteCancelBtn.addEventListener('click', closeDeleteModal);
+        deleteModal.addEventListener('click', (e) => { if (e.target === deleteModal) closeDeleteModal(); });
+        deleteConfirmBtn.addEventListener('click', async () => {
+            if (isDeletingProfile) return;
+            isDeletingProfile = true;
+            deleteCancelBtn.disabled = true;
+            deleteConfirmBtn.disabled = true;
+            deleteConfirmBtn.textContent = 'Törlés...';
+            try {
+                await deleteProfileAndAllData();
+            } finally {
+                isDeletingProfile = false;
+                deleteCancelBtn.disabled = false;
+                deleteConfirmBtn.disabled = false;
+                deleteConfirmBtn.textContent = 'Törlés';
+            }
+        });
     }
 
     function openUsernameModal(required) {
@@ -495,6 +606,13 @@
         if (cancelBtn) cancelBtn.style.display = required ? 'none' : '';
         modal.classList.add('open');
         setTimeout(() => input.focus(), 40);
+    }
+
+    function openDeleteProfileModal() {
+        ensureProfileModals();
+        const modal = document.getElementById('steveDeleteProfileModal');
+        if (!modal) return;
+        modal.classList.add('open');
     }
 
     function syncProfileUI() {
@@ -572,6 +690,7 @@
                                 <div class="account-email-text" id="accountEmailText"></div>
                             </div>
                             <button type="button" class="popover-action-btn" id="editUsernameBtn"><span>Felhasználónév módosítása</span></button>
+                            <button type="button" class="popover-delete-btn" id="deleteProfileBtn"><span>Profil törlése</span></button>
                             <button type="button" class="popover-logout-btn" id="popoverLogoutBtn"><span>Kijelentkezés</span><img src="${SIGN_OUT_ICON_URL}" alt="" /></button>
                         </div>
                     </div>
@@ -611,6 +730,12 @@
                 e.preventDefault(); e.stopPropagation();
                 if (popover) popover.hidden = true;
                 openUsernameModal(false);
+            });
+            document.getElementById('deleteProfileBtn')?.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                if (popover) popover.hidden = true;
+                popoverBtn?.setAttribute('aria-expanded', 'false');
+                openDeleteProfileModal();
             });
             document.getElementById('popoverLogoutBtn')?.addEventListener('click', (e) => {
                 e.preventDefault(); e.stopPropagation();
@@ -691,6 +816,7 @@
         setBackVisible,
         setAuthUser,
         openUsernameModal,
+        openDeleteProfileModal,
         applyThemeMode,
         getThemeMode: getSavedThemeMode
     };
