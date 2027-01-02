@@ -428,27 +428,36 @@
       gap: 6px;
     }
 
-    .newsroom-modal-link {
+    .newsroom-modal-item {
+      width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       padding: 12px 14px;
       border-radius: 14px;
+      border: 0;
+      background: transparent;
       color: inherit;
-      text-decoration: none;
+      text-align: left;
+      font: inherit;
       font-size: 15px;
       font-weight: 500;
+      cursor: pointer;
       transition: background-color 0.15s ease;
     }
 
-    .newsroom-modal-link:hover {
+    .newsroom-modal-item:hover,
+    .newsroom-modal-item.active {
       background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
     }
 
-    .newsroom-modal-link span:last-child {
-      opacity: 0.6;
+    .newsroom-modal-count {
+      opacity: 0.7;
       font-size: 13px;
+      font-weight: 600;
     }
 
     footer,
@@ -548,7 +557,7 @@
         <div class="eyebrow">Steve Tagzóna</div>
         <h1 class="page-title">Bejegyzések</h1>
         <p class="page-lead">
-          Hivatalos magyar Apple Newsroom bejegyzések (Szolgáltatások és Történetek).
+          Hivatalos magyar Apple Newsroom bejegyzések (összesen 18 alkategória egy helyen).
         </p>
       </div>
       <div class="head-actions">
@@ -580,7 +589,7 @@
       </aside>
 
       <main>
-        <div class="section-label">Aktív bejegyzések</div>
+        <div id="activeSectionLabel" class="section-label">Aktív bejegyzések</div>
         <div id="postsGrid" class="posts-grid"></div>
         <div id="emptyState" class="empty-state">
           Nincs megjeleníthető bejegyzés ebben a kategóriában.
@@ -603,55 +612,6 @@
       <ul id="newsroomModalList" class="newsroom-modal-list"></ul>
     </div>
   </div>
-
-  <script>
-    (function initNewsroomModal() {
-      const ITEMS = [
-        { label: "1. Apple Szolgáltatások", url: "https://www.apple.com/hu/newsroom/apple-services/" },
-        { label: "2. Apple Stories", url: "https://www.apple.com/hu/newsroom/apple-stories/" },
-        { label: "3. AirPods", url: "https://www.apple.com/hu/newsroom/topics/airpods/" },
-        { label: "4. Apple Store", url: "https://www.apple.com/hu/newsroom/topics/app-store/" },
-        { label: "5. Apple Arcade", url: "https://www.apple.com/hu/newsroom/topics/apple-arcade/" },
-        { label: "6. Apple TV+", url: "https://www.apple.com/hu/newsroom/topics/apple-tv/" },
-        { label: "7. Vállalati hírek", url: "https://www.apple.com/hu/newsroom/topics/company-news/" },
-        { label: "8. Oktatás", url: "https://www.apple.com/hu/newsroom/topics/education/" },
-        { label: "9. Környezetvédelem", url: "https://www.apple.com/hu/newsroom/topics/environment/" },
-        { label: "10. Események", url: "https://www.apple.com/hu/newsroom/topics/events/" },
-        { label: "11. Egészség", url: "https://www.apple.com/hu/newsroom/topics/health/" },
-        { label: "12. iPad", url: "https://www.apple.com/hu/newsroom/topics/ipad/" },
-        { label: "13. iPhone", url: "https://www.apple.com/hu/newsroom/topics/iphone/" },
-        { label: "14. Mac", url: "https://www.apple.com/hu/newsroom/topics/mac/" },
-        { label: "15. Music", url: "https://www.apple.com/hu/newsroom/topics/music/" },
-        { label: "16. Apple Store hírek", url: "https://www.apple.com/hu/newsroom/topics/store-news/" },
-        { label: "17. TV & Home", url: "https://www.apple.com/hu/newsroom/topics/tv-home/" },
-        { label: "18. Watch", url: "https://www.apple.com/hu/newsroom/topics/watch/" }
-      ];
-
-      const openBtn = document.getElementById("openNewsroomModalBtn");
-      const backdrop = document.getElementById("newsroomModalBackdrop");
-      const closeBtn = document.getElementById("closeNewsroomModalBtn");
-      const listEl = document.getElementById("newsroomModalList");
-
-      if (!openBtn || !backdrop || !closeBtn || !listEl) return;
-
-      listEl.innerHTML = ITEMS.map(
-        (item) =>
-          `<li><a class="newsroom-modal-link" href="${item.url}" target="_blank" rel="noopener noreferrer"><span>${item.label}</span><span>↗</span></a></li>`
-      ).join("");
-
-      const openModal = () => backdrop.classList.add("open");
-      const closeModal = () => backdrop.classList.remove("open");
-
-      openBtn.addEventListener("click", openModal);
-      closeBtn.addEventListener("click", closeModal);
-      backdrop.addEventListener("click", (e) => {
-        if (e.target === backdrop) closeModal();
-      });
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeModal();
-      });
-    })();
-  </script>
 
   <script>
     (function safeScrollUnlock() {
@@ -736,12 +696,31 @@
       const SCROLL_STATE_KEY = "steve_posts_scroll_v1";
       const FEED_URL = "./bejegyzesek.json";
 
-      const CATEGORIES = [
-        "Apple Szolgáltatások",
-        "Apple Történetek"
+      const ALL_CATEGORIES = [
+        { name: "Apple Szolgáltatások", url: "https://www.apple.com/hu/newsroom/apple-services/" },
+        { name: "Apple Stories", url: "https://www.apple.com/hu/newsroom/apple-stories/" },
+        { name: "AirPods", url: "https://www.apple.com/hu/newsroom/topics/airpods/" },
+        { name: "Apple Store", url: "https://www.apple.com/hu/newsroom/topics/app-store/" },
+        { name: "Apple Arcade", url: "https://www.apple.com/hu/newsroom/topics/apple-arcade/" },
+        { name: "Apple TV+", url: "https://www.apple.com/hu/newsroom/topics/apple-tv/" },
+        { name: "Vállalati hírek", url: "https://www.apple.com/hu/newsroom/topics/company-news/" },
+        { name: "Oktatás", url: "https://www.apple.com/hu/newsroom/topics/education/" },
+        { name: "Környezetvédelem", url: "https://www.apple.com/hu/newsroom/topics/environment/" },
+        { name: "Események", url: "https://www.apple.com/hu/newsroom/topics/events/" },
+        { name: "Egészség", url: "https://www.apple.com/hu/newsroom/topics/health/" },
+        { name: "iPad", url: "https://www.apple.com/hu/newsroom/topics/ipad/" },
+        { name: "iPhone", url: "https://www.apple.com/hu/newsroom/topics/iphone/" },
+        { name: "Mac", url: "https://www.apple.com/hu/newsroom/topics/mac/" },
+        { name: "Music", url: "https://www.apple.com/hu/newsroom/topics/music/" },
+        { name: "Apple Store hírek", url: "https://www.apple.com/hu/newsroom/topics/store-news/" },
+        { name: "TV & Home", url: "https://www.apple.com/hu/newsroom/topics/tv-home/" },
+        { name: "Watch", url: "https://www.apple.com/hu/newsroom/topics/watch/" }
       ];
+      const CATEGORY_NAMES = ALL_CATEGORIES.map((c) => c.name);
+      const SIDEBAR_CATEGORIES = ["Apple Szolgáltatások", "Apple Stories"];
 
       const stackEl = document.getElementById("categoryStack");
+      const activeSectionLabelEl = document.getElementById("activeSectionLabel");
       const gridEl = document.getElementById("postsGrid");
       const archiveSectionEl = document.getElementById("archiveSection");
       const archiveGridEl = document.getElementById("archiveGrid");
@@ -752,11 +731,22 @@
       const notifyBtn = document.getElementById("enableNotifyBtn");
       const notifyBtnLabel = document.getElementById("notifyBtnLabel");
 
-      let activeCategory = CATEGORIES[0];
+      const openModalBtn = document.getElementById("openNewsroomModalBtn");
+      const modalBackdrop = document.getElementById("newsroomModalBackdrop");
+      const closeModalBtn = document.getElementById("closeNewsroomModalBtn");
+      const modalListEl = document.getElementById("newsroomModalList");
+
+      let activeCategory = CATEGORY_NAMES[0];
       let posts = [];
       let latestNewPost = null;
       let hasInitialLoad = false;
       let scrollRestored = false;
+
+      function normalizeCategory(raw = "") {
+        const val = String(raw || "").trim();
+        if (val === "Apple Történetek") return "Apple Stories";
+        return val;
+      }
 
       function saveScrollState() {
         try {
@@ -775,8 +765,9 @@
           if (!raw) return;
           const state = JSON.parse(raw);
           if (!state || Date.now() - (state.ts || 0) > 30 * 60 * 1000) return;
-          if (state.category && CATEGORIES.includes(state.category)) {
-            activeCategory = state.category;
+          const norm = normalizeCategory(state.category);
+          if (norm && CATEGORY_NAMES.includes(norm)) {
+            activeCategory = norm;
             renderCategories();
             renderLists();
           }
@@ -808,11 +799,15 @@
       }
 
       function badgeLabel(category = "") {
-        return category === "Apple Történetek" ? "Történetek" : "Szolgáltatások";
+        const norm = normalizeCategory(category);
+        if (norm === "Apple Stories") return "Történetek";
+        if (norm === "Apple Szolgáltatások") return "Szolgáltatások";
+        return norm;
       }
 
       function badgeIcon(category = "") {
-        if (category === "Apple Történetek") {
+        const norm = normalizeCategory(category);
+        if (norm === "Apple Stories") {
           return `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.5h-2v-6h2zm0-8h-2v-2h2z"/></svg>`;
         }
         return `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3H9a1 1 0 0 0-1 1v9.18A3.5 3.5 0 1 0 10 16.5V8h8v3.18A3.5 3.5 0 1 0 20 14.5V4a1 1 0 0 0-1-1z"/></svg>`;
@@ -879,7 +874,7 @@
 
       function saveSeenIds(set) {
         try {
-          localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(Array.from(set).slice(-500)));
+          localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(Array.from(set).slice(-1500)));
         } catch (_) {}
       }
 
@@ -958,17 +953,49 @@
         if (latestNewPost) openPost(latestNewPost);
       });
 
+      function renderModalCategories() {
+        if (!modalListEl) return;
+        modalListEl.innerHTML = ALL_CATEGORIES.map((cat, idx) => {
+          const count = posts.filter((p) => p.category === cat.name).length;
+          const activeClass = cat.name === activeCategory ? "active" : "";
+          return `
+            <li>
+              <button type="button" class="newsroom-modal-item ${activeClass}" data-cat="${cat.name.replace(/"/g, "&quot;")}">
+                <span>${idx + 1}. ${cat.name}</span>
+                <span class="newsroom-modal-count">${count}</span>
+              </button>
+            </li>
+          `;
+        }).join("");
+      }
+
       function renderCategories() {
-        stackEl.innerHTML = CATEGORIES.map((cat) => {
+        const displayCats = SIDEBAR_CATEGORIES.includes(activeCategory)
+          ? SIDEBAR_CATEGORIES
+          : [...SIDEBAR_CATEGORIES, activeCategory];
+
+        stackEl.innerHTML = displayCats.map((cat) => {
           const count = posts.filter((p) => p.category === cat).length;
           const activeClass = cat === activeCategory ? "active" : "";
           return `
-            <button type="button" class="filter-chip ${activeClass}" data-cat="${cat}">
+            <button type="button" class="filter-chip ${activeClass}" data-cat="${cat.replace(/"/g, "&quot;")}">
               <span>${cat}</span>
               <span>${count}</span>
             </button>
           `;
         }).join("");
+
+        renderModalCategories();
+      }
+
+      function selectCategory(catName) {
+        const norm = normalizeCategory(catName);
+        if (!CATEGORY_NAMES.includes(norm)) return;
+        activeCategory = norm;
+        saveScrollState();
+        renderCategories();
+        renderLists();
+        closeModal();
       }
 
       function openPost(post) {
@@ -990,7 +1017,7 @@
             ? `<div class="post-media"><img src="${String(post.image).replace(/"/g, "&quot;")}" alt="${String(formatShortTitle(post.title) || "").replace(/"/g, "&quot;")}" loading="lazy" /></div>`
             : `<div class="post-media"></div>`;
 
-        const isStory = post.category === "Apple Történetek";
+        const isStory = normalizeCategory(post.category) === "Apple Stories";
         card.innerHTML = `
           ${mediaHtml}
           <div class="post-badge ${isStory ? "story" : ""}">
@@ -1009,6 +1036,8 @@
           .filter((p) => p.category === activeCategory)
           .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
+        activeSectionLabelEl.textContent = `Aktív bejegyzések — ${activeCategory}`;
+
         const visible = filtered.slice(0, MAX_VISIBLE);
         const archived = filtered.slice(MAX_VISIBLE);
 
@@ -1026,9 +1055,10 @@
       }
 
       function setPosts(list, { detectNew = false } = {}) {
-        const allowed = new Set(CATEGORIES);
+        const allowed = new Set(CATEGORY_NAMES);
         const filtered = (Array.isArray(list) ? list : [])
-          .filter((p) => p && allowed.has(p.category))
+          .filter((p) => p && allowed.has(normalizeCategory(p.category)))
+          .map((p) => ({ ...p, category: normalizeCategory(p.category) }))
           .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
         const seen = getSeenIds();
@@ -1070,12 +1100,33 @@
         } catch (_) {}
       }
 
+      function openModal() {
+        renderModalCategories();
+        modalBackdrop?.classList.add("open");
+      }
+
+      function closeModal() {
+        modalBackdrop?.classList.remove("open");
+      }
+
+      openModalBtn?.addEventListener("click", openModal);
+      closeModalBtn?.addEventListener("click", closeModal);
+      modalBackdrop?.addEventListener("click", (e) => {
+        if (e.target === modalBackdrop) closeModal();
+      });
+      modalListEl?.addEventListener("click", (e) => {
+        const btn = e.target.closest(".newsroom-modal-item");
+        if (!btn) return;
+        selectCategory(btn.dataset.cat || CATEGORY_NAMES[0]);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeModal();
+      });
+
       stackEl.addEventListener("click", (e) => {
         const btn = e.target.closest(".filter-chip");
         if (!btn) return;
-        activeCategory = btn.dataset.cat || CATEGORIES[0];
-        renderCategories();
-        renderLists();
+        selectCategory(btn.dataset.cat || CATEGORY_NAMES[0]);
       });
 
       window.addEventListener("resize", updateNotifyButtonLabel);
@@ -1085,6 +1136,7 @@
         restoreScrollState();
       });
       updateNotifyButtonLabel();
+      renderCategories();
 
       try {
         const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
