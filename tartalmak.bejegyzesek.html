@@ -330,6 +330,16 @@
       display: block;
     }
 
+    [class*="embed-error"],
+    [class*="video-error"],
+    [class*="player-error"],
+    [id*="embed-error"],
+    [id*="video-error"],
+    [id*="player-error"] {
+      display: none !important;
+      visibility: hidden !important;
+    }
+
     @media (max-width: 900px) {
       .content-layout {
         grid-template-columns: 1fr;
@@ -383,6 +393,38 @@
       </main>
     </div>
   </div>
+
+  <script>
+    (function suppressEmbedVideoErrors() {
+      const phrases = [
+        "videó nem tölthető be",
+        "nem tölthető be beágyazva",
+        "ezen az eszközön",
+        "ezköztön"
+      ];
+
+      function hideNotices() {
+        document.querySelectorAll("div, section, p, span, aside").forEach((el) => {
+          if (el.closest(".page-shell, .posts-grid, .post-card, header, footer")) return;
+          const text = (el.textContent || "").toLowerCase().replace(/\s+/g, " ").trim();
+          if (!text || text.length > 260) return;
+          if (phrases.some((p) => text.includes(p))) {
+            el.style.setProperty("display", "none", "important");
+            el.style.setProperty("visibility", "hidden", "important");
+          }
+        });
+      }
+
+      hideNotices();
+      document.addEventListener("DOMContentLoaded", hideNotices);
+      window.addEventListener("load", hideNotices);
+      setInterval(hideNotices, 1500);
+      new MutationObserver(hideNotices).observe(document.documentElement, {
+        childList: true,
+        subtree: true
+      });
+    })();
+  </script>
 
   <script>
     (function initAppleHuArchive() {
