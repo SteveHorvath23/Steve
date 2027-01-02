@@ -4,12 +4,17 @@ import fs from "node:fs";
 const APP_ID = process.env.ONESIGNAL_APP_ID || "1ecfcaa2-1f8f-4a90-9298-e104ccf9f038";
 const API_KEY = process.env.ONESIGNAL_REST_API_KEY;
 const SITE_BASE_URL = (process.env.SITE_BASE_URL || "https://stevestore.hu").replace(/\/+$/, "");
+const MAX_NOTIFICATIONS_PER_RUN = 5;
 
 function loadPosts(raw) {
   if (!raw) return [];
-  const parsed = JSON.parse(raw);
-  const list = Array.isArray(parsed) ? parsed : parsed?.posts;
-  return Array.isArray(list) ? list.filter((p) => p && p.id) : [];
+  try {
+    const parsed = JSON.parse(raw);
+    const list = Array.isArray(parsed) ? parsed : parsed?.posts;
+    return Array.isArray(list) ? list.filter((p) => p && p.id) : [];
+  } catch {
+    return [];
+  }
 }
 
 if (!API_KEY) {
@@ -22,18 +27,30 @@ const currentRaw = fs.existsSync("./bejegyzesek.json")
   : "";
 const currentPosts = loadPosts(currentRaw);
 
-let previousIds = new Set();
+if (!currentPosts.length) {
+  console.log("A bejegyzesek.json üres, push küldés kihagyva.");
+  process.exit(0);
+}
+
+let previousPosts = [];
 try {
   const prevRaw = execSync("git show HEAD~1:bejegyzesek.json", {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"]
   });
-  previousIds = new Set(loadPosts(prevRaw).map((p) => p.id));
+  previousPosts = loadPosts(prevRaw);
 } catch {
-  console.log("Nincs előző bejegyzesek.json commit, push küldés kihagyva.");
+  console.log("Nincs előző bejegyzesek.json commit, tömeges push küldés kihagyva.");
   process.exit(0);
 }
 
+// Ha az előző verzió üres volt (pl. kézi kiürítés/újratöltés), ne küldjünk tömeges push-t.
+if (!previousPosts.length) {
+  console.log("Az előző bejegyzesek.json üres volt, push küldés kihagyva az újrainicializálás miatt.");
+  process.exit(0);
+}
+
+const previousIds = new Set(previousPosts.map((p) => p.id));
 const newPosts = currentPosts
   .filter((p) => !previousIds.has(p.id))
   .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -43,7 +60,7 @@ if (!newPosts.length) {
   process.exit(0);
 }
 
-for (const post of newPosts.slice(0, 5)) {
+for (const post of newPosts.slice(0, MAX_NOTIFICATIONS_PER_RUN)) {
   const url = `${SITE_BASE_URL}/bejegyzes.html?id=${encodeURIComponent(post.id)}`;
   const res = await fetch("https://api.onesignal.com/notifications", {
     method: "POST",
