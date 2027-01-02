@@ -5,7 +5,6 @@
     const MODAL_ROOT_ID = 'steveProfileModalRoot';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
     const USERNAME_PREFIX = 'steve_username_v1_';
-    const AVATAR_PREFIX = 'steve_avatar_v1_';
     const FAVICON_URL =
         'https://avatars.githubusercontent.com/u/99100310?s=400&u=3261094028fb7e801b7d3d77457d004376afb938&v=4';
     const ACCOUNT_ICON_URL =
@@ -35,37 +34,21 @@
     let currentUserEmail = '';
     let currentUserUid = '';
     let currentDisplayName = '';
-    let currentPhotoUrl = '';
     let isSavingProfile = false;
     let firebaseReadyPromise = null;
-
-    let cropState = {
-        img: null,
-        zoom: 1,
-        minZoom: 1,
-        offsetX: 0,
-        offsetY: 0,
-        dragging: false,
-        startX: 0,
-        startY: 0,
-        startOffsetX: 0,
-        startOffsetY: 0
-    };
 
     function getFirebaseServices() {
         if (firebaseReadyPromise) return firebaseReadyPromise;
         firebaseReadyPromise = (async () => {
-            const [{ initializeApp, getApps, getApp }, authMod, storageMod, firestoreMod] = await Promise.all([
+            const [{ initializeApp, getApps, getApp }, authMod, firestoreMod] = await Promise.all([
                 import(`${FIREBASE_SDK_BASE}/firebase-app.js`),
                 import(`${FIREBASE_SDK_BASE}/firebase-auth.js`),
-                import(`${FIREBASE_SDK_BASE}/firebase-storage.js`),
                 import(`${FIREBASE_SDK_BASE}/firebase-firestore.js`)
             ]);
             const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
             const auth = authMod.getAuth(app);
-            const storage = storageMod.getStorage(app);
             const db = firestoreMod.getFirestore(app);
-            return { app, auth, authMod, storage, storageMod, db, firestoreMod };
+            return { app, auth, authMod, db, firestoreMod };
         })().catch((err) => {
             console.warn('SteveHeader Firebase init hiba:', err);
             return null;
@@ -97,34 +80,15 @@
         } catch (_) {}
     }
 
-    function getCachedAvatar() {
-        const id = getAccountKeyId();
-        if (!id) return '';
-        try {
-            return localStorage.getItem(`${AVATAR_PREFIX}${id}`) || '';
-        } catch (_) {
-            return '';
-        }
-    }
-
-    function setCachedAvatar(urlOrData) {
-        const id = getAccountKeyId();
-        if (!id) return;
-        try {
-            if (urlOrData) localStorage.setItem(`${AVATAR_PREFIX}${id}`, urlOrData);
-            else localStorage.removeItem(`${AVATAR_PREFIX}${id}`);
-        } catch (_) {}
-    }
-
-    async function loadProfileFromFirebase(uid) {
+    async function loadUsernameFromFirebase(uid) {
         if (!uid) return;
         const fb = await getFirebaseServices();
         if (!fb) return;
 
         const authUser = fb.auth.currentUser;
-        if (authUser && authUser.uid === uid) {
-            if (authUser.displayName && !currentDisplayName) currentDisplayName = authUser.displayName;
-            if (authUser.photoURL && !currentPhotoUrl) currentPhotoUrl = authUser.photoURL;
+        if (authUser && authUser.uid === uid && authUser.displayName && !currentDisplayName) {
+            currentDisplayName = authUser.displayName.trim();
+            setCachedUsername(currentDisplayName);
         }
 
         try {
@@ -136,13 +100,9 @@
                     currentDisplayName = data.username.trim();
                     setCachedUsername(currentDisplayName);
                 }
-                if (typeof data.avatarUrl === 'string' && data.avatarUrl.trim()) {
-                    currentPhotoUrl = data.avatarUrl.trim();
-                    setCachedAvatar(currentPhotoUrl);
-                }
             }
         } catch (err) {
-            console.warn('Firestore profil betöltési hiba:', err);
+            console.warn('Firestore felhasználónév betöltési hiba:', err);
         }
 
         syncProfileUI();
@@ -183,44 +143,9 @@
             return true;
         } catch (err) {
             console.warn('Firestore felhasználónév mentési hiba:', err);
+            alert('Nem sikerült elmenteni a felhasználónevet a Firestore-ba. Ellenőrizd a szabályokat és a bejelentkezést.');
             return false;
         }
-    }
-
-    async function saveAvatarBlobToFirebase(blob) {
-        const fb = await getFirebaseServices();
-        if (!fb) throw new Error('Firebase nem elérhető.');
-
-        const user = fb.auth.currentUser;
-        if (!user) throw new Error('Nincs bejelentkezett Firebase felhasználó.');
-
-        const { ref, uploadBytes, getDownloadURL } = fb.storageMod;
-        const storageRef = ref(fb.storage, `avatars/${user.uid}/avatar.jpg`);
-        await uploadBytes(storageRef, blob, { contentType: 'image/jpeg' });
-        const downloadUrl = await getDownloadURL(storageRef);
-        const cacheBustedUrl = `${downloadUrl}${downloadUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
-
-        currentPhotoUrl = cacheBustedUrl;
-        setCachedAvatar(cacheBustedUrl);
-
-        try {
-            await fb.authMod.updateProfile(user, { photoURL: downloadUrl });
-        } catch (_) {}
-
-        const { doc, setDoc, serverTimestamp } = fb.firestoreMod;
-        await setDoc(
-            doc(fb.db, 'users', user.uid),
-            {
-                uid: user.uid,
-                email: user.email || currentUserEmail || '',
-                username: getCachedUsername() || currentDisplayName || '',
-                avatarUrl: downloadUrl,
-                updatedAt: serverTimestamp()
-            },
-            { merge: true }
-        );
-
-        syncProfileUI();
     }
 
     function getThemePalette(isDark) {
@@ -486,12 +411,6 @@
             .steve-username-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
             .steve-username-desc { font-size: 13px; opacity: 0.72; margin-bottom: 14px; line-height: 1.45; }
             .steve-username-input { width: 100%; padding: 11px 13px; border-radius: 12px; border: 1px solid rgba(128, 128, 128, 0.35); background: rgba(128, 128, 128, 0.1); color: inherit; font: inherit; font-size: 15px; margin-bottom: 14px; outline: none; }
-            .steve-crop-stage-wrap { position: relative; width: 268px; height: 268px; margin: 0 auto 14px; border-radius: 999px; overflow: hidden; background: #0b0b0e; border: 2px solid rgba(255, 255, 255, 0.24); box-shadow: 0 0 0 4px rgba(41, 151, 255, 0.28); touch-action: none; cursor: grab; }
-            .steve-crop-stage-wrap:active { cursor: grabbing; }
-            .steve-crop-canvas { width: 100%; height: 100%; display: block; }
-            .steve-crop-zoom-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 12.5px; font-weight: 600; }
-            .steve-crop-zoom-slider { flex: 1; accent-color: #0071e3; cursor: pointer; }
-            body.theme-dark .steve-crop-zoom-slider { accent-color: #2997ff; }
             .steve-username-actions { display: flex; justify-content: flex-end; gap: 8px; }
             .steve-username-btn { border: none; border-radius: 11px; padding: 9px 15px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
             .steve-username-btn:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -514,59 +433,6 @@
         }
     }
 
-    function clampCropOffsets() {
-        const img = cropState.img;
-        if (!img) return;
-        const stageSize = 268;
-        const baseScale = Math.max(stageSize / img.width, stageSize / img.height);
-        const drawW = img.width * baseScale * cropState.zoom;
-        const drawH = img.height * baseScale * cropState.zoom;
-        const maxX = Math.max(0, (drawW - stageSize) / 2);
-        const maxY = Math.max(0, (drawH - stageSize) / 2);
-        cropState.offsetX = Math.max(-maxX, Math.min(maxX, cropState.offsetX));
-        cropState.offsetY = Math.max(-maxY, Math.min(maxY, cropState.offsetY));
-    }
-
-    function renderCropCanvas() {
-        const canvas = document.getElementById('steveCropCanvas');
-        if (!canvas || !cropState.img) return;
-        const size = 268;
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-
-        clampCropOffsets();
-        const img = cropState.img;
-        const baseScale = Math.max(size / img.width, size / img.height);
-        const drawW = img.width * baseScale * cropState.zoom;
-        const drawH = img.height * baseScale * cropState.zoom;
-        const drawX = (size - drawW) / 2 + cropState.offsetX;
-        const drawY = (size - drawH) / 2 + cropState.offsetY;
-
-        ctx.clearRect(0, 0, size, size);
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.drawImage(img, drawX, drawY, drawW, drawH);
-        ctx.restore();
-    }
-
-    function openAvatarCropModal(img) {
-        ensureProfileModals();
-        const modal = document.getElementById('steveAvatarCropModal');
-        const slider = document.getElementById('steveCropZoomSlider');
-        if (!modal || !slider) return;
-        cropState = {
-            img, zoom: 1, minZoom: 1, offsetX: 0, offsetY: 0,
-            dragging: false, startX: 0, startY: 0, startOffsetX: 0, startOffsetY: 0
-        };
-        slider.value = '1';
-        renderCropCanvas();
-        modal.classList.add('open');
-    }
-
     function ensureProfileModals() {
         if (!document.body || document.getElementById(MODAL_ROOT_ID)) return;
         const root = document.createElement('div');
@@ -575,7 +441,7 @@
             <div class="steve-username-backdrop" id="steveUsernameModal" role="dialog" aria-modal="true" aria-labelledby="steveUsernameModalTitle">
                 <div class="steve-username-card">
                     <div class="steve-username-title" id="steveUsernameModalTitle">Felhasználónév megadása</div>
-                    <div class="steve-username-desc">Add meg a felhasználónevedet, amely a Firebase-fiókodhoz mentve jelenik meg.</div>
+                    <div class="steve-username-desc">Add meg a felhasználónevedet, amely a Firestore-fiókodhoz mentve jelenik meg.</div>
                     <input type="text" class="steve-username-input" id="steveUsernameInput" maxlength="40" placeholder="Pl. Steve" autocomplete="nickname" />
                     <div class="steve-username-actions">
                         <button type="button" class="steve-username-btn cancel" id="steveUsernameCancelBtn">Mégse</button>
@@ -583,24 +449,6 @@
                     </div>
                 </div>
             </div>
-            <div class="steve-username-backdrop" id="steveAvatarCropModal" role="dialog" aria-modal="true" aria-labelledby="steveAvatarCropTitle">
-                <div class="steve-username-card">
-                    <div class="steve-username-title" id="steveAvatarCropTitle">Profilkép igazítása</div>
-                    <div class="steve-username-desc">Húzd a képet a kör kereten belül, és nagyíts rajta a csúszkával mentés előtt.</div>
-                    <div class="steve-crop-stage-wrap" id="steveCropStage">
-                        <canvas class="steve-crop-canvas" id="steveCropCanvas" width="268" height="268"></canvas>
-                    </div>
-                    <div class="steve-crop-zoom-row">
-                        <span>Nagyítás</span>
-                        <input type="range" class="steve-crop-zoom-slider" id="steveCropZoomSlider" min="1" max="3.5" step="0.05" value="1" />
-                    </div>
-                    <div class="steve-username-actions">
-                        <button type="button" class="steve-username-btn cancel" id="steveCropCancelBtn">Mégse</button>
-                        <button type="button" class="steve-username-btn save" id="steveCropSaveBtn">Mentés</button>
-                    </div>
-                </div>
-            </div>
-            <input type="file" id="steveAvatarFileInput" accept="image/*" style="display:none;" />
         `;
         document.body.appendChild(root);
 
@@ -608,13 +456,6 @@
         const input = document.getElementById('steveUsernameInput');
         const cancelBtn = document.getElementById('steveUsernameCancelBtn');
         const saveBtn = document.getElementById('steveUsernameSaveBtn');
-        const fileInput = document.getElementById('steveAvatarFileInput');
-
-        const cropModal = document.getElementById('steveAvatarCropModal');
-        const cropStage = document.getElementById('steveCropStage');
-        const cropSlider = document.getElementById('steveCropZoomSlider');
-        const cropCancelBtn = document.getElementById('steveCropCancelBtn');
-        const cropSaveBtn = document.getElementById('steveCropSaveBtn');
 
         function closeNameModal() { modal.classList.remove('open'); }
 
@@ -624,12 +465,14 @@
             if (!val) { input.focus(); return; }
             isSavingProfile = true;
             saveBtn.disabled = true;
+            saveBtn.textContent = 'Mentés...';
             try {
                 await saveUsernameToFirebase(val);
                 closeNameModal();
             } finally {
                 isSavingProfile = false;
                 saveBtn.disabled = false;
+                saveBtn.textContent = 'Mentés';
             }
         }
 
@@ -639,112 +482,6 @@
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') saveName();
             if (e.key === 'Escape') closeNameModal();
-        });
-
-        function closeCropModal() {
-            cropModal.classList.remove('open');
-            cropState.dragging = false;
-            cropState.img = null;
-        }
-
-        cropCancelBtn.addEventListener('click', closeCropModal);
-        cropModal.addEventListener('click', (e) => { if (e.target === cropModal) closeCropModal(); });
-
-        cropSlider.addEventListener('input', () => {
-            cropState.zoom = Number(cropSlider.value) || 1;
-            renderCropCanvas();
-        });
-
-        cropStage.addEventListener('pointerdown', (e) => {
-            if (!cropState.img) return;
-            cropState.dragging = true;
-            cropState.startX = e.clientX;
-            cropState.startY = e.clientY;
-            cropState.startOffsetX = cropState.offsetX;
-            cropState.startOffsetY = cropState.offsetY;
-            cropStage.setPointerCapture(e.pointerId);
-        });
-
-        cropStage.addEventListener('pointermove', (e) => {
-            if (!cropState.dragging || !cropState.img) return;
-            cropState.offsetX = cropState.startOffsetX + (e.clientX - cropState.startX);
-            cropState.offsetY = cropState.startOffsetY + (e.clientY - cropState.startY);
-            renderCropCanvas();
-        });
-
-        function stopCropDrag(e) {
-            if (!cropState.dragging) return;
-            cropState.dragging = false;
-            try { cropStage.releasePointerCapture(e.pointerId); } catch (_) {}
-        }
-        cropStage.addEventListener('pointerup', stopCropDrag);
-        cropStage.addEventListener('pointercancel', stopCropDrag);
-
-        cropStage.addEventListener('wheel', (e) => {
-            if (!cropState.img) return;
-            e.preventDefault();
-            const delta = e.deltaY < 0 ? 0.15 : -0.15;
-            const nextZoom = Math.max(1, Math.min(3.5, Number((cropState.zoom + delta).toFixed(2))));
-            cropState.zoom = nextZoom;
-            cropSlider.value = String(nextZoom);
-            renderCropCanvas();
-        }, { passive: false });
-
-        cropSaveBtn.addEventListener('click', () => {
-            if (!cropState.img || isSavingProfile) return;
-            const outSize = 256;
-            const outCanvas = document.createElement('canvas');
-            outCanvas.width = outSize;
-            outCanvas.height = outSize;
-            const ctx = outCanvas.getContext('2d');
-            if (!ctx) return;
-
-            clampCropOffsets();
-            const ratio = outSize / 268;
-            const img = cropState.img;
-            const baseScale = Math.max(268 / img.width, 268 / img.height);
-            const drawW = img.width * baseScale * cropState.zoom * ratio;
-            const drawH = img.height * baseScale * cropState.zoom * ratio;
-            const drawX = (outSize - drawW) / 2 + cropState.offsetX * ratio;
-            const drawY = (outSize - drawH) / 2 + cropState.offsetY * ratio;
-
-            ctx.beginPath();
-            ctx.arc(outSize / 2, outSize / 2, outSize / 2, 0, Math.PI * 2);
-            ctx.clip();
-            ctx.drawImage(img, drawX, drawY, drawW, drawH);
-
-            isSavingProfile = true;
-            cropSaveBtn.disabled = true;
-            cropSaveBtn.textContent = 'Mentés...';
-
-            outCanvas.toBlob(async (blob) => {
-                try {
-                    if (blob) {
-                        await saveAvatarBlobToFirebase(blob);
-                    }
-                    closeCropModal();
-                } catch (err) {
-                    console.warn('Firebase Storage profilkép feltöltési hiba:', err);
-                    alert('Nem sikerült a Firebase-be menteni a profilképet. Ellenőrizd a Storage szabályokat.');
-                } finally {
-                    isSavingProfile = false;
-                    cropSaveBtn.disabled = false;
-                    cropSaveBtn.textContent = 'Mentés';
-                }
-            }, 'image/jpeg', 0.86);
-        });
-
-        fileInput.addEventListener('change', () => {
-            const file = fileInput.files && fileInput.files[0];
-            fileInput.value = '';
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                const img = new Image();
-                img.onload = () => openAvatarCropModal(img);
-                img.src = String(reader.result || '');
-            };
-            reader.readAsDataURL(file);
         });
     }
 
@@ -760,13 +497,7 @@
         setTimeout(() => input.focus(), 40);
     }
 
-    function openAvatarPicker() {
-        ensureProfileModals();
-        document.getElementById('steveAvatarFileInput')?.click();
-    }
-
     function syncProfileUI() {
-        const avatar = currentPhotoUrl || getCachedAvatar();
         const username =
             getCachedUsername() ||
             currentDisplayName ||
@@ -774,19 +505,13 @@
 
         const popoverBtn = document.getElementById('accountPopoverBtn');
         if (popoverBtn) {
-            if (avatar) popoverBtn.innerHTML = `<img src="${avatar}" alt="" />`;
-            else popoverBtn.innerHTML = `<img src="${ACCOUNT_ICON_URL}" alt="" class="is-default-icon" />`;
+            popoverBtn.innerHTML = `<img src="${ACCOUNT_ICON_URL}" alt="" class="is-default-icon" />`;
         }
 
         const usernameEl = document.getElementById('accountUsernameText');
         const emailEl = document.getElementById('accountEmailText');
         if (usernameEl) usernameEl.textContent = username;
         if (emailEl) emailEl.textContent = currentUserEmail;
-
-        const avatarActionLabel = document.getElementById('avatarActionLabel');
-        if (avatarActionLabel) {
-            avatarActionLabel.textContent = avatar ? 'Profilkép módosítás' : 'Profilkép beállítás';
-        }
     }
 
     function applyThemeMode(mode) {
@@ -847,7 +572,6 @@
                                 <div class="account-email-text" id="accountEmailText"></div>
                             </div>
                             <button type="button" class="popover-action-btn" id="editUsernameBtn"><span>Felhasználónév módosítása</span></button>
-                            <button type="button" class="popover-action-btn" id="avatarActionBtn"><span id="avatarActionLabel">Profilkép beállítás</span></button>
                             <button type="button" class="popover-logout-btn" id="popoverLogoutBtn"><span>Kijelentkezés</span><img src="${SIGN_OUT_ICON_URL}" alt="" /></button>
                         </div>
                     </div>
@@ -888,11 +612,6 @@
                 if (popover) popover.hidden = true;
                 openUsernameModal(false);
             });
-            document.getElementById('avatarActionBtn')?.addEventListener('click', (e) => {
-                e.preventDefault(); e.stopPropagation();
-                if (popover) popover.hidden = true;
-                openAvatarPicker();
-            });
             document.getElementById('popoverLogoutBtn')?.addEventListener('click', (e) => {
                 e.preventDefault(); e.stopPropagation();
                 triggerLogout();
@@ -921,12 +640,10 @@
             currentUserEmail = userOrEmail.email || '';
             currentUserUid = userOrEmail.uid || '';
             currentDisplayName = userOrEmail.displayName || '';
-            currentPhotoUrl = userOrEmail.photoURL || '';
         } else {
             currentUserEmail = String(userOrEmail || '');
             currentUserUid = '';
             currentDisplayName = '';
-            currentPhotoUrl = '';
         }
 
         if (currentUserEmail) {
@@ -935,7 +652,7 @@
             syncProfileUI();
 
             if (currentUserUid) {
-                loadProfileFromFirebase(currentUserUid).then(() => {
+                loadUsernameFromFirebase(currentUserUid).then(() => {
                     if (!getCachedUsername() && !currentDisplayName) {
                         setTimeout(() => openUsernameModal(true), 250);
                     }
@@ -946,7 +663,6 @@
         } else {
             currentUserUid = '';
             currentDisplayName = '';
-            currentPhotoUrl = '';
             if (themeSeg) themeSeg.hidden = false;
             if (popover) popover.hidden = true;
             popoverBtn?.setAttribute('aria-expanded', 'false');
@@ -975,7 +691,6 @@
         setBackVisible,
         setAuthUser,
         openUsernameModal,
-        openAvatarPicker,
         applyThemeMode,
         getThemeMode: getSavedThemeMode
     };
