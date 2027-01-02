@@ -67,14 +67,19 @@
         }
       };
 
-      // Ha a bejelentkezes.js vagy guard replace/assign hívással akarna visszadobni a tagzónába,
-      // de a felhasználó szándékosan az index.html-en maradna, azt itt blokkoljuk.
       const origReplace = window.location.replace.bind(window.location);
       window.location.replace = function (url) {
         if (
+          typeof url === "string" &&
+          url.includes("tartalmak.bejegyzesek.html")
+        ) {
+          window.SteveHomeNav.clearHomeBrowse();
+          return origReplace(url);
+        }
+        if (
           window.SteveHomeNav.shouldSkipAutoRedirect() &&
           typeof url === "string" &&
-          (url.includes("tartalmak.bejegyzesek.html") || url.includes("bejegyzes.html"))
+          url.includes("bejegyzes.html")
         ) {
           return;
         }
@@ -83,6 +88,7 @@
     })();
   </script>
 
+  <script src="./steve.agreement.js" defer></script>
   <script src="/steve.guard.js" defer></script>
   <script src="/steve.splash.js" defer></script>
   <script src="/steve.lock.js?v=20261231-1" defer></script>
@@ -409,6 +415,8 @@
       margin: 0 auto;
       padding: 20px 22px 48px;
       text-align: center;
+      position: relative;
+      z-index: 5;
     }
 
     .agreement-title {
@@ -461,6 +469,13 @@
       gap: 14px;
       max-width: 520px;
       margin: 0 auto;
+      position: relative;
+      z-index: 10;
+    }
+
+    .btn-agree,
+    .btn-decline {
+      pointer-events: auto !important;
     }
 
     .btn-agree {
@@ -498,6 +513,8 @@
         justify-content: flex-end;
         gap: 14px;
         margin-top: 12px;
+        position: relative;
+        z-index: 10;
       }
       .agreement-actions-desktop .btn-decline,
       .agreement-actions-desktop .btn-agree {
@@ -648,6 +665,153 @@
       if (agreementBadge) agreementBadge.src = MEDIA_SLOTS.authBadge;
       if (privacyBadge) privacyBadge.src = MEDIA_SLOTS.privacyBadge;
     })();
+  </script>
+
+  <script type="module">
+    import { initializeApp, getApps } from "firebase/app";
+    import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBslJIGxsZrgLF4oR71wE9OFbGibw4B-88",
+      authDomain: "steve-store.firebaseapp.com",
+      projectId: "steve-store",
+      storageBucket: "steve-store.firebasestorage.app",
+      messagingSenderId: "90897381187",
+      appId: "1:90897381187:web:a7d28e67370d966ffb21f6",
+      measurementId: "G-EVWXGXBY9M"
+    };
+
+    const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const LIST_URL = "./tartalmak.bejegyzesek.html";
+    const SESSION_DURATION_MS = 60 * 60 * 1000;
+
+    let currentUser = null;
+    let busy = false;
+
+    function getEmail() {
+      const inputEmail = document.getElementById("emailInput")?.value || "";
+      return (
+        auth.currentUser?.email ||
+        currentUser?.email ||
+        inputEmail ||
+        localStorage.getItem("steve_last_auth_email") ||
+        ""
+      ).trim();
+    }
+
+    function hasAcceptedEmail(email) {
+      const norm = String(email || "").trim().toLowerCase();
+      if (!norm) return false;
+      if (window.SteveAgreement?.hasAcceptedEmail?.(norm)) return true;
+      try {
+        return Boolean(localStorage.getItem(`steve_agreement_email_v1_${encodeURIComponent(norm)}`));
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function showView(id) {
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      document.getElementById(id)?.classList.add("active");
+    }
+
+    function setAgreementBusy(state) {
+      busy = state;
+      document.querySelectorAll(".agree-trigger, .decline-trigger").forEach((btn) => {
+        btn.disabled = state;
+      });
+    }
+
+    function goToList(user) {
+      const u = user || auth.currentUser || currentUser;
+      const email = u?.email || getEmail();
+      try {
+        if (email) localStorage.setItem("steve_last_auth_email", email);
+        if (u?.uid) {
+          localStorage.setItem(`steve_agreement_accepted_${u.uid}`, "1");
+          localStorage.setItem(`steve_session_expires_${u.uid}`, String(Date.now() + SESSION_DURATION_MS));
+        }
+      } catch (_) {}
+      window.SteveHomeNav?.clearHomeBrowse?.();
+      window.location.replace(LIST_URL);
+    }
+
+    async function handleAgree() {
+      if (busy) return;
+      setAgreementBusy(true);
+
+      const u = auth.currentUser || currentUser;
+      const email = getEmail();
+      const uid = u?.uid || "";
+
+      try {
+        if (email && window.SteveAgreement?.markAcceptedEmail) {
+          window.SteveAgreement.markAcceptedEmail(email, uid);
+        } else if (email) {
+          const norm = email.toLowerCase();
+          localStorage.setItem(
+            `steve_agreement_email_v1_${encodeURIComponent(norm)}`,
+            JSON.stringify({ accepted: true, email: norm, version: "2026-12", acceptedAt: Date.now() })
+          );
+          if (uid) localStorage.setItem(`steve_agreement_accepted_${uid}`, "1");
+        }
+      } catch (_) {}
+
+      goToList(u);
+    }
+
+    async function handleDecline() {
+      if (busy) return;
+      setAgreementBusy(true);
+
+      const u = auth.currentUser || currentUser;
+      try {
+        if (u?.uid) {
+          localStorage.removeItem(`steve_session_expires_${u.uid}`);
+          localStorage.removeItem(`steve_agreement_accepted_${u.uid}`);
+        }
+        await signOut(auth);
+      } catch (_) {}
+
+      const statusEl = document.getElementById("authStatus");
+      if (statusEl) statusEl.textContent = "A szerződés elutasítása miatt kijelentkeztél.";
+      showView("viewLanding");
+      setAgreementBusy(false);
+    }
+
+    document.addEventListener("click", (e) => {
+      const agreeBtn = e.target.closest(".agree-trigger");
+      if (agreeBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        handleAgree();
+        return;
+      }
+      const declineBtn = e.target.closest(".decline-trigger");
+      if (declineBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        handleDecline();
+      }
+    }, true);
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user || null;
+      if (!user?.email) return;
+
+      try {
+        localStorage.setItem("steve_last_auth_email", user.email);
+      } catch (_) {}
+
+      if (hasAcceptedEmail(user.email)) {
+        window.SteveAgreement?.syncUidFromEmail?.(user.email, user.uid);
+        const agreementView = document.getElementById("viewAgreement");
+        if (agreementView?.classList.contains("active")) {
+          goToList(user);
+        }
+      }
+    });
   </script>
 
   <script type="module" src="./bejelentkezes.js?v=2"></script>
