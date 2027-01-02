@@ -2,7 +2,10 @@
     const SITE_TITLE = 'Steve - Official';
     const HEADER_ID = 'steveHeader';
     const STYLE_ID = 'steveSharedHeaderStyles';
+    const MODAL_ROOT_ID = 'steveProfileModalRoot';
     const THEME_STORAGE_KEY = 'steve_theme_mode';
+    const USERNAME_PREFIX = 'steve_username_v1_';
+    const AVATAR_PREFIX = 'steve_avatar_v1_';
     const FAVICON_URL =
         'https://avatars.githubusercontent.com/u/99100310?s=400&u=3261094028fb7e801b7d3d77457d004376afb938&v=4';
     const ACCOUNT_ICON_URL =
@@ -17,6 +20,61 @@
     let applyingFavicon = false;
     let lastFaviconKey = '';
     let lastManifestBlobUrl = '';
+
+    let currentUserEmail = '';
+    let currentUserUid = '';
+    let currentDisplayName = '';
+
+    function getAccountKeyId() {
+        return (currentUserUid || currentUserEmail || '').toLowerCase().trim();
+    }
+
+    function getStoredUsername() {
+        const id = getAccountKeyId();
+        if (!id) return '';
+        try {
+            return (localStorage.getItem(`${USERNAME_PREFIX}${id}`) || '').trim();
+        } catch (_) {
+            return '';
+        }
+    }
+
+    function setStoredUsername(name) {
+        const id = getAccountKeyId();
+        const clean = String(name || '').trim().slice(0, 40);
+        if (!id) return;
+        try {
+            if (clean) {
+                localStorage.setItem(`${USERNAME_PREFIX}${id}`, clean);
+            } else {
+                localStorage.removeItem(`${USERNAME_PREFIX}${id}`);
+            }
+        } catch (_) {}
+        syncProfileUI();
+    }
+
+    function getStoredAvatar() {
+        const id = getAccountKeyId();
+        if (!id) return '';
+        try {
+            return localStorage.getItem(`${AVATAR_PREFIX}${id}`) || '';
+        } catch (_) {
+            return '';
+        }
+    }
+
+    function setStoredAvatar(dataUrl) {
+        const id = getAccountKeyId();
+        if (!id) return;
+        try {
+            if (dataUrl) {
+                localStorage.setItem(`${AVATAR_PREFIX}${id}`, dataUrl);
+            } else {
+                localStorage.removeItem(`${AVATAR_PREFIX}${id}`);
+            }
+        } catch (_) {}
+        syncProfileUI();
+    }
 
     function getThemePalette(isDark) {
         if (isDark) {
@@ -401,23 +459,23 @@
                 display: block;
                 pointer-events: none;
             }
-            body.theme-dark .header-icon-btn img {
+            body.theme-dark .header-icon-btn img.is-default-icon {
                 filter: invert(1) brightness(0.95);
             }
             .account-email-popover {
                 position: absolute;
                 top: calc(100% + 10px);
                 right: 0;
-                min-width: 224px;
+                min-width: 248px;
                 max-width: calc(100vw - 32px);
                 padding: 10px;
-                border-radius: 16px;
+                border-radius: 18px;
                 background: #ffffff;
                 border: 1px solid rgba(0, 0, 0, 0.12);
                 box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
                 display: flex;
                 flex-direction: column;
-                gap: 8px;
+                gap: 6px;
                 z-index: 1200;
             }
             body.theme-dark .account-email-popover {
@@ -428,20 +486,69 @@
             .account-email-popover[hidden] {
                 display: none;
             }
+            .account-identity-box {
+                padding: 4px 8px 10px;
+                border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                min-width: 0;
+            }
+            body.theme-dark .account-identity-box {
+                border-bottom-color: rgba(255, 255, 255, 0.12);
+            }
+            .account-username-text {
+                font-size: 15.5px;
+                font-weight: 700;
+                letter-spacing: -0.015em;
+                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+                color: #1d1d1f;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            body.theme-dark .account-username-text {
+                color: #f5f5f7;
+            }
             .account-email-text {
-                font-size: 12.5px;
-                font-weight: 500;
+                font-size: 12px;
+                font-weight: 400;
                 font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
                 color: #6e6e73;
-                padding: 2px 6px 8px;
-                border-bottom: 1px solid rgba(0, 0, 0, 0.08);
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
             }
             body.theme-dark .account-email-text {
                 color: #a1a1a6;
-                border-bottom-color: rgba(255, 255, 255, 0.12);
+            }
+            .popover-action-btn {
+                width: 100%;
+                border: none;
+                background: transparent;
+                color: #1d1d1f;
+                font-size: 13.5px;
+                font-weight: 600;
+                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+                padding: 8px 10px;
+                border-radius: 10px;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                transition: background-color 0.15s ease;
+            }
+            body.theme-dark .popover-action-btn {
+                color: #f5f5f7;
+            }
+            .popover-action-btn:hover {
+                background: rgba(0, 113, 227, 0.08);
+                color: #0071e3;
+            }
+            body.theme-dark .popover-action-btn:hover {
+                background: rgba(41, 151, 255, 0.14);
+                color: #2997ff;
             }
             .popover-logout-btn {
                 width: 100%;
@@ -474,6 +581,90 @@
             body.theme-dark .popover-logout-btn img {
                 filter: brightness(0) saturate(100%) invert(42%) sepia(98%) saturate(2675%) hue-rotate(338deg) brightness(102%) contrast(103%);
             }
+            .steve-username-backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 5000;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 18px;
+                background: rgba(0, 0, 0, 0.62);
+                backdrop-filter: blur(8px);
+            }
+            .steve-username-backdrop.open {
+                display: flex;
+            }
+            .steve-username-card {
+                width: 100%;
+                max-width: 390px;
+                border-radius: 22px;
+                padding: 22px;
+                background: #ffffff;
+                color: #1d1d1f;
+                border: 1px solid rgba(0, 0, 0, 0.12);
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+            }
+            body.theme-dark .steve-username-card {
+                background: #18181e;
+                color: #f5f5f7;
+                border-color: rgba(255, 255, 255, 0.14);
+            }
+            .steve-username-title {
+                font-size: 18px;
+                font-weight: 700;
+                margin-bottom: 6px;
+            }
+            .steve-username-desc {
+                font-size: 13px;
+                opacity: 0.72;
+                margin-bottom: 14px;
+                line-height: 1.45;
+            }
+            .steve-username-input {
+                width: 100%;
+                padding: 11px 13px;
+                border-radius: 12px;
+                border: 1px solid rgba(128, 128, 128, 0.35);
+                background: rgba(128, 128, 128, 0.1);
+                color: inherit;
+                font: inherit;
+                font-size: 15px;
+                margin-bottom: 14px;
+                outline: none;
+            }
+            .steve-username-input:focus {
+                border-color: #0071e3;
+            }
+            body.theme-dark .steve-username-input:focus {
+                border-color: #2997ff;
+            }
+            .steve-username-actions {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+            }
+            .steve-username-btn {
+                border: none;
+                border-radius: 11px;
+                padding: 9px 15px;
+                font: inherit;
+                font-size: 13.5px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .steve-username-btn.cancel {
+                background: rgba(128, 128, 128, 0.18);
+                color: inherit;
+            }
+            .steve-username-btn.save {
+                background: #0071e3;
+                color: #ffffff;
+            }
+            body.theme-dark .steve-username-btn.save {
+                background: #2997ff;
+            }
         `;
     }
 
@@ -487,6 +678,134 @@
             document.head.appendChild(style);
         } else if (style.textContent !== css) {
             style.textContent = css;
+        }
+    }
+
+    function ensureProfileModals() {
+        if (!document.body || document.getElementById(MODAL_ROOT_ID)) return;
+        const root = document.createElement('div');
+        root.id = MODAL_ROOT_ID;
+        root.innerHTML = `
+            <div class="steve-username-backdrop" id="steveUsernameModal" role="dialog" aria-modal="true" aria-labelledby="steveUsernameModalTitle">
+                <div class="steve-username-card">
+                    <div class="steve-username-title" id="steveUsernameModalTitle">Felhasználónév megadása</div>
+                    <div class="steve-username-desc">Add meg a felhasználónevedet, amely a profilmenüben az e-mail-címed felett jelenik meg.</div>
+                    <input type="text" class="steve-username-input" id="steveUsernameInput" maxlength="40" placeholder="Pl. Steve" autocomplete="nickname" />
+                    <div class="steve-username-actions">
+                        <button type="button" class="steve-username-btn cancel" id="steveUsernameCancelBtn">Mégse</button>
+                        <button type="button" class="steve-username-btn save" id="steveUsernameSaveBtn">Mentés</button>
+                    </div>
+                </div>
+            </div>
+            <input type="file" id="steveAvatarFileInput" accept="image/*" style="display:none;" />
+        `;
+        document.body.appendChild(root);
+
+        const modal = document.getElementById('steveUsernameModal');
+        const input = document.getElementById('steveUsernameInput');
+        const cancelBtn = document.getElementById('steveUsernameCancelBtn');
+        const saveBtn = document.getElementById('steveUsernameSaveBtn');
+        const fileInput = document.getElementById('steveAvatarFileInput');
+
+        function closeModal() {
+            modal.classList.remove('open');
+        }
+
+        function saveName() {
+            const val = (input.value || '').trim();
+            if (!val) {
+                input.focus();
+                return;
+            }
+            setStoredUsername(val);
+            closeModal();
+        }
+
+        cancelBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+        saveBtn.addEventListener('click', saveName);
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') saveName();
+            if (e.key === 'Escape') closeModal();
+        });
+
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files && fileInput.files[0];
+            fileInput.value = '';
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const size = 256;
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) {
+                        const scale = Math.max(size / img.width, size / img.height);
+                        const w = img.width * scale;
+                        const h = img.height * scale;
+                        const x = (size - w) / 2;
+                        const y = (size - h) / 2;
+                        ctx.drawImage(img, x, y, w, h);
+                        try {
+                            setStoredAvatar(canvas.toDataURL('image/jpeg', 0.85));
+                            return;
+                        } catch (_) {}
+                    }
+                    setStoredAvatar(String(reader.result || ''));
+                };
+                img.src = String(reader.result || '');
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function openUsernameModal(required) {
+        ensureProfileModals();
+        const modal = document.getElementById('steveUsernameModal');
+        const input = document.getElementById('steveUsernameInput');
+        const cancelBtn = document.getElementById('steveUsernameCancelBtn');
+        if (!modal || !input) return;
+        input.value = getStoredUsername() || currentDisplayName || '';
+        if (cancelBtn) cancelBtn.style.display = required ? 'none' : '';
+        modal.classList.add('open');
+        setTimeout(() => input.focus(), 40);
+    }
+
+    function openAvatarPicker() {
+        ensureProfileModals();
+        document.getElementById('steveAvatarFileInput')?.click();
+    }
+
+    function syncProfileUI() {
+        const avatar = getStoredAvatar();
+        const username =
+            getStoredUsername() ||
+            currentDisplayName ||
+            (currentUserEmail ? currentUserEmail.split('@')[0] : '');
+
+        const popoverBtn = document.getElementById('accountPopoverBtn');
+        if (popoverBtn) {
+            if (avatar) {
+                popoverBtn.innerHTML = `<img src="${avatar}" alt="" />`;
+            } else {
+                popoverBtn.innerHTML = `<img src="${ACCOUNT_ICON_URL}" alt="" class="is-default-icon" />`;
+            }
+        }
+
+        const usernameEl = document.getElementById('accountUsernameText');
+        const emailEl = document.getElementById('accountEmailText');
+        if (usernameEl) usernameEl.textContent = username;
+        if (emailEl) emailEl.textContent = currentUserEmail;
+
+        const avatarActionLabel = document.getElementById('avatarActionLabel');
+        if (avatarActionLabel) {
+            avatarActionLabel.textContent = avatar ? 'Profilkép módosítás' : 'Profilkép beállítás';
         }
     }
 
@@ -540,6 +859,7 @@
         applyThemeColorMeta(resolveIsDark());
         applyBrandAndFavicon(false);
         injectStyles();
+        ensureProfileModals();
 
         let header = document.getElementById(HEADER_ID);
         if (!header) {
@@ -564,11 +884,20 @@
                     </div>
 
                     <div class="account-popover-wrap" id="accountPopoverWrap" data-auth-visible="0">
-                        <button type="button" class="header-icon-btn" id="accountPopoverBtn" aria-label="Fiók e-mail-cím" aria-expanded="false">
-                            <img src="${ACCOUNT_ICON_URL}" alt="" />
+                        <button type="button" class="header-icon-btn" id="accountPopoverBtn" aria-label="Fiók menü" aria-expanded="false">
+                            <img src="${ACCOUNT_ICON_URL}" alt="" class="is-default-icon" />
                         </button>
                         <div class="account-email-popover" id="accountEmailPopover" hidden>
-                            <div class="account-email-text" id="accountEmailText"></div>
+                            <div class="account-identity-box">
+                                <div class="account-username-text" id="accountUsernameText"></div>
+                                <div class="account-email-text" id="accountEmailText"></div>
+                            </div>
+                            <button type="button" class="popover-action-btn" id="editUsernameBtn">
+                                <span>Felhasználónév módosítása</span>
+                            </button>
+                            <button type="button" class="popover-action-btn" id="avatarActionBtn">
+                                <span id="avatarActionLabel">Profilkép beállítás</span>
+                            </button>
                             <button type="button" class="popover-logout-btn" id="popoverLogoutBtn">
                                 <span>Kijelentkezés</span>
                                 <img src="${SIGN_OUT_ICON_URL}" alt="" />
@@ -625,6 +954,28 @@
                 });
             }
 
+            const editUsernameBtn = document.getElementById('editUsernameBtn');
+            if (editUsernameBtn) {
+                editUsernameBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (popover) popover.hidden = true;
+                    if (popoverBtn) popoverBtn.setAttribute('aria-expanded', 'false');
+                    openUsernameModal(false);
+                });
+            }
+
+            const avatarActionBtn = document.getElementById('avatarActionBtn');
+            if (avatarActionBtn) {
+                avatarActionBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (popover) popover.hidden = true;
+                    if (popoverBtn) popoverBtn.setAttribute('aria-expanded', 'false');
+                    openAvatarPicker();
+                });
+            }
+
             const logoutBtn = document.getElementById('popoverLogoutBtn');
             if (logoutBtn) {
                 logoutBtn.addEventListener('click', (e) => {
@@ -636,6 +987,7 @@
         }
 
         applyThemeMode(getSavedThemeMode());
+        syncProfileUI();
         return header;
     }
 
@@ -647,24 +999,41 @@
         if (logo) logo.classList.toggle('is-hidden', Boolean(visible));
     }
 
-    function setAuthUser(email) {
+    function setAuthUser(userOrEmail) {
         ensureHeaderElement();
         const themeSeg = document.getElementById('headerThemeSegmented');
         const wrap = document.getElementById('accountPopoverWrap');
         const popoverBtn = document.getElementById('accountPopoverBtn');
         const popover = document.getElementById('accountEmailPopover');
-        const emailEl = document.getElementById('accountEmailText');
 
-        if (email) {
-            if (themeSeg) themeSeg.hidden = true;
-            if (emailEl) emailEl.textContent = email;
-            if (wrap) wrap.dataset.authVisible = '1';
+        if (userOrEmail && typeof userOrEmail === 'object') {
+            currentUserEmail = userOrEmail.email || '';
+            currentUserUid = userOrEmail.uid || '';
+            currentDisplayName = userOrEmail.displayName || '';
+            if (currentDisplayName && !getStoredUsername()) {
+                setStoredUsername(currentDisplayName);
+            }
         } else {
+            currentUserEmail = String(userOrEmail || '');
+            currentUserUid = '';
+            currentDisplayName = '';
+        }
+
+        if (currentUserEmail) {
+            if (themeSeg) themeSeg.hidden = true;
+            if (wrap) wrap.dataset.authVisible = '1';
+            syncProfileUI();
+            if (!getStoredUsername()) {
+                setTimeout(() => openUsernameModal(true), 250);
+            }
+        } else {
+            currentUserUid = '';
+            currentDisplayName = '';
             if (themeSeg) themeSeg.hidden = false;
-            if (emailEl) emailEl.textContent = '';
             if (popover) popover.hidden = true;
             if (popoverBtn) popoverBtn.setAttribute('aria-expanded', 'false');
             if (wrap) wrap.dataset.authVisible = '0';
+            syncProfileUI();
         }
     }
 
@@ -687,6 +1056,8 @@
         ensure: ensureHeaderElement,
         setBackVisible,
         setAuthUser,
+        openUsernameModal,
+        openAvatarPicker,
         applyThemeMode,
         getThemeMode: getSavedThemeMode
     };
