@@ -38,6 +38,92 @@
     let isDeletingProfile = false;
     let firebaseReadyPromise = null;
 
+    let lockedScrollY = 0;
+    let bodyLockActive = false;
+    let prevHtmlOverflow = '';
+    let prevBodyOverflow = '';
+    let prevBodyPosition = '';
+    let prevBodyTop = '';
+    let prevBodyWidth = '';
+    let prevBodyTouchAction = '';
+
+    function blockBackgroundTouchMove(e) {
+        const modal = document.getElementById('steveDeleteProfileModal');
+        if (!modal || !modal.classList.contains('open')) return;
+        const card = modal.querySelector('.steve-username-card');
+        if (card && card.contains(e.target)) {
+            if (e.cancelable) e.preventDefault();
+            return;
+        }
+        if (e.cancelable) e.preventDefault();
+    }
+
+    function blockBackgroundWheel(e) {
+        const modal = document.getElementById('steveDeleteProfileModal');
+        if (!modal || !modal.classList.contains('open')) return;
+        if (e.cancelable) e.preventDefault();
+    }
+
+    function lockBackgroundForDeleteModal() {
+        if (bodyLockActive || !document.body || !document.documentElement) return;
+        bodyLockActive = true;
+        lockedScrollY = window.scrollY || window.pageYOffset || 0;
+
+        prevHtmlOverflow = document.documentElement.style.overflow;
+        prevBodyOverflow = document.body.style.overflow;
+        prevBodyPosition = document.body.style.position;
+        prevBodyTop = document.body.style.top;
+        prevBodyWidth = document.body.style.width;
+        prevBodyTouchAction = document.body.style.touchAction;
+
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+        document.body.style.position = 'fixed';
+        document.body.style.top = `-${lockedScrollY}px`;
+        document.body.style.width = '100%';
+        document.body.style.touchAction = 'none';
+
+        const header = document.getElementById(HEADER_ID);
+        if (header) header.setAttribute('inert', '');
+
+        Array.from(document.body.children).forEach((el) => {
+            if (el.id !== MODAL_ROOT_ID && el.id !== HEADER_ID) {
+                el.dataset.stevePrevInert = el.hasAttribute('inert') ? '1' : '0';
+                el.setAttribute('inert', '');
+            }
+        });
+
+        window.addEventListener('touchmove', blockBackgroundTouchMove, { passive: false, capture: true });
+        window.addEventListener('wheel', blockBackgroundWheel, { passive: false, capture: true });
+    }
+
+    function unlockBackgroundForDeleteModal() {
+        if (!bodyLockActive || !document.body || !document.documentElement) return;
+        bodyLockActive = false;
+
+        window.removeEventListener('touchmove', blockBackgroundTouchMove, { capture: true });
+        window.removeEventListener('wheel', blockBackgroundWheel, { capture: true });
+
+        document.documentElement.style.overflow = prevHtmlOverflow;
+        document.body.style.overflow = prevBodyOverflow;
+        document.body.style.position = prevBodyPosition;
+        document.body.style.top = prevBodyTop;
+        document.body.style.width = prevBodyWidth;
+        document.body.style.touchAction = prevBodyTouchAction;
+
+        const header = document.getElementById(HEADER_ID);
+        if (header) header.removeAttribute('inert');
+
+        Array.from(document.body.children).forEach((el) => {
+            if (el.dataset.stevePrevInert !== undefined) {
+                if (el.dataset.stevePrevInert === '0') el.removeAttribute('inert');
+                delete el.dataset.stevePrevInert;
+            }
+        });
+
+        window.scrollTo(0, lockedScrollY);
+    }
+
     function getFirebaseServices() {
         if (firebaseReadyPromise) return firebaseReadyPromise;
         firebaseReadyPromise = (async () => {
@@ -198,17 +284,20 @@
             } catch (err) {
                 if (err && err.code === 'auth/requires-recent-login') {
                     clearLocalAccountData();
+                    unlockBackgroundForDeleteModal();
                     alert('Biztonsági okból a fiók végleges törléséhez jelentkezz be újra, majd próbáld meg még egyszer.');
                     try { await fb.authMod.signOut(fb.auth); } catch (_) {}
                     window.location.replace('./index.html?stay=1');
                     return;
                 }
                 console.warn('Firebase Auth fiók törlési hiba:', err);
+                unlockBackgroundForDeleteModal();
                 alert('A profiladatok törlődtek, de a fiók törléséhez ellenőrizd a bejelentkezést.');
             }
         }
 
         clearLocalAccountData();
+        unlockBackgroundForDeleteModal();
         currentUserEmail = '';
         currentUserUid = '';
         currentDisplayName = '';
@@ -486,10 +575,11 @@
 
             .steve-username-backdrop { position: fixed; inset: 0; z-index: 5000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
             .steve-username-backdrop.open { display: flex; }
+            .steve-username-backdrop.locked { pointer-events: auto; touch-action: none; overscroll-behavior: none; }
             .steve-username-card {
                 width: min(320px, calc(100vw - 40px)); border-radius: 24px; padding: 24px 20px 20px;
                 background: rgba(255, 255, 255, 0.96); color: #1d1d1f; border: 1px solid rgba(0, 0, 0, 0.12);
-                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); text-align: center;
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); text-align: center; pointer-events: auto;
             }
             body.theme-dark .steve-username-card {
                 background: rgba(28, 28, 34, 0.96); color: #f5f5f7; border-color: rgba(255, 255, 255, 0.14);
@@ -550,7 +640,7 @@
                     </div>
                 </div>
             </div>
-            <div class="steve-username-backdrop" id="steveDeleteProfileModal" role="dialog" aria-modal="true" aria-labelledby="steveDeleteProfileTitle">
+            <div class="steve-username-backdrop locked" id="steveDeleteProfileModal" role="dialog" aria-modal="true" aria-labelledby="steveDeleteProfileTitle">
                 <div class="steve-username-card">
                     <div class="steve-username-title" id="steveDeleteProfileTitle">Profil törlése</div>
                     <div class="steve-username-desc">Biztosan törölni szeretnéd a profilt? Ez a művelet véglegesen törli a regisztrált fiókot és a hozzá tartozó összes adatot.</div>
@@ -602,10 +692,14 @@
         function closeDeleteModal() {
             if (isDeletingProfile) return;
             deleteModal.classList.remove('open');
+            unlockBackgroundForDeleteModal();
         }
 
         deleteCancelBtn.addEventListener('click', closeDeleteModal);
-        deleteModal.addEventListener('click', (e) => { if (e.target === deleteModal) closeDeleteModal(); });
+        deleteModal.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+        });
         deleteConfirmBtn.addEventListener('click', async () => {
             if (isDeletingProfile) return;
             isDeletingProfile = true;
@@ -639,6 +733,7 @@
         ensureProfileModals();
         const modal = document.getElementById('steveDeleteProfileModal');
         if (!modal) return;
+        lockBackgroundForDeleteModal();
         modal.classList.add('open');
     }
 
