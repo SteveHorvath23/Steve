@@ -27,6 +27,7 @@
   <script src="./fejlec.header.js" defer></script>
   <script src="./steve.footer.js" defer></script>
   <script src="./video.js" defer></script>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -464,6 +465,22 @@
   </script>
 
   <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    window.OneSignalDeferred.push(async function (OneSignal) {
+      await OneSignal.init({
+        appId: "1ecfcaa2-1f8f-4a90-9298-e104ccf9f038",
+        safari_web_id: "web.onesignal.auto.48d9c6a2-4943-4221-b17b-a4e235bf1c7d",
+        notifyButton: {
+          enable: false
+        },
+        serviceWorkerParam: { scope: "/" },
+        serviceWorkerPath: "OneSignalSDKWorker.js"
+      });
+      window.dispatchEvent(new Event("steve:onesignal-ready"));
+    });
+  </script>
+
+  <script>
     (function initAppleHuArchive() {
       const MAX_VISIBLE = 10;
       const POLL_MS = 60 * 1000;
@@ -493,6 +510,19 @@
       let latestNewPost = null;
       let hasInitialLoad = false;
 
+      function runOneSignal(fn) {
+        return new Promise((resolve) => {
+          window.OneSignalDeferred = window.OneSignalDeferred || [];
+          window.OneSignalDeferred.push(async function (OneSignal) {
+            try {
+              resolve(await fn(OneSignal));
+            } catch (_) {
+              resolve(null);
+            }
+          });
+        });
+      }
+
       function isNotifyEnabled() {
         const stored = localStorage.getItem(NOTIFY_OPT_KEY);
         if (stored === "0") return false;
@@ -509,7 +539,8 @@
         if (!("Notification" in window) || Notification.permission !== "granted") return;
         try {
           if ("serviceWorker" in navigator) {
-            const reg = await navigator.serviceWorker.getRegistration();
+            const reg = await navigator.serviceWorker.getRegistration("/OneSignalSDKWorker.js")
+              || await navigator.serviceWorker.getRegistration();
             if (reg && typeof reg.showNotification === "function") {
               await reg.showNotification(title, options);
               return;
@@ -523,7 +554,7 @@
       }
 
       async function showEnabledNotification() {
-        await sendSystemNotification("Steve - Official", {
+        await sendSystemNotification("Steve Tagzóna", {
           body: "Bekapcsoltad az értesítéseket.",
           tag: "steve-notify-enabled"
         });
@@ -573,18 +604,22 @@
         if (!("Notification" in window)) return;
 
         if (isNotifyEnabled()) {
+          await runOneSignal(async (OneSignal) => {
+            await OneSignal.User.PushSubscription.optOut();
+          });
           setNotifyEnabled(false);
           return;
         }
 
-        if (Notification.permission === "granted") {
-          setNotifyEnabled(true);
-          await showEnabledNotification();
-          return;
-        }
+        const permissionGranted = await runOneSignal(async (OneSignal) => {
+          await OneSignal.User.PushSubscription.optIn();
+          if (Notification.permission !== "granted") {
+            await OneSignal.Notifications.requestPermission();
+          }
+          return Notification.permission === "granted";
+        });
 
-        const perm = await Notification.requestPermission();
-        if (perm === "granted") {
+        if (permissionGranted) {
           setNotifyEnabled(true);
           await showEnabledNotification();
         } else {
@@ -746,6 +781,7 @@
       });
 
       window.addEventListener("resize", updateNotifyButtonLabel);
+      window.addEventListener("steve:onesignal-ready", updateNotifyButtonLabel);
       updateNotifyButtonLabel();
 
       try {
