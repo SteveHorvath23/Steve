@@ -21,6 +21,7 @@
     }
   </script>
 
+  <script src="./steve.agreement.js" defer></script>
   <script src="/steve.guard.js" defer></script>
   <script src="/steve.splash.js" defer></script>
   <script src="/steve.lock.js?v=20261231-1" defer></script>
@@ -559,6 +560,7 @@
       const SEEN_IDS_KEY = "steve_seen_post_ids_v1";
       const SELECTED_KEY = "steve_selected_post_v1";
       const NOTIFY_OPT_KEY = "steve_notify_enabled_v1";
+      const SCROLL_STATE_KEY = "steve_posts_scroll_v1";
       const FEED_URL = "./bejegyzesek.json";
 
       const CATEGORIES = [
@@ -581,6 +583,40 @@
       let posts = [];
       let latestNewPost = null;
       let hasInitialLoad = false;
+      let scrollRestored = false;
+
+      function saveScrollState() {
+        try {
+          sessionStorage.setItem(SCROLL_STATE_KEY, JSON.stringify({
+            y: window.scrollY || window.pageYOffset || 0,
+            category: activeCategory,
+            ts: Date.now()
+          }));
+        } catch (_) {}
+      }
+
+      function restoreScrollState() {
+        if (scrollRestored) return;
+        try {
+          const raw = sessionStorage.getItem(SCROLL_STATE_KEY);
+          if (!raw) return;
+          const state = JSON.parse(raw);
+          if (!state || Date.now() - (state.ts || 0) > 30 * 60 * 1000) return;
+          if (state.category && CATEGORIES.includes(state.category)) {
+            activeCategory = state.category;
+            renderCategories();
+            renderLists();
+          }
+          const targetY = Number(state.y || 0);
+          if (targetY > 0) {
+            scrollRestored = true;
+            requestAnimationFrame(() => {
+              window.scrollTo({ top: targetY, behavior: "instant" });
+              setTimeout(() => window.scrollTo({ top: targetY, behavior: "instant" }), 180);
+            });
+          }
+        } catch (_) {}
+      }
 
       function formatShortTitle(raw = "", maxLen = 68) {
         let clean = String(raw || "")
@@ -763,6 +799,7 @@
       }
 
       function openPost(post) {
+        saveScrollState();
         try {
           sessionStorage.setItem(SELECTED_KEY, JSON.stringify(post));
           localStorage.setItem(SELECTED_KEY, JSON.stringify(post));
@@ -842,6 +879,7 @@
 
         renderCategories();
         renderLists();
+        restoreScrollState();
 
         if (newlyArrived.length > 0) notifyUserAboutNewPosts(newlyArrived);
       }
@@ -869,6 +907,10 @@
 
       window.addEventListener("resize", updateNotifyButtonLabel);
       window.addEventListener("steve:onesignal-ready", updateNotifyButtonLabel);
+      window.addEventListener("pageshow", () => {
+        scrollRestored = false;
+        restoreScrollState();
+      });
       updateNotifyButtonLabel();
 
       try {
@@ -1036,10 +1078,18 @@
       });
 
       if (loggingOut) return;
-      if (!user || localStorage.getItem(agreementKey(user.uid)) !== "1") {
+
+      const emailAccepted = window.SteveAgreement?.hasAcceptedEmail?.(user?.email || "") || false;
+      const uidAccepted = user ? localStorage.getItem(agreementKey(user.uid)) === "1" : false;
+      if (user && emailAccepted && !uidAccepted) {
+        window.SteveAgreement?.syncUidFromEmail?.(user.email || "", user.uid);
+      }
+
+      if (!user || (!emailAccepted && !uidAccepted)) {
         denyAccess();
         return;
       }
+
       window.SteveHeader?.setAuthUser?.(user.email || "");
       window.SteveFooter?.sync?.();
 
