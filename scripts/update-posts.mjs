@@ -184,20 +184,8 @@ async function enrichItems(items, sourceUrl) {
 }
 
 async function run() {
-  let existing = { categories: ["Apple Szolgáltatások", "Apple Történetek"], posts: [] };
-  if (fs.existsSync(JSON_PATH)) {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(JSON_PATH, "utf8"));
-      existing.posts = Array.isArray(parsed?.posts) ? parsed.posts : [];
-      if (Array.isArray(parsed?.categories) && parsed.categories.length) {
-        existing.categories = parsed.categories;
-      }
-    } catch {
-      // Megtartjuk az alapértelmezett struktúrát
-    }
-  }
-
   const collected = [];
+
   for (const src of SOURCES) {
     try {
       const html = await fetchHtml(src.url);
@@ -209,24 +197,23 @@ async function run() {
     }
   }
 
-  const allowedCategories = new Set(SOURCES.map((s) => s.category));
-  const byId = new Map();
-
-  for (const p of existing.posts) {
-    if (p && allowedCategories.has(p.category)) {
-      const { readTime, ...cleanPost } = p;
-      byId.set(cleanPost.id, cleanPost);
-    }
+  if (!collected.length) {
+    throw new Error("Egyetlen friss Apple Newsroom bejegyzés sem érkezett, a bejegyzesek.json nem lett felülírva.");
   }
-  for (const p of collected) {
-    byId.set(p.id, p);
+
+  // Csak az aktuális lekérés eredménye marad (régi elemek törlése),
+  // azonos id esetén a legutóbbi kategóriával és tartalommal.
+  const byId = new Map();
+  for (const post of collected) {
+    const { readTime, ...cleanPost } = post;
+    byId.set(cleanPost.id, cleanPost);
   }
 
   const posts = Array.from(byId.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-  const categories = ["Apple Szolgáltatások", "Apple Történetek"];
+  const categories = SOURCES.map((s) => s.category);
 
   fs.writeFileSync(JSON_PATH, JSON.stringify({ categories, posts }, null, 2), "utf8");
-  console.log(`Kész. Apple HU bejegyzések: ${posts.length} (frissen beolvasva: ${collected.length})`);
+  console.log(`Tiszta frissítés kész. Aktuális Apple HU bejegyzések: ${posts.length}`);
 }
 
 run();
