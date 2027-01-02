@@ -52,6 +52,69 @@ async function fetchHtml(url) {
   return await res.text();
 }
 
+const translationCache = new Map();
+
+async function translateToHungarian(text = "") {
+  const clean = String(text || "").trim();
+  if (!clean) return "";
+  if (translationCache.has(clean)) return translationCache.get(clean);
+
+  const chunks = [];
+  const maxChunk = 900;
+  for (let i = 0; i < clean.length; i += maxChunk) {
+    chunks.push(clean.slice(i, i + maxChunk));
+  }
+
+  const out = [];
+  for (const chunk of chunks) {
+    try {
+      const endpoint = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hu&dt=t&q=${encodeURIComponent(chunk)}`;
+      const res = await fetch(endpoint);
+      if (!res.ok) {
+        out.push(chunk);
+        continue;
+      }
+      const data = await res.json();
+      const translated = Array.isArray(data?.[0])
+        ? data[0].map((part) => part?.[0] || "").join("")
+        : chunk;
+      out.push(translated || chunk);
+    } catch {
+      out.push(chunk);
+    }
+  }
+
+  const result = out.join(" ").replace(/\s+/g, " ").trim() || clean;
+  translationCache.set(clean, result);
+  return result;
+}
+
+async function translatePostToHungarian(post) {
+  const translatedTitle = await translateToHungarian(post.title || "");
+  const translatedSummary = await translateToHungarian(post.summary || translatedTitle);
+  const rawBody = Array.isArray(post.body) && post.body.length
+    ? post.body
+    : [post.summary || post.title || ""];
+
+  const translatedBody = [];
+  for (const p of rawBody) {
+    if (!p) continue;
+    if (/^(Forrás:|Eredeti cikk:)/i.test(String(p).trim())) continue;
+    const huLine = await translateToHungarian(String(p));
+    if (huLine && !translatedBody.includes(huLine)) {
+      translatedBody.push(huLine);
+    }
+  }
+
+  const { readTime, ...clean } = post;
+  return {
+    ...clean,
+    title: translatedTitle || post.title,
+    summary: translatedSummary || translatedTitle,
+    body: translatedBody.length ? translatedBody : [translatedSummary || translatedTitle]
+  };
+}
+
 function extractArticleMediaAndBody(articleHtml, fallbackImage, fallbackTitle, sourceUrl, absUrl) {
   const videoMatch =
     articleHtml.match(/<video[^>]*>[\s\S]*?<source[^>]*src=["']([^"']+)["'][\s\S]*?<\/video>/i) ||
@@ -84,7 +147,7 @@ function extractArticleMediaAndBody(articleHtml, fallbackImage, fallbackTitle, s
   }
 
   if (!paragraphs.length) {
-    paragraphs.push(summary, `Forrás: ${sourceUrl}`, `Eredeti cikk: ${absUrl}`);
+    paragraphs.push(summary);
   }
 
   return {
@@ -183,7 +246,19 @@ async function enrichItems(items, sourceUrl) {
   return enriched;
 }
 
+function loadExistingPosts() {
+  if (!fs.existsSync(JSON_PATH)) return [];
+  try {
+    const raw = JSON.parse(fs.readFileSync(JSON_PATH, "utf8"));
+    const list = Array.isArray(raw) ? raw : raw?.posts;
+    return Array.isArray(list) ? list.filter((p) => p && p.id) : [];
+  } catch {
+    return [];
+  }
+}
+
 async function run() {
+  const existingPosts = loadExistingPosts();
   const collected = [];
 
   for (const src of SOURCES) {
@@ -197,21 +272,34 @@ async function run() {
     }
   }
 
-  if (!collected.length) {
-    throw new Error("Egyetlen friss Apple Newsroom bejegyzés sem érkezett, a bejegyzesek.json nem lett felülírva.");
+  const byId = new Map();
+
+  // 1. Régi bejegyzések megőrzése (magyarra fordítva)
+  for (const oldPost of existingPosts) {
+    const huPost = await translatePostToHungarian(oldPost);
+    byId.set(huPost.id, huPost);
   }
 
-  const byId = new Map();
-  for (const post of collected) {
-    const { readTime, ...cleanPost } = post;
-    byId.set(cleanPost.id, cleanPost);
+  // 2. Új / frissített bejegyzések felvétele a megfelelő kategóriába (magyarra fordítva)
+  for (const freshPost of collected) {
+    const huPost = await translatePostToHungarian(freshPost);
+    const prev = byId.get(huPost.id);
+    byId.set(huPost.id, {
+      ...(prev || {}),
+      ...huPost,
+      category: freshPost.category || prev?.category || "Apple Szolgáltatások"
+    });
   }
 
   const posts = Array.from(byId.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   const categories = SOURCES.map((s) => s.category);
 
+  if (!posts.length) {
+    throw new Error("Nincs megjeleníthető bejegyzés, a bejegyzesek.json nem lett felülírva.");
+  }
+
   fs.writeFileSync(JSON_PATH, JSON.stringify({ categories, posts }, null, 2), "utf8");
-  console.log(`Frissítés kész. Aktuális Apple HU bejegyzések: ${posts.length}`);
+  console.log(`Frissítés kész. Összes magyar bejegyzés (régi + új): ${posts.length}`);
 }
 
 run();
