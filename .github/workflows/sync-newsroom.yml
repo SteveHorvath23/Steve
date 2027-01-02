@@ -20,7 +20,7 @@ jobs:
         env:
           ONESIGNAL_APP_ID: "1ecfcaa2-1f8f-4a90-9298-e104ccf9f038"
           ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
-          SITE_BASE_URL: "https://stevestore.hu"
+          SITE_BASE_URL: "https://steve.co.hu"
         run: node ./scripts/sync_newsroom.mjs
       - name: Commit updated bejegyzesek.json
         run: |
