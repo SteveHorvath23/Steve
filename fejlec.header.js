@@ -468,30 +468,56 @@
             body.theme-dark .popover-action-btn { color: #f5f5f7; }
             .popover-action-btn:hover { background: rgba(0, 113, 227, 0.08); color: #0071e3; }
             body.theme-dark .popover-action-btn:hover { background: rgba(41, 151, 255, 0.14); color: #2997ff; }
-            .popover-delete-btn { width: 100%; border: none; background: transparent; color: #1d1d1f; font-size: 13.5px; font-weight: 600; padding: 8px 10px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; }
-            body.theme-dark .popover-delete-btn { color: #f5f5f7; }
-            .popover-delete-btn:hover { background: rgba(0, 113, 227, 0.08); color: #0071e3; }
-            body.theme-dark .popover-delete-btn:hover { background: rgba(41, 151, 255, 0.14); color: #2997ff; }
+            .popover-delete-btn,
+            body.theme-dark .popover-delete-btn,
+            #deleteProfileBtn,
+            body.theme-dark #deleteProfileBtn {
+                width: 100%; border: none; background: transparent; color: #1d1d1f; font-size: 13.5px; font-weight: 600;
+                padding: 8px 10px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
+            }
+            body.theme-dark .popover-delete-btn,
+            body.theme-dark #deleteProfileBtn { color: #f5f5f7; }
+            .popover-delete-btn:hover, #deleteProfileBtn:hover { background: rgba(0, 113, 227, 0.08); color: #0071e3; }
+            body.theme-dark .popover-delete-btn:hover, body.theme-dark #deleteProfileBtn:hover { background: rgba(41, 151, 255, 0.14); color: #2997ff; }
             .popover-logout-btn { width: 100%; border: none; background: transparent; color: #d92d20; font-size: 13.5px; font-weight: 600; padding: 8px 10px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; }
             .popover-logout-btn:hover { background: rgba(217, 45, 32, 0.08); }
             .popover-logout-btn img { width: 17px; height: 17px; object-fit: contain; filter: brightness(0) saturate(100%) invert(24%) sepia(87%) saturate(3825%) hue-rotate(353deg) brightness(91%) contrast(96%); }
             body.theme-dark .popover-logout-btn img { filter: brightness(0) saturate(100%) invert(42%) sepia(98%) saturate(2675%) hue-rotate(338deg) brightness(102%) contrast(103%); }
-            .steve-username-backdrop { position: fixed; inset: 0; z-index: 5000; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(8px); }
+
+            .steve-username-backdrop { position: fixed; inset: 0; z-index: 5000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
             .steve-username-backdrop.open { display: flex; }
-            .steve-username-card { width: 100%; max-width: 390px; border-radius: 22px; padding: 22px; background: #ffffff; color: #1d1d1f; border: 1px solid rgba(0, 0, 0, 0.12); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); }
-            body.theme-dark .steve-username-card { background: #18181e; color: #f5f5f7; border-color: rgba(255, 255, 255, 0.14); }
-            .steve-username-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
-            .steve-username-desc { font-size: 13px; opacity: 0.72; margin-bottom: 14px; line-height: 1.45; }
-            .steve-username-input { width: 100%; padding: 11px 13px; border-radius: 12px; border: 1px solid rgba(128, 128, 128, 0.35); background: rgba(128, 128, 128, 0.1); color: inherit; font: inherit; font-size: 15px; margin-bottom: 14px; outline: none; }
-            .steve-username-actions { display: flex; justify-content: flex-end; gap: 8px; }
-            .steve-username-btn { border: none; border-radius: 11px; padding: 9px 15px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+            .steve-username-card {
+                width: min(320px, calc(100vw - 40px)); border-radius: 24px; padding: 24px 20px 20px;
+                background: rgba(255, 255, 255, 0.96); color: #1d1d1f; border: 1px solid rgba(0, 0, 0, 0.12);
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); text-align: center;
+            }
+            body.theme-dark .steve-username-card {
+                background: rgba(28, 28, 34, 0.96); color: #f5f5f7; border-color: rgba(255, 255, 255, 0.14);
+            }
+            .steve-username-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 10px; }
+            .steve-username-desc { font-size: 15.5px; opacity: 0.86; margin-bottom: 20px; line-height: 1.48; }
+            .steve-username-input {
+                width: 100%; padding: 12px 14px; border-radius: 13px; border: 1px solid rgba(128, 128, 128, 0.35);
+                background: rgba(128, 128, 128, 0.12); color: inherit; font: inherit; font-size: 16px; margin-bottom: 16px; outline: none; text-align: left;
+            }
+            .steve-username-actions { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; }
+            .steve-username-btn {
+                min-width: 112px; border: none; border-radius: 13px; padding: 11px 16px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+            }
             .steve-username-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-            .steve-username-btn.cancel { background: rgba(128, 128, 128, 0.18); color: #1d1d1f; }
-            body.theme-dark .steve-username-btn.cancel { background: rgba(255, 255, 255, 0.14); color: #f5f5f7; }
+            .steve-username-btn.cancel { background: rgba(128, 128, 128, 0.22); color: #1d1d1f; }
+            body.theme-dark .steve-username-btn.cancel { background: rgba(255, 255, 255, 0.16); color: #f5f5f7; }
             .steve-username-btn.save { background: #0071e3; color: #ffffff; }
             body.theme-dark .steve-username-btn.save { background: #2997ff; }
             .steve-username-btn.danger { background: #d92d20; color: #ffffff; }
             body.theme-dark .steve-username-btn.danger { background: #e03125; color: #ffffff; }
+
+            @media (max-width: 480px) {
+                .steve-username-card { width: min(304px, calc(100vw - 44px)); padding: 22px 18px 18px; border-radius: 22px; }
+                .steve-username-title { font-size: 19px; }
+                .steve-username-desc { font-size: 15px; }
+                .steve-username-btn { flex: 1 1 0; min-width: 0; padding: 11px 12px; font-size: 14.5px; }
+            }
         `;
     }
 
