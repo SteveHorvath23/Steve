@@ -65,6 +65,8 @@
 
     html {
       min-height: 100%;
+      padding-top: 0 !important;
+      margin-top: 0 !important;
       overflow-x: clip;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
@@ -73,6 +75,8 @@
 
     body {
       min-height: 100dvh;
+      padding-top: 0 !important;
+      margin-top: 0 !important;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
@@ -89,7 +93,7 @@
       width: 100%;
       max-width: 860px;
       margin: 0 auto;
-      padding: calc(84px + env(safe-area-inset-top)) clamp(16px, 3vw, 28px) 72px;
+      padding: calc(74px + env(safe-area-inset-top)) clamp(14px, 3vw, 24px) 56px;
       order: 1;
     }
 
@@ -97,7 +101,7 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 28px;
-      padding: clamp(20px, 3.2vw, 36px);
+      padding: clamp(18px, 3vw, 32px);
       box-shadow: var(--shadow);
     }
 
@@ -112,7 +116,7 @@
       color: #ffffff;
       font-size: 13px;
       font-weight: 700;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .article-badge.story {
@@ -120,17 +124,17 @@
     }
 
     .article-title {
-      font-size: clamp(28px, 4vw, 42px);
+      font-size: clamp(26px, 3.8vw, 40px);
       line-height: 1.12;
       font-weight: 700;
       letter-spacing: -0.03em;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .article-date {
       font-size: 14px;
       color: var(--muted);
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
 
     .article-media {
@@ -138,7 +142,7 @@
       border-radius: 20px;
       overflow: hidden;
       background: var(--surface-2);
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
 
     .article-media img,
@@ -156,13 +160,9 @@
       white-space: pre-line;
     }
 
-    .article-body p + p {
-      margin-top: 14px;
-    }
-
     .article-link-wrap {
-      margin-top: 28px;
-      padding-top: 20px;
+      margin-top: 24px;
+      padding-top: 18px;
       border-top: 1px solid var(--border);
     }
 
@@ -177,6 +177,17 @@
       font-size: 14px;
       font-weight: 600;
       text-decoration: none;
+    }
+
+    .header-spacer,
+    .fejlec-spacer,
+    .site-header-spacer,
+    [class*="header-spacer"],
+    [class*="nav-spacer"] {
+      display: none !important;
+      height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
     }
 
     footer,
@@ -204,6 +215,40 @@
       </div>
     </article>
   </main>
+
+  <script>
+    (function trimHeaderGap() {
+      function clean() {
+        document.documentElement.style.setProperty("padding-top", "0px", "important");
+        document.documentElement.style.setProperty("margin-top", "0px", "important");
+        document.body.style.setProperty("padding-top", "0px", "important");
+        document.body.style.setProperty("margin-top", "0px", "important");
+
+        const shell = document.querySelector(".article-shell");
+        if (!shell) return;
+        let prev = shell.previousElementSibling;
+        while (prev) {
+          const isHeader =
+            prev.tagName.toLowerCase() === "header" ||
+            prev.id === "steveHeader" ||
+            prev.classList.contains("steve-header");
+          if (!isHeader && (prev.textContent || "").trim() === "") {
+            prev.style.setProperty("display", "none", "important");
+            prev.style.setProperty("height", "0px", "important");
+            prev.style.setProperty("margin", "0px", "important");
+            prev.style.setProperty("padding", "0px", "important");
+          }
+          prev = prev.previousElementSibling;
+        }
+      }
+      clean();
+      window.addEventListener("load", () => {
+        clean();
+        setTimeout(clean, 250);
+        setTimeout(clean, 1000);
+      });
+    })();
+  </script>
 
   <script>
     (function initArticlePage() {
