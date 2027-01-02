@@ -18,6 +18,8 @@ const SOURCES = [
   }
 ];
 
+const RSS_FALLBACK_URL = "https://www.apple.com/newsroom/rss-feed.rss";
+
 function decodeHtml(str = "") {
   return str
     .replace(/&amp;/g, "&")
@@ -63,123 +65,84 @@ function makePostId(url) {
   return "apple-" + Buffer.from(canon).toString("base64url").slice(0, 18);
 }
 
-async function fetchHtml(url) {
-  const res = await fetch(url, {
-    headers: {
-      "User-Agent":
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-      "Accept-Language": "hu-HU,hu;q=0.9,en;q=0.6"
-    }
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return await res.text();
+async function fetchText(url, timeoutMs = 12000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        "Accept-Language": "hu-HU,hu;q=0.9,en;q=0.6"
+      }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.text();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const translationCache = new Map();
+
+function looksHungarian(text = "") {
+  const t = String(text || "");
+  if (/[áéíóöőúüű]/i.test(t)) return true;
+  return /\b(és|vagy|hogy|az|a|egy|új|szolgáltatás|történet|frissítés|elérhető)\b/i.test(t);
+}
 
 async function translateToHungarian(text = "") {
   const clean = String(text || "").trim();
   if (!clean) return "";
   if (translationCache.has(clean)) return translationCache.get(clean);
 
-  const chunks = [];
-  const maxChunk = 900;
-  for (let i = 0; i < clean.length; i += maxChunk) {
-    chunks.push(clean.slice(i, i + maxChunk));
+  try {
+    const endpoint = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hu&dt=t&q=${encodeURIComponent(clean.slice(0, 1500))}`;
+    const res = await fetchText(endpoint, 7000);
+    const data = JSON.parse(res);
+    const translated = Array.isArray(data?.[0])
+      ? data[0].map((part) => part?.[0] || "").join("").trim()
+      : clean;
+    const out = translated || clean;
+    translationCache.set(clean, out);
+    return out;
+  } catch {
+    translationCache.set(clean, clean);
+    return clean;
   }
-
-  const out = [];
-  for (const chunk of chunks) {
-    try {
-      const endpoint = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hu&dt=t&q=${encodeURIComponent(chunk)}`;
-      const res = await fetch(endpoint);
-      if (!res.ok) {
-        out.push(chunk);
-        continue;
-      }
-      const data = await res.json();
-      const translated = Array.isArray(data?.[0])
-        ? data[0].map((part) => part?.[0] || "").join("")
-        : chunk;
-      out.push(translated || chunk);
-    } catch {
-      out.push(chunk);
-    }
-  }
-
-  const result = out.join(" ").replace(/\s+/g, " ").trim() || clean;
-  translationCache.set(clean, result);
-  return result;
 }
 
 async function translatePostToHungarian(post) {
-  const translatedTitle = await translateToHungarian(post.title || "");
-  const translatedSummary = await translateToHungarian(post.summary || translatedTitle);
-  const rawBody = Array.isArray(post.body) && post.body.length
-    ? post.body
-    : [post.summary || post.title || ""];
+  const { readTime, ...clean } = post;
+  const title = looksHungarian(clean.title) ? clean.title : await translateToHungarian(clean.title || "");
+  const summaryBase = clean.summary || title;
+  const summary = looksHungarian(summaryBase) ? summaryBase : await translateToHungarian(summaryBase);
 
-  const translatedBody = [];
-  for (const p of rawBody) {
-    if (!p) continue;
-    if (/^(Forrás:|Eredeti cikk:)/i.test(String(p).trim())) continue;
-    const huLine = await translateToHungarian(String(p));
-    if (huLine && !translatedBody.includes(huLine)) {
-      translatedBody.push(huLine);
-    }
+  const rawBody = Array.isArray(clean.body) && clean.body.length
+    ? clean.body.filter((p) => p && !/^(Forrás:|Eredeti cikk:)/i.test(String(p).trim()))
+    : [summary || title];
+
+  const body = [];
+  for (const p of rawBody.slice(0, 8)) {
+    const line = looksHungarian(p) ? String(p) : await translateToHungarian(String(p));
+    if (line && !body.includes(line)) body.push(line);
   }
 
-  const { readTime, ...clean } = post;
   return {
     ...clean,
-    title: translatedTitle || post.title,
-    summary: translatedSummary || translatedTitle,
-    body: translatedBody.length ? translatedBody : [translatedSummary || translatedTitle]
+    title: title || clean.title,
+    summary: summary || title,
+    body: body.length ? body : [summary || title]
   };
 }
 
-function extractArticleMediaAndBody(articleHtml, fallbackImage, fallbackTitle, sourceUrl, absUrl) {
-  const videoMatch =
-    articleHtml.match(/<video[^>]*>[\s\S]*?<source[^>]*src=["']([^"']+)["'][\s\S]*?<\/video>/i) ||
-    articleHtml.match(/<video[^>]*src=["']([^"']+)["'][^>]*>/i) ||
-    articleHtml.match(/https?:\/\/[^"'\s]+\.(?:mp4|m3u8|mov)(?:\?[^"'\s]*)?/i);
-
-  const rawVideo = videoMatch ? (videoMatch[1] || videoMatch[0]) : "";
-  const video = rawVideo ? toAbsUrl(rawVideo, "https://www.apple.com") : "";
-
-  const posterMatch =
-    articleHtml.match(/<video[^>]*poster=["']([^"']+)["']/i) ||
-    articleHtml.match(/<meta[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i);
-  const image = posterMatch
-    ? toAbsUrl(posterMatch[1], "https://www.apple.com")
-    : fallbackImage;
-
-  const summaryMatch = articleHtml.match(
-    /<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i
+function isExcludedNewsroomPath(pathname = "") {
+  return (
+    pathname === "/hu/newsroom/" ||
+    pathname === "/newsroom/" ||
+    /\/(apple-services|apple-stories|topics|archive|press-releases|search)(\/|$)/i.test(pathname)
   );
-  const summary = summaryMatch ? decodeHtml(summaryMatch[1]) : fallbackTitle;
-
-  const paragraphs = [];
-  const pMatches = articleHtml.match(/<p\b[^>]*>([\s\S]*?)<\/p>/gi) || [];
-  for (const rawP of pMatches) {
-    const clean = stripTags(rawP);
-    if (clean.length < 35) continue;
-    if (/cookie|adatvédelmi|süti|minden jog fenntartva/i.test(clean)) continue;
-    if (!paragraphs.includes(clean)) paragraphs.push(clean);
-    if (paragraphs.length >= 12) break;
-  }
-
-  if (!paragraphs.length) {
-    paragraphs.push(summary);
-  }
-
-  return {
-    summary,
-    image,
-    video,
-    poster: image,
-    body: paragraphs
-  };
 }
 
 function extractCardsFromHtml(html, sourceUrl, defaultCategory) {
@@ -187,12 +150,16 @@ function extractCardsFromHtml(html, sourceUrl, defaultCategory) {
   const seenCanon = new Set();
 
   const anchorRegex =
-    /<a\b[^>]*href=["'](\/hu\/newsroom\/202[0-9]\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+    /<a\b[^>]*href=["']((?:https?:\/\/www\.apple\.com)?\/(?:hu\/)?newsroom\/[^"'#?]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let match;
 
   while ((match = anchorRegex.exec(html)) !== null) {
-    const absUrl = canonicalArticleUrl(toAbsUrl(match[1], "https://www.apple.com"));
-    if (!absUrl || seenCanon.has(absUrl)) continue;
+    const rawUrl = toAbsUrl(match[1], "https://www.apple.com");
+    const canonUrl = canonicalArticleUrl(rawUrl);
+    if (!canonUrl || seenCanon.has(canonUrl)) continue;
+
+    const pathname = new URL(canonUrl).pathname;
+    if (isExcludedNewsroomPath(pathname)) continue;
 
     const inner = match[2] || "";
     const imgMatch =
@@ -205,10 +172,9 @@ function extractCardsFromHtml(html, sourceUrl, defaultCategory) {
         /<(?:h2|h3|p)[^>]*class=["'][^"']*(?:title|headline|card-title)[^"']*["'][^>]*>([\s\S]*?)<\/(?:h2|h3|p)>/i
       ) || inner.match(/<(?:h2|h3)[^>]*>([\s\S]*?)<\/(?:h2|h3)>/i);
     const title = stripTags(headingMatch ? headingMatch[1] : inner);
-
     if (!title || title.length < 6) continue;
 
-    const dateMatch = absUrl.match(/\/hu\/newsroom\/(\d{4})\/(\d{2})\/(\d{2})\//);
+    const dateMatch = canonUrl.match(/\/newsroom\/(\d{4})\/(\d{2})\/(\d{2})\//);
     const ts = dateMatch
       ? Date.parse(`${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}T12:00:00Z`)
       : Date.now();
@@ -218,11 +184,9 @@ function extractCardsFromHtml(html, sourceUrl, defaultCategory) {
       day: "numeric"
     }).format(new Date(ts || Date.now()));
 
-    seenCanon.add(absUrl);
-    const id = makePostId(absUrl);
-
+    seenCanon.add(canonUrl);
     items.push({
-      id,
+      id: makePostId(canonUrl),
       timestamp: ts || Date.now(),
       category: defaultCategory,
       date: dateHu,
@@ -231,30 +195,109 @@ function extractCardsFromHtml(html, sourceUrl, defaultCategory) {
       image,
       video: "",
       poster: image,
-      sourceUrl: absUrl,
+      sourceUrl: canonUrl,
       sourcePage: sourceUrl,
       body: [title]
     });
 
-    if (items.length >= 20) break;
+    if (items.length >= 24) break;
   }
 
   return items;
 }
 
-async function enrichItems(items, sourceUrl) {
-  const enriched = [];
+function extractFromRss(xml) {
+  const items = [];
+  const itemMatches = xml.match(/<item\b[^>]*>([\s\S]*?)<\/item>/gi) || [];
+
+  for (const rawItem of itemMatches.slice(0, 24)) {
+    const linkMatch = rawItem.match(/<link>([\s\S]*?)<\/link>/i);
+    const titleMatch = rawItem.match(/<title>([\s\S]*?)<\/title>/i);
+    const descMatch = rawItem.match(/<description>([\s\S]*?)<\/description>/i);
+    const pubMatch = rawItem.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
+
+    const rawLink = stripTags(linkMatch?.[1] || "");
+    const canonUrl = canonicalArticleUrl(rawLink);
+    if (!canonUrl) continue;
+
+    const title = stripTags(titleMatch?.[1] || "");
+    if (!title) continue;
+
+    const summary = stripTags(descMatch?.[1] || title);
+    const ts = pubMatch?.[1] ? Date.parse(pubMatch[1]) || Date.now() : Date.now();
+    const dateHu = new Intl.DateTimeFormat("hu-HU", {
+      year: "numeric",
+      month: "short",
+      day: "numeric"
+    }).format(new Date(ts));
+
+    const category = /service|app|tv|music|pay|icloud|arcade/i.test(`${title} ${summary}`)
+      ? "Apple Szolgáltatások"
+      : "Apple Történetek";
+
+    items.push({
+      id: makePostId(canonUrl),
+      timestamp: ts,
+      category,
+      date: dateHu,
+      title,
+      summary,
+      image: "",
+      video: "",
+      poster: "",
+      sourceUrl: canonUrl,
+      sourcePage: RSS_FALLBACK_URL,
+      body: [summary || title]
+    });
+  }
+
+  return items;
+}
+
+function extractArticleMediaAndBody(articleHtml, fallbackImage, fallbackTitle) {
+  const videoMatch =
+    articleHtml.match(/<video[^>]*>[\s\S]*?<source[^>]*src=["']([^"']+)["'][\s\S]*?<\/video>/i) ||
+    articleHtml.match(/<video[^>]*src=["']([^"']+)["'][^>]*>/i);
+  const video = videoMatch?.[1] ? toAbsUrl(videoMatch[1], "https://www.apple.com") : "";
+
+  const posterMatch =
+    articleHtml.match(/<video[^>]*poster=["']([^"']+)["']/i) ||
+    articleHtml.match(/<meta[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i);
+  const image = posterMatch?.[1]
+    ? toAbsUrl(posterMatch[1], "https://www.apple.com")
+    : fallbackImage;
+
+  const summaryMatch = articleHtml.match(
+    /<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i
+  );
+  const summary = summaryMatch?.[1] ? decodeHtml(summaryMatch[1]) : fallbackTitle;
+
+  const paragraphs = [];
+  const pMatches = articleHtml.match(/<p\b[^>]*>([\s\S]*?)<\/p>/gi) || [];
+  for (const rawP of pMatches) {
+    const clean = stripTags(rawP);
+    if (clean.length < 35) continue;
+    if (/cookie|adatvédelmi|süti|minden jog fenntartva/i.test(clean)) continue;
+    if (!paragraphs.includes(clean)) paragraphs.push(clean);
+    if (paragraphs.length >= 10) break;
+  }
+
+  return {
+    summary,
+    image,
+    video,
+    poster: image,
+    body: paragraphs.length ? paragraphs : [summary]
+  };
+}
+
+async function enrichItems(items) {
+  const out = [];
   for (const item of items) {
     try {
-      const articleHtml = await fetchHtml(item.sourceUrl);
-      const details = extractArticleMediaAndBody(
-        articleHtml,
-        item.image,
-        item.title,
-        sourceUrl,
-        item.sourceUrl
-      );
-      enriched.push({
+      const articleHtml = await fetchText(item.sourceUrl, 9000);
+      const details = extractArticleMediaAndBody(articleHtml, item.image, item.title);
+      out.push({
         ...item,
         summary: details.summary,
         image: details.image,
@@ -263,10 +306,10 @@ async function enrichItems(items, sourceUrl) {
         body: details.body
       });
     } catch {
-      enriched.push(item);
+      out.push(item);
     }
   }
-  return enriched;
+  return out;
 }
 
 function loadExistingPosts() {
@@ -287,35 +330,40 @@ function dedupKey(post) {
 
 async function run() {
   const existingPosts = loadExistingPosts();
-  const collectedByUrl = new Map();
+  const collectedByKey = new Map();
 
-  // Először a specifikusabb kategóriaoldalak, végül a főoldal, hogy a pontos kategória nyerjen.
-  const orderedSources = [
-    SOURCES[1],
-    SOURCES[2],
-    SOURCES[0]
-  ];
-
+  const orderedSources = [SOURCES[1], SOURCES[2], SOURCES[0]];
   for (const src of orderedSources) {
     try {
-      const html = await fetchHtml(src.url);
+      const html = await fetchText(src.url);
       const cards = extractCardsFromHtml(html, src.url, src.category);
-      const fullItems = await enrichItems(cards, src.url);
-      for (const item of fullItems) {
+      const enriched = await enrichItems(cards);
+      console.log(`Forrás: ${src.url} -> ${enriched.length} találat`);
+      for (const item of enriched) {
         const key = dedupKey(item);
-        if (!key) continue;
-        if (!collectedByUrl.has(key)) {
-          collectedByUrl.set(key, item);
-        }
+        if (key && !collectedByKey.has(key)) collectedByKey.set(key, item);
       }
     } catch (err) {
       console.warn(`Hiba a lekérésnél (${src.url}):`, err.message);
     }
   }
 
+  if (collectedByKey.size < 4) {
+    try {
+      const xml = await fetchText(RSS_FALLBACK_URL);
+      const rssItems = extractFromRss(xml);
+      console.log(`RSS tartalék -> ${rssItems.length} találat`);
+      for (const item of rssItems) {
+        const key = dedupKey(item);
+        if (key && !collectedByKey.has(key)) collectedByKey.set(key, item);
+      }
+    } catch (err) {
+      console.warn("RSS tartalék hiba:", err.message);
+    }
+  }
+
   const byKey = new Map();
 
-  // 1. Meglévő bejegyzések megőrzése (kanonikus kulcsra dedupplikálva)
   for (const oldPost of existingPosts) {
     const canonUrl = oldPost.sourceUrl ? canonicalArticleUrl(oldPost.sourceUrl) : "";
     const key = canonUrl || String(oldPost.id || "").trim();
@@ -325,12 +373,10 @@ async function run() {
       id: canonUrl ? makePostId(canonUrl) : oldPost.id,
       sourceUrl: canonUrl || oldPost.sourceUrl || ""
     };
-    const huPost = await translatePostToHungarian(normalizedOld);
-    byKey.set(key, huPost);
+    byKey.set(key, await translatePostToHungarian(normalizedOld));
   }
 
-  // 2. Új / frissített bejegyzések felvétele (csak egyszer, kanonikus kulcs szerint)
-  for (const [key, freshPost] of collectedByUrl.entries()) {
+  for (const [key, freshPost] of collectedByKey.entries()) {
     const huPost = await translatePostToHungarian(freshPost);
     const prev = byKey.get(key);
     byKey.set(key, {
@@ -350,7 +396,7 @@ async function run() {
   }
 
   fs.writeFileSync(JSON_PATH, JSON.stringify({ categories, posts }, null, 2), "utf8");
-  console.log(`Frissítés kész. Egyedi magyar bejegyzések (régi + új): ${posts.length}`);
+  console.log(`Frissítés kész. Egyedi bejegyzések: ${posts.length}`);
 }
 
 run();
