@@ -13,6 +13,17 @@
     const SIGN_OUT_ICON_URL =
         'https://appleseedcdn.apple.com/sp/assets/icons/icon-sign-out-rect-ad70590c47aa82c65f5f3b88a467c2de53024462e5bee4c9457ba44c94d3f44c.svg';
 
+    const FIREBASE_SDK_BASE = 'https://www.gstatic.com/firebasejs/11.6.1';
+    const FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyBslJIGxsZrgLF4oR71wE9OFbGibw4B-88',
+        authDomain: 'steve-store.firebaseapp.com',
+        projectId: 'steve-store',
+        storageBucket: 'steve-store.firebasestorage.app',
+        messagingSenderId: '90897381187',
+        appId: '1:90897381187:web:a7d28e67370d966ffb21f6',
+        measurementId: 'G-EVWXGXBY9M'
+    };
+
     const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
     let onBackCallback = null;
     let onLogoutCallback = null;
@@ -24,6 +35,9 @@
     let currentUserEmail = '';
     let currentUserUid = '';
     let currentDisplayName = '';
+    let currentPhotoUrl = '';
+    let isSavingProfile = false;
+    let firebaseReadyPromise = null;
 
     let cropState = {
         img: null,
@@ -38,11 +52,32 @@
         startOffsetY: 0
     };
 
+    function getFirebaseServices() {
+        if (firebaseReadyPromise) return firebaseReadyPromise;
+        firebaseReadyPromise = (async () => {
+            const [{ initializeApp, getApps, getApp }, authMod, storageMod, firestoreMod] = await Promise.all([
+                import(`${FIREBASE_SDK_BASE}/firebase-app.js`),
+                import(`${FIREBASE_SDK_BASE}/firebase-auth.js`),
+                import(`${FIREBASE_SDK_BASE}/firebase-storage.js`),
+                import(`${FIREBASE_SDK_BASE}/firebase-firestore.js`)
+            ]);
+            const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
+            const auth = authMod.getAuth(app);
+            const storage = storageMod.getStorage(app);
+            const db = firestoreMod.getFirestore(app);
+            return { app, auth, authMod, storage, storageMod, db, firestoreMod };
+        })().catch((err) => {
+            console.warn('SteveHeader Firebase init hiba:', err);
+            return null;
+        });
+        return firebaseReadyPromise;
+    }
+
     function getAccountKeyId() {
         return (currentUserUid || currentUserEmail || '').toLowerCase().trim();
     }
 
-    function getStoredUsername() {
+    function getCachedUsername() {
         const id = getAccountKeyId();
         if (!id) return '';
         try {
@@ -52,21 +87,17 @@
         }
     }
 
-    function setStoredUsername(name) {
+    function setCachedUsername(name) {
         const id = getAccountKeyId();
         const clean = String(name || '').trim().slice(0, 40);
         if (!id) return;
         try {
-            if (clean) {
-                localStorage.setItem(`${USERNAME_PREFIX}${id}`, clean);
-            } else {
-                localStorage.removeItem(`${USERNAME_PREFIX}${id}`);
-            }
+            if (clean) localStorage.setItem(`${USERNAME_PREFIX}${id}`, clean);
+            else localStorage.removeItem(`${USERNAME_PREFIX}${id}`);
         } catch (_) {}
-        syncProfileUI();
     }
 
-    function getStoredAvatar() {
+    function getCachedAvatar() {
         const id = getAccountKeyId();
         if (!id) return '';
         try {
@@ -76,16 +107,119 @@
         }
     }
 
-    function setStoredAvatar(dataUrl) {
+    function setCachedAvatar(urlOrData) {
         const id = getAccountKeyId();
         if (!id) return;
         try {
-            if (dataUrl) {
-                localStorage.setItem(`${AVATAR_PREFIX}${id}`, dataUrl);
-            } else {
-                localStorage.removeItem(`${AVATAR_PREFIX}${id}`);
-            }
+            if (urlOrData) localStorage.setItem(`${AVATAR_PREFIX}${id}`, urlOrData);
+            else localStorage.removeItem(`${AVATAR_PREFIX}${id}`);
         } catch (_) {}
+    }
+
+    async function loadProfileFromFirebase(uid) {
+        if (!uid) return;
+        const fb = await getFirebaseServices();
+        if (!fb) return;
+
+        const authUser = fb.auth.currentUser;
+        if (authUser && authUser.uid === uid) {
+            if (authUser.displayName && !currentDisplayName) currentDisplayName = authUser.displayName;
+            if (authUser.photoURL && !currentPhotoUrl) currentPhotoUrl = authUser.photoURL;
+        }
+
+        try {
+            const { doc, getDoc } = fb.firestoreMod;
+            const snap = await getDoc(doc(fb.db, 'users', uid));
+            if (snap.exists()) {
+                const data = snap.data() || {};
+                if (typeof data.username === 'string' && data.username.trim()) {
+                    currentDisplayName = data.username.trim();
+                    setCachedUsername(currentDisplayName);
+                }
+                if (typeof data.avatarUrl === 'string' && data.avatarUrl.trim()) {
+                    currentPhotoUrl = data.avatarUrl.trim();
+                    setCachedAvatar(currentPhotoUrl);
+                }
+            }
+        } catch (err) {
+            console.warn('Firestore profil betöltési hiba:', err);
+        }
+
+        syncProfileUI();
+    }
+
+    async function saveUsernameToFirebase(name) {
+        const clean = String(name || '').trim().slice(0, 40);
+        if (!clean) return false;
+
+        currentDisplayName = clean;
+        setCachedUsername(clean);
+        syncProfileUI();
+
+        const fb = await getFirebaseServices();
+        if (!fb) return false;
+
+        const user = fb.auth.currentUser;
+        if (!user) return false;
+
+        try {
+            await fb.authMod.updateProfile(user, { displayName: clean });
+        } catch (err) {
+            console.warn('Firebase Auth displayName mentési hiba:', err);
+        }
+
+        try {
+            const { doc, setDoc, serverTimestamp } = fb.firestoreMod;
+            await setDoc(
+                doc(fb.db, 'users', user.uid),
+                {
+                    uid: user.uid,
+                    email: user.email || currentUserEmail || '',
+                    username: clean,
+                    updatedAt: serverTimestamp()
+                },
+                { merge: true }
+            );
+            return true;
+        } catch (err) {
+            console.warn('Firestore felhasználónév mentési hiba:', err);
+            return false;
+        }
+    }
+
+    async function saveAvatarBlobToFirebase(blob) {
+        const fb = await getFirebaseServices();
+        if (!fb) throw new Error('Firebase nem elérhető.');
+
+        const user = fb.auth.currentUser;
+        if (!user) throw new Error('Nincs bejelentkezett Firebase felhasználó.');
+
+        const { ref, uploadBytes, getDownloadURL } = fb.storageMod;
+        const storageRef = ref(fb.storage, `avatars/${user.uid}/avatar.jpg`);
+        await uploadBytes(storageRef, blob, { contentType: 'image/jpeg' });
+        const downloadUrl = await getDownloadURL(storageRef);
+        const cacheBustedUrl = `${downloadUrl}${downloadUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
+
+        currentPhotoUrl = cacheBustedUrl;
+        setCachedAvatar(cacheBustedUrl);
+
+        try {
+            await fb.authMod.updateProfile(user, { photoURL: downloadUrl });
+        } catch (_) {}
+
+        const { doc, setDoc, serverTimestamp } = fb.firestoreMod;
+        await setDoc(
+            doc(fb.db, 'users', user.uid),
+            {
+                uid: user.uid,
+                email: user.email || currentUserEmail || '',
+                username: getCachedUsername() || currentDisplayName || '',
+                avatarUrl: downloadUrl,
+                updatedAt: serverTimestamp()
+            },
+            { merge: true }
+        );
+
         syncProfileUI();
     }
 
@@ -168,12 +302,8 @@
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.decoding = 'async';
-        img.onload = function () {
-            done(img);
-        };
-        img.onerror = function () {
-            done(null);
-        };
+        img.onload = function () { done(img); };
+        img.onerror = function () { done(null); };
         img.src = FAVICON_URL;
     }
 
@@ -183,7 +313,6 @@
         canvas.height = size;
         const ctx = canvas.getContext('2d');
         if (!ctx) return null;
-
         const radius = Math.round(size * 0.22);
         ctx.clearRect(0, 0, size, size);
         drawRoundRectPath(ctx, 0, 0, size, size, radius);
@@ -289,432 +418,86 @@
 
     function getStyleCssText() {
         return `
-            header.steve-header,
-            header.steve-header *,
-            header.steve-header *::before,
-            header.steve-header *::after {
-                box-sizing: border-box;
-            }
+            header.steve-header, header.steve-header *, header.steve-header *::before, header.steve-header *::after { box-sizing: border-box; }
             header.steve-header {
-                position: fixed;
-                top: calc(12px + env(safe-area-inset-top));
-                left: 50%;
-                transform: translateX(-50%);
-                width: min(980px, calc(100% - 24px));
-                height: 54px;
-                padding: 0 12px 0 22px;
-                border-radius: 999px;
-                background: rgba(255, 255, 255, 0.88);
-                backdrop-filter: blur(28px) saturate(200%);
-                -webkit-backdrop-filter: blur(28px) saturate(200%);
-                border: 1px solid rgba(0, 0, 0, 0.08);
-                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.07), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 10px;
-                z-index: 1000;
+                position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+                width: min(980px, calc(100% - 24px)); height: 54px; padding: 0 12px 0 22px; border-radius: 999px;
+                background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(28px) saturate(200%); -webkit-backdrop-filter: blur(28px) saturate(200%);
+                border: 1px solid rgba(0, 0, 0, 0.08); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.07), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+                display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 1000;
             }
             body.theme-dark header.steve-header {
-                background: rgba(28, 28, 32, 0.88);
-                border-color: rgba(255, 255, 255, 0.14);
+                background: rgba(28, 28, 32, 0.88); border-color: rgba(255, 255, 255, 0.14);
                 box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
             }
-            body.device-webapp header.steve-header {
-                top: calc(8px + env(safe-area-inset-top));
-                width: min(980px, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-            }
-            .header-left {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                min-width: 0;
-            }
-            .logo {
-                text-decoration: none;
-                color: #1d1d1f;
-                cursor: pointer;
-                display: inline-flex;
-                align-items: center;
-                gap: 8px;
-            }
-            body.theme-dark .logo {
-                color: #f5f5f7;
-            }
-            .logo.is-hidden {
-                display: none;
-            }
-            .logo-handwriting {
-                font-family: 'Caveat', cursive;
-                font-size: 34px;
-                font-weight: 600;
-                transform: rotate(-2.5deg) translateY(1px);
-                line-height: 1;
-                display: inline-block;
-            }
+            .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+            .logo { text-decoration: none; color: #1d1d1f; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+            body.theme-dark .logo { color: #f5f5f7; }
+            .logo.is-hidden { display: none; }
+            .logo-handwriting { font-family: 'Caveat', cursive; font-size: 34px; font-weight: 600; transform: rotate(-2.5deg) translateY(1px); line-height: 1; display: inline-block; }
             .header-back-btn {
-                display: none;
-                align-items: center;
-                gap: 7px;
-                height: 38px;
-                padding: 0 16px;
-                border-radius: 999px;
-                background: rgba(0, 0, 0, 0.04);
-                border: 1px solid rgba(0, 0, 0, 0.10);
-                color: #0071e3;
-                font-size: 15px;
-                font-weight: 600;
-                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-                cursor: pointer;
-                white-space: nowrap;
-                transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+                display: none; align-items: center; gap: 7px; height: 38px; padding: 0 16px; border-radius: 999px;
+                background: rgba(0, 0, 0, 0.04); border: 1px solid rgba(0, 0, 0, 0.10); color: #0071e3;
+                font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap;
             }
-            body.theme-dark .header-back-btn {
-                background: rgba(255, 255, 255, 0.06);
-                border-color: rgba(255, 255, 255, 0.14);
-                color: #2997ff;
-            }
-            .header-back-btn:hover {
-                background: rgba(0, 113, 227, 0.10);
-                border-color: rgba(0, 113, 227, 0.32);
-            }
-            body.theme-dark .header-back-btn:hover {
-                background: rgba(41, 151, 255, 0.16);
-                border-color: rgba(41, 151, 255, 0.42);
-            }
-            .header-back-btn.is-visible {
-                display: inline-flex;
-            }
-            .header-back-btn:active {
-                transform: scale(0.97);
-            }
-            .header-right {
-                position: relative;
-                display: flex;
-                align-items: center;
-                gap: 8px;
-                margin-left: auto;
-                min-width: 0;
-            }
-            .theme-segmented {
-                display: inline-flex;
-                padding: 2px;
-                border-radius: 999px;
-                border: 1.5px solid #0071e3;
-                background: rgba(255, 255, 255, 0.92);
-                flex-shrink: 0;
-            }
-            body.theme-dark .theme-segmented {
-                border-color: #2997ff;
-                background: rgba(22, 22, 26, 0.95);
-            }
-            .theme-seg-btn {
-                border: none;
-                background: transparent;
-                color: #0071e3;
-                font-size: 12px;
-                font-weight: 600;
-                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-                padding: 5px 11px;
-                border-radius: 999px;
-                cursor: pointer;
-                transition: background-color 0.16s ease, color 0.16s ease;
-            }
-            body.theme-dark .theme-seg-btn {
-                color: #2997ff;
-            }
-            .theme-seg-btn.active {
-                background: #0071e3;
-                color: #ffffff;
-            }
-            body.theme-dark .theme-seg-btn.active {
-                background: #2997ff;
-                color: #ffffff;
-            }
-            .account-popover-wrap {
-                display: none;
-                position: relative;
-                align-items: center;
-            }
-            .account-popover-wrap[data-auth-visible="1"] {
-                display: inline-flex;
-            }
+            body.theme-dark .header-back-btn { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.14); color: #2997ff; }
+            .header-back-btn.is-visible { display: inline-flex; }
+            .header-right { position: relative; display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; }
+            .theme-segmented { display: inline-flex; padding: 2px; border-radius: 999px; border: 1.5px solid #0071e3; background: rgba(255, 255, 255, 0.92); flex-shrink: 0; }
+            body.theme-dark .theme-segmented { border-color: #2997ff; background: rgba(22, 22, 26, 0.95); }
+            .theme-seg-btn { border: none; background: transparent; color: #0071e3; font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+            body.theme-dark .theme-seg-btn { color: #2997ff; }
+            .theme-seg-btn.active { background: #0071e3; color: #ffffff; }
+            body.theme-dark .theme-seg-btn.active { background: #2997ff; color: #ffffff; }
+            .account-popover-wrap { display: none; position: relative; align-items: center; }
+            .account-popover-wrap[data-auth-visible="1"] { display: inline-flex; }
             .header-icon-btn {
-                width: 36px;
-                height: 36px;
-                border-radius: 999px;
-                border: 1px solid rgba(0, 0, 0, 0.12);
-                background: #ffffff;
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                cursor: pointer;
-                padding: 0;
-                overflow: hidden;
-                flex-shrink: 0;
-                transition: border-color 0.18s ease, transform 0.15s ease;
+                width: 36px; height: 36px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, 0.12); background: #ffffff;
+                display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; overflow: hidden; flex-shrink: 0;
             }
-            body.theme-dark .header-icon-btn {
-                border-color: rgba(255, 255, 255, 0.18);
-                background: #242429;
-            }
-            .header-icon-btn:hover {
-                border-color: #0071e3;
-            }
-            body.theme-dark .header-icon-btn:hover {
-                border-color: #2997ff;
-            }
-            .header-icon-btn img {
-                width: 100%;
-                height: 100%;
-                object-fit: cover;
-                border-radius: 999px;
-                display: block;
-                pointer-events: none;
-            }
-            body.theme-dark .header-icon-btn img.is-default-icon {
-                filter: invert(1) brightness(0.95);
-            }
+            body.theme-dark .header-icon-btn { border-color: rgba(255, 255, 255, 0.18); background: #242429; }
+            .header-icon-btn img { width: 100%; height: 100%; object-fit: cover; border-radius: 999px; display: block; pointer-events: none; }
+            body.theme-dark .header-icon-btn img.is-default-icon { filter: invert(1) brightness(0.95); }
             .account-email-popover {
-                position: absolute;
-                top: calc(100% + 10px);
-                right: 0;
-                min-width: 248px;
-                max-width: calc(100vw - 32px);
-                padding: 10px;
-                border-radius: 18px;
-                background: #ffffff;
-                border: 1px solid rgba(0, 0, 0, 0.12);
-                box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
-                display: flex;
-                flex-direction: column;
-                gap: 6px;
-                z-index: 1200;
+                position: absolute; top: calc(100% + 10px); right: 0; min-width: 248px; max-width: calc(100vw - 32px);
+                padding: 10px; border-radius: 18px; background: #ffffff; border: 1px solid rgba(0, 0, 0, 0.12);
+                box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18); display: flex; flex-direction: column; gap: 6px; z-index: 1200;
             }
-            body.theme-dark .account-email-popover {
-                background: #1a1a20;
-                border-color: rgba(255, 255, 255, 0.14);
-                box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52);
-            }
-            .account-email-popover[hidden] {
-                display: none;
-            }
-            .account-identity-box {
-                padding: 4px 8px 10px;
-                border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-                display: flex;
-                flex-direction: column;
-                gap: 2px;
-                min-width: 0;
-            }
-            body.theme-dark .account-identity-box {
-                border-bottom-color: rgba(255, 255, 255, 0.12);
-            }
-            .account-username-text {
-                font-size: 15.5px;
-                font-weight: 700;
-                letter-spacing: -0.015em;
-                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-                color: #1d1d1f;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
-            body.theme-dark .account-username-text {
-                color: #f5f5f7;
-            }
-            .account-email-text {
-                font-size: 12px;
-                font-weight: 400;
-                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-                color: #6e6e73;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
-            body.theme-dark .account-email-text {
-                color: #a1a1a6;
-            }
-            .popover-action-btn {
-                width: 100%;
-                border: none;
-                background: transparent;
-                color: #1d1d1f;
-                font-size: 13.5px;
-                font-weight: 600;
-                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-                padding: 8px 10px;
-                border-radius: 10px;
-                cursor: pointer;
-                display: inline-flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 10px;
-                transition: background-color 0.15s ease;
-            }
-            body.theme-dark .popover-action-btn {
-                color: #f5f5f7;
-            }
-            .popover-action-btn:hover {
-                background: rgba(0, 113, 227, 0.08);
-                color: #0071e3;
-            }
-            body.theme-dark .popover-action-btn:hover {
-                background: rgba(41, 151, 255, 0.14);
-                color: #2997ff;
-            }
-            .popover-logout-btn {
-                width: 100%;
-                border: none;
-                background: transparent;
-                color: #d92d20;
-                font-size: 13.5px;
-                font-weight: 600;
-                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-                padding: 8px 10px;
-                border-radius: 10px;
-                cursor: pointer;
-                display: inline-flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 10px;
-                transition: background-color 0.15s ease;
-            }
-            .popover-logout-btn:hover {
-                background: rgba(217, 45, 32, 0.08);
-            }
-            .popover-logout-btn img {
-                width: 17px;
-                height: 17px;
-                object-fit: contain;
-                display: block;
-                flex-shrink: 0;
-                filter: brightness(0) saturate(100%) invert(24%) sepia(87%) saturate(3825%) hue-rotate(353deg) brightness(91%) contrast(96%);
-            }
-            body.theme-dark .popover-logout-btn img {
-                filter: brightness(0) saturate(100%) invert(42%) sepia(98%) saturate(2675%) hue-rotate(338deg) brightness(102%) contrast(103%);
-            }
-            .steve-username-backdrop {
-                position: fixed;
-                inset: 0;
-                z-index: 5000;
-                display: none;
-                align-items: center;
-                justify-content: center;
-                padding: 18px;
-                background: rgba(0, 0, 0, 0.65);
-                backdrop-filter: blur(8px);
-            }
-            .steve-username-backdrop.open {
-                display: flex;
-            }
-            .steve-username-card {
-                width: 100%;
-                max-width: 390px;
-                border-radius: 22px;
-                padding: 22px;
-                background: #ffffff;
-                color: #1d1d1f;
-                border: 1px solid rgba(0, 0, 0, 0.12);
-                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-            }
-            body.theme-dark .steve-username-card {
-                background: #18181e;
-                color: #f5f5f7;
-                border-color: rgba(255, 255, 255, 0.14);
-            }
-            .steve-username-title {
-                font-size: 18px;
-                font-weight: 700;
-                margin-bottom: 6px;
-            }
-            .steve-username-desc {
-                font-size: 13px;
-                opacity: 0.72;
-                margin-bottom: 14px;
-                line-height: 1.45;
-            }
-            .steve-username-input {
-                width: 100%;
-                padding: 11px 13px;
-                border-radius: 12px;
-                border: 1px solid rgba(128, 128, 128, 0.35);
-                background: rgba(128, 128, 128, 0.1);
-                color: inherit;
-                font: inherit;
-                font-size: 15px;
-                margin-bottom: 14px;
-                outline: none;
-            }
-            .steve-username-input:focus {
-                border-color: #0071e3;
-            }
-            body.theme-dark .steve-username-input:focus {
-                border-color: #2997ff;
-            }
-            .steve-crop-stage-wrap {
-                position: relative;
-                width: 268px;
-                height: 268px;
-                margin: 0 auto 14px;
-                border-radius: 999px;
-                overflow: hidden;
-                background: #0b0b0e;
-                border: 2px solid rgba(255, 255, 255, 0.24);
-                box-shadow: 0 0 0 4px rgba(41, 151, 255, 0.28);
-                touch-action: none;
-                cursor: grab;
-            }
-            .steve-crop-stage-wrap:active {
-                cursor: grabbing;
-            }
-            .steve-crop-canvas {
-                width: 100%;
-                height: 100%;
-                display: block;
-            }
-            .steve-crop-zoom-row {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                margin-bottom: 16px;
-                font-size: 12.5px;
-                font-weight: 600;
-            }
-            .steve-crop-zoom-slider {
-                flex: 1;
-                accent-color: #0071e3;
-                cursor: pointer;
-            }
-            body.theme-dark .steve-crop-zoom-slider {
-                accent-color: #2997ff;
-            }
-            .steve-username-actions {
-                display: flex;
-                justify-content: flex-end;
-                gap: 8px;
-            }
-            .steve-username-btn {
-                border: none;
-                border-radius: 11px;
-                padding: 9px 15px;
-                font: inherit;
-                font-size: 13.5px;
-                font-weight: 600;
-                cursor: pointer;
-            }
-            .steve-username-btn.cancel {
-                background: rgba(128, 128, 128, 0.18);
-                color: inherit;
-            }
-            .steve-username-btn.save {
-                background: #0071e3;
-                color: #ffffff;
-            }
-            body.theme-dark .steve-username-btn.save {
-                background: #2997ff;
-            }
+            body.theme-dark .account-email-popover { background: #1a1a20; border-color: rgba(255, 255, 255, 0.14); box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52); }
+            .account-email-popover[hidden] { display: none; }
+            .account-identity-box { padding: 4px 8px 10px; border-bottom: 1px solid rgba(0, 0, 0, 0.08); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+            body.theme-dark .account-identity-box { border-bottom-color: rgba(255, 255, 255, 0.12); }
+            .account-username-text { font-size: 15.5px; font-weight: 700; letter-spacing: -0.015em; color: #1d1d1f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            body.theme-dark .account-username-text { color: #f5f5f7; }
+            .account-email-text { font-size: 12px; font-weight: 400; color: #6e6e73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            body.theme-dark .account-email-text { color: #a1a1a6; }
+            .popover-action-btn { width: 100%; border: none; background: transparent; color: #1d1d1f; font-size: 13.5px; font-weight: 600; padding: 8px 10px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; }
+            body.theme-dark .popover-action-btn { color: #f5f5f7; }
+            .popover-action-btn:hover { background: rgba(0, 113, 227, 0.08); color: #0071e3; }
+            body.theme-dark .popover-action-btn:hover { background: rgba(41, 151, 255, 0.14); color: #2997ff; }
+            .popover-logout-btn { width: 100%; border: none; background: transparent; color: #d92d20; font-size: 13.5px; font-weight: 600; padding: 8px 10px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; }
+            .popover-logout-btn:hover { background: rgba(217, 45, 32, 0.08); }
+            .popover-logout-btn img { width: 17px; height: 17px; object-fit: contain; filter: brightness(0) saturate(100%) invert(24%) sepia(87%) saturate(3825%) hue-rotate(353deg) brightness(91%) contrast(96%); }
+            body.theme-dark .popover-logout-btn img { filter: brightness(0) saturate(100%) invert(42%) sepia(98%) saturate(2675%) hue-rotate(338deg) brightness(102%) contrast(103%); }
+            .steve-username-backdrop { position: fixed; inset: 0; z-index: 5000; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(8px); }
+            .steve-username-backdrop.open { display: flex; }
+            .steve-username-card { width: 100%; max-width: 390px; border-radius: 22px; padding: 22px; background: #ffffff; color: #1d1d1f; border: 1px solid rgba(0, 0, 0, 0.12); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); }
+            body.theme-dark .steve-username-card { background: #18181e; color: #f5f5f7; border-color: rgba(255, 255, 255, 0.14); }
+            .steve-username-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+            .steve-username-desc { font-size: 13px; opacity: 0.72; margin-bottom: 14px; line-height: 1.45; }
+            .steve-username-input { width: 100%; padding: 11px 13px; border-radius: 12px; border: 1px solid rgba(128, 128, 128, 0.35); background: rgba(128, 128, 128, 0.1); color: inherit; font: inherit; font-size: 15px; margin-bottom: 14px; outline: none; }
+            .steve-crop-stage-wrap { position: relative; width: 268px; height: 268px; margin: 0 auto 14px; border-radius: 999px; overflow: hidden; background: #0b0b0e; border: 2px solid rgba(255, 255, 255, 0.24); box-shadow: 0 0 0 4px rgba(41, 151, 255, 0.28); touch-action: none; cursor: grab; }
+            .steve-crop-stage-wrap:active { cursor: grabbing; }
+            .steve-crop-canvas { width: 100%; height: 100%; display: block; }
+            .steve-crop-zoom-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 12.5px; font-weight: 600; }
+            .steve-crop-zoom-slider { flex: 1; accent-color: #0071e3; cursor: pointer; }
+            body.theme-dark .steve-crop-zoom-slider { accent-color: #2997ff; }
+            .steve-username-actions { display: flex; justify-content: flex-end; gap: 8px; }
+            .steve-username-btn { border: none; border-radius: 11px; padding: 9px 15px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+            .steve-username-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+            .steve-username-btn.cancel { background: rgba(128, 128, 128, 0.18); color: inherit; }
+            .steve-username-btn.save { background: #0071e3; color: #ffffff; }
+            body.theme-dark .steve-username-btn.save { background: #2997ff; }
         `;
     }
 
@@ -775,18 +558,9 @@
         const modal = document.getElementById('steveAvatarCropModal');
         const slider = document.getElementById('steveCropZoomSlider');
         if (!modal || !slider) return;
-
         cropState = {
-            img,
-            zoom: 1,
-            minZoom: 1,
-            offsetX: 0,
-            offsetY: 0,
-            dragging: false,
-            startX: 0,
-            startY: 0,
-            startOffsetX: 0,
-            startOffsetY: 0
+            img, zoom: 1, minZoom: 1, offsetX: 0, offsetY: 0,
+            dragging: false, startX: 0, startY: 0, startOffsetX: 0, startOffsetY: 0
         };
         slider.value = '1';
         renderCropCanvas();
@@ -801,7 +575,7 @@
             <div class="steve-username-backdrop" id="steveUsernameModal" role="dialog" aria-modal="true" aria-labelledby="steveUsernameModalTitle">
                 <div class="steve-username-card">
                     <div class="steve-username-title" id="steveUsernameModalTitle">Felhasználónév megadása</div>
-                    <div class="steve-username-desc">Add meg a felhasználónevedet, amely a profilmenüben az e-mail-címed felett jelenik meg.</div>
+                    <div class="steve-username-desc">Add meg a felhasználónevedet, amely a Firebase-fiókodhoz mentve jelenik meg.</div>
                     <input type="text" class="steve-username-input" id="steveUsernameInput" maxlength="40" placeholder="Pl. Steve" autocomplete="nickname" />
                     <div class="steve-username-actions">
                         <button type="button" class="steve-username-btn cancel" id="steveUsernameCancelBtn">Mégse</button>
@@ -809,7 +583,6 @@
                     </div>
                 </div>
             </div>
-
             <div class="steve-username-backdrop" id="steveAvatarCropModal" role="dialog" aria-modal="true" aria-labelledby="steveAvatarCropTitle">
                 <div class="steve-username-card">
                     <div class="steve-username-title" id="steveAvatarCropTitle">Profilkép igazítása</div>
@@ -827,7 +600,6 @@
                     </div>
                 </div>
             </div>
-
             <input type="file" id="steveAvatarFileInput" accept="image/*" style="display:none;" />
         `;
         document.body.appendChild(root);
@@ -844,24 +616,25 @@
         const cropCancelBtn = document.getElementById('steveCropCancelBtn');
         const cropSaveBtn = document.getElementById('steveCropSaveBtn');
 
-        function closeNameModal() {
-            modal.classList.remove('open');
-        }
+        function closeNameModal() { modal.classList.remove('open'); }
 
-        function saveName() {
+        async function saveName() {
+            if (isSavingProfile) return;
             const val = (input.value || '').trim();
-            if (!val) {
-                input.focus();
-                return;
+            if (!val) { input.focus(); return; }
+            isSavingProfile = true;
+            saveBtn.disabled = true;
+            try {
+                await saveUsernameToFirebase(val);
+                closeNameModal();
+            } finally {
+                isSavingProfile = false;
+                saveBtn.disabled = false;
             }
-            setStoredUsername(val);
-            closeNameModal();
         }
 
         cancelBtn.addEventListener('click', closeNameModal);
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) closeNameModal();
-        });
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeNameModal(); });
         saveBtn.addEventListener('click', saveName);
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') saveName();
@@ -875,9 +648,7 @@
         }
 
         cropCancelBtn.addEventListener('click', closeCropModal);
-        cropModal.addEventListener('click', (e) => {
-            if (e.target === cropModal) closeCropModal();
-        });
+        cropModal.addEventListener('click', (e) => { if (e.target === cropModal) closeCropModal(); });
 
         cropSlider.addEventListener('input', () => {
             cropState.zoom = Number(cropSlider.value) || 1;
@@ -920,40 +691,53 @@
         }, { passive: false });
 
         cropSaveBtn.addEventListener('click', () => {
-            if (!cropState.img) return;
+            if (!cropState.img || isSavingProfile) return;
             const outSize = 256;
             const outCanvas = document.createElement('canvas');
             outCanvas.width = outSize;
             outCanvas.height = outSize;
             const ctx = outCanvas.getContext('2d');
-            if (ctx) {
-                clampCropOffsets();
-                const ratio = outSize / 268;
-                const img = cropState.img;
-                const baseScale = Math.max(268 / img.width, 268 / img.height);
-                const drawW = img.width * baseScale * cropState.zoom * ratio;
-                const drawH = img.height * baseScale * cropState.zoom * ratio;
-                const drawX = (outSize - drawW) / 2 + cropState.offsetX * ratio;
-                const drawY = (outSize - drawH) / 2 + cropState.offsetY * ratio;
+            if (!ctx) return;
 
-                ctx.beginPath();
-                ctx.arc(outSize / 2, outSize / 2, outSize / 2, 0, Math.PI * 2);
-                ctx.clip();
-                ctx.drawImage(img, drawX, drawY, drawW, drawH);
+            clampCropOffsets();
+            const ratio = outSize / 268;
+            const img = cropState.img;
+            const baseScale = Math.max(268 / img.width, 268 / img.height);
+            const drawW = img.width * baseScale * cropState.zoom * ratio;
+            const drawH = img.height * baseScale * cropState.zoom * ratio;
+            const drawX = (outSize - drawW) / 2 + cropState.offsetX * ratio;
+            const drawY = (outSize - drawH) / 2 + cropState.offsetY * ratio;
+
+            ctx.beginPath();
+            ctx.arc(outSize / 2, outSize / 2, outSize / 2, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+            isSavingProfile = true;
+            cropSaveBtn.disabled = true;
+            cropSaveBtn.textContent = 'Mentés...';
+
+            outCanvas.toBlob(async (blob) => {
                 try {
-                    setStoredAvatar(outCanvas.toDataURL('image/jpeg', 0.86));
+                    if (blob) {
+                        await saveAvatarBlobToFirebase(blob);
+                    }
                     closeCropModal();
-                    return;
-                } catch (_) {}
-            }
-            closeCropModal();
+                } catch (err) {
+                    console.warn('Firebase Storage profilkép feltöltési hiba:', err);
+                    alert('Nem sikerült a Firebase-be menteni a profilképet. Ellenőrizd a Storage szabályokat.');
+                } finally {
+                    isSavingProfile = false;
+                    cropSaveBtn.disabled = false;
+                    cropSaveBtn.textContent = 'Mentés';
+                }
+            }, 'image/jpeg', 0.86);
         });
 
         fileInput.addEventListener('change', () => {
             const file = fileInput.files && fileInput.files[0];
             fileInput.value = '';
             if (!file) return;
-
             const reader = new FileReader();
             reader.onload = () => {
                 const img = new Image();
@@ -970,7 +754,7 @@
         const input = document.getElementById('steveUsernameInput');
         const cancelBtn = document.getElementById('steveUsernameCancelBtn');
         if (!modal || !input) return;
-        input.value = getStoredUsername() || currentDisplayName || '';
+        input.value = getCachedUsername() || currentDisplayName || '';
         if (cancelBtn) cancelBtn.style.display = required ? 'none' : '';
         modal.classList.add('open');
         setTimeout(() => input.focus(), 40);
@@ -982,19 +766,16 @@
     }
 
     function syncProfileUI() {
-        const avatar = getStoredAvatar();
+        const avatar = currentPhotoUrl || getCachedAvatar();
         const username =
-            getStoredUsername() ||
+            getCachedUsername() ||
             currentDisplayName ||
             (currentUserEmail ? currentUserEmail.split('@')[0] : '');
 
         const popoverBtn = document.getElementById('accountPopoverBtn');
         if (popoverBtn) {
-            if (avatar) {
-                popoverBtn.innerHTML = `<img src="${avatar}" alt="" />`;
-            } else {
-                popoverBtn.innerHTML = `<img src="${ACCOUNT_ICON_URL}" alt="" class="is-default-icon" />`;
-            }
+            if (avatar) popoverBtn.innerHTML = `<img src="${avatar}" alt="" />`;
+            else popoverBtn.innerHTML = `<img src="${ACCOUNT_ICON_URL}" alt="" class="is-default-icon" />`;
         }
 
         const usernameEl = document.getElementById('accountUsernameText');
@@ -1010,21 +791,15 @@
 
     function applyThemeMode(mode) {
         const normalized = mode === 'light' || mode === 'dark' ? mode : 'auto';
-        try {
-            localStorage.setItem(THEME_STORAGE_KEY, normalized);
-        } catch (_) {}
+        try { localStorage.setItem(THEME_STORAGE_KEY, normalized); } catch (_) {}
         const isDark = normalized === 'dark' || (normalized === 'auto' && systemDarkQuery.matches);
-        if (document.body) {
-            document.body.classList.toggle('theme-dark', isDark);
-        }
+        if (document.body) document.body.classList.toggle('theme-dark', isDark);
         document.querySelectorAll('#headerThemeSegmented .theme-seg-btn').forEach((btn) => {
             btn.classList.toggle('active', btn.dataset.theme === normalized);
         });
         applyThemeColorMeta(isDark);
         applyBrandAndFavicon(false, normalized);
-        window.dispatchEvent(new CustomEvent('steve:themechange', {
-            detail: { mode: normalized, isDark }
-        }));
+        window.dispatchEvent(new CustomEvent('steve:themechange', { detail: { mode: normalized, isDark } }));
     }
 
     function triggerLogout() {
@@ -1033,23 +808,9 @@
         if (popover) popover.hidden = true;
         if (popoverBtn) popoverBtn.setAttribute('aria-expanded', 'false');
 
-        if (typeof onLogoutCallback === 'function') {
-            onLogoutCallback();
-            return;
-        }
-        if (typeof window.SteveLogout === 'function') {
-            window.SteveLogout();
-            return;
-        }
+        if (typeof onLogoutCallback === 'function') { onLogoutCallback(); return; }
+        if (typeof window.SteveLogout === 'function') { window.SteveLogout(); return; }
         window.dispatchEvent(new Event('steve:logout'));
-        try {
-            sessionStorage.setItem('steve_allow_home_browse_v1', '1');
-            Object.keys(localStorage).forEach((k) => {
-                if (k.startsWith('steve_session_expires_') || k.startsWith('steve_agreement_accepted_')) {
-                    localStorage.removeItem(k);
-                }
-            });
-        } catch (_) {}
         window.location.replace('./index.html?stay=1');
     }
 
@@ -1067,13 +828,8 @@
             header.className = 'steve-header';
             header.innerHTML = `
                 <div class="header-left">
-                    <button type="button" class="header-back-btn" id="headerBackBtn" aria-label="Vissza">
-                        <span aria-hidden="true">&larr;</span>
-                        <span>Vissza</span>
-                    </button>
-                    <a href="/index.html" class="logo" id="headerLogo" aria-label="Steve főoldal">
-                        <span class="logo-handwriting">Steve</span>
-                    </a>
+                    <button type="button" class="header-back-btn" id="headerBackBtn" aria-label="Vissza"><span aria-hidden="true">&larr;</span><span>Vissza</span></button>
+                    <a href="/index.html" class="logo" id="headerLogo" aria-label="Steve főoldal"><span class="logo-handwriting">Steve</span></a>
                 </div>
                 <div class="header-right">
                     <div class="theme-segmented" id="headerThemeSegmented" role="group" aria-label="Téma választása">
@@ -1081,7 +837,6 @@
                         <button type="button" class="theme-seg-btn" data-theme="dark">Sötét</button>
                         <button type="button" class="theme-seg-btn active" data-theme="auto">Auto</button>
                     </div>
-
                     <div class="account-popover-wrap" id="accountPopoverWrap" data-auth-visible="0">
                         <button type="button" class="header-icon-btn" id="accountPopoverBtn" aria-label="Fiók menü" aria-expanded="false">
                             <img src="${ACCOUNT_ICON_URL}" alt="" class="is-default-icon" />
@@ -1091,98 +846,57 @@
                                 <div class="account-username-text" id="accountUsernameText"></div>
                                 <div class="account-email-text" id="accountEmailText"></div>
                             </div>
-                            <button type="button" class="popover-action-btn" id="editUsernameBtn">
-                                <span>Felhasználónév módosítása</span>
-                            </button>
-                            <button type="button" class="popover-action-btn" id="avatarActionBtn">
-                                <span id="avatarActionLabel">Profilkép beállítás</span>
-                            </button>
-                            <button type="button" class="popover-logout-btn" id="popoverLogoutBtn">
-                                <span>Kijelentkezés</span>
-                                <img src="${SIGN_OUT_ICON_URL}" alt="" />
-                            </button>
+                            <button type="button" class="popover-action-btn" id="editUsernameBtn"><span>Felhasználónév módosítása</span></button>
+                            <button type="button" class="popover-action-btn" id="avatarActionBtn"><span id="avatarActionLabel">Profilkép beállítás</span></button>
+                            <button type="button" class="popover-logout-btn" id="popoverLogoutBtn"><span>Kijelentkezés</span><img src="${SIGN_OUT_ICON_URL}" alt="" /></button>
                         </div>
                     </div>
                 </div>
             `.trim();
-
-            if (document.body.firstChild) {
-                document.body.insertBefore(header, document.body.firstChild);
-            } else {
-                document.body.appendChild(header);
-            }
+            document.body.insertBefore(header, document.body.firstChild);
         }
 
         if (!boundEvents) {
             boundEvents = true;
-
             const backBtn = document.getElementById('headerBackBtn');
-            if (backBtn) {
-                backBtn.addEventListener('click', () => {
-                    if (typeof onBackCallback === 'function') {
-                        onBackCallback();
-                    } else if (window.history.length > 1) {
-                        window.history.back();
-                    }
-                });
-            }
-
+            backBtn?.addEventListener('click', () => {
+                if (typeof onBackCallback === 'function') onBackCallback();
+                else if (window.history.length > 1) window.history.back();
+            });
             document.querySelectorAll('#headerThemeSegmented .theme-seg-btn').forEach((btn) => {
                 btn.addEventListener('click', () => applyThemeMode(btn.dataset.theme));
             });
-
             systemDarkQuery.addEventListener('change', () => {
                 if (getSavedThemeMode() === 'auto') applyThemeMode('auto');
             });
-
             const popoverBtn = document.getElementById('accountPopoverBtn');
             const popover = document.getElementById('accountEmailPopover');
-            if (popoverBtn && popover) {
-                popoverBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const willOpen = popover.hidden;
-                    popover.hidden = !willOpen;
-                    popoverBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-                });
-
-                document.addEventListener('click', (e) => {
-                    if (!popover.hidden && !e.target.closest('#accountPopoverWrap')) {
-                        popover.hidden = true;
-                        popoverBtn.setAttribute('aria-expanded', 'false');
-                    }
-                });
-            }
-
-            const editUsernameBtn = document.getElementById('editUsernameBtn');
-            if (editUsernameBtn) {
-                editUsernameBtn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (popover) popover.hidden = true;
-                    if (popoverBtn) popoverBtn.setAttribute('aria-expanded', 'false');
-                    openUsernameModal(false);
-                });
-            }
-
-            const avatarActionBtn = document.getElementById('avatarActionBtn');
-            if (avatarActionBtn) {
-                avatarActionBtn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (popover) popover.hidden = true;
-                    if (popoverBtn) popoverBtn.setAttribute('aria-expanded', 'false');
-                    openAvatarPicker();
-                });
-            }
-
-            const logoutBtn = document.getElementById('popoverLogoutBtn');
-            if (logoutBtn) {
-                logoutBtn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    triggerLogout();
-                });
-            }
+            popoverBtn?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const willOpen = popover.hidden;
+                popover.hidden = !willOpen;
+                popoverBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            });
+            document.addEventListener('click', (e) => {
+                if (popover && !popover.hidden && !e.target.closest('#accountPopoverWrap')) {
+                    popover.hidden = true;
+                    popoverBtn?.setAttribute('aria-expanded', 'false');
+                }
+            });
+            document.getElementById('editUsernameBtn')?.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                if (popover) popover.hidden = true;
+                openUsernameModal(false);
+            });
+            document.getElementById('avatarActionBtn')?.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                if (popover) popover.hidden = true;
+                openAvatarPicker();
+            });
+            document.getElementById('popoverLogoutBtn')?.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                triggerLogout();
+            });
         }
 
         applyThemeMode(getSavedThemeMode());
@@ -1192,10 +906,8 @@
 
     function setBackVisible(visible) {
         ensureHeaderElement();
-        const backBtn = document.getElementById('headerBackBtn');
-        const logo = document.getElementById('headerLogo');
-        if (backBtn) backBtn.classList.toggle('is-visible', Boolean(visible));
-        if (logo) logo.classList.toggle('is-hidden', Boolean(visible));
+        document.getElementById('headerBackBtn')?.classList.toggle('is-visible', Boolean(visible));
+        document.getElementById('headerLogo')?.classList.toggle('is-hidden', Boolean(visible));
     }
 
     function setAuthUser(userOrEmail) {
@@ -1209,28 +921,35 @@
             currentUserEmail = userOrEmail.email || '';
             currentUserUid = userOrEmail.uid || '';
             currentDisplayName = userOrEmail.displayName || '';
-            if (currentDisplayName && !getStoredUsername()) {
-                setStoredUsername(currentDisplayName);
-            }
+            currentPhotoUrl = userOrEmail.photoURL || '';
         } else {
             currentUserEmail = String(userOrEmail || '');
             currentUserUid = '';
             currentDisplayName = '';
+            currentPhotoUrl = '';
         }
 
         if (currentUserEmail) {
             if (themeSeg) themeSeg.hidden = true;
             if (wrap) wrap.dataset.authVisible = '1';
             syncProfileUI();
-            if (!getStoredUsername()) {
+
+            if (currentUserUid) {
+                loadProfileFromFirebase(currentUserUid).then(() => {
+                    if (!getCachedUsername() && !currentDisplayName) {
+                        setTimeout(() => openUsernameModal(true), 250);
+                    }
+                });
+            } else if (!getCachedUsername()) {
                 setTimeout(() => openUsernameModal(true), 250);
             }
         } else {
             currentUserUid = '';
             currentDisplayName = '';
+            currentPhotoUrl = '';
             if (themeSeg) themeSeg.hidden = false;
             if (popover) popover.hidden = true;
-            if (popoverBtn) popoverBtn.setAttribute('aria-expanded', 'false');
+            popoverBtn?.setAttribute('aria-expanded', 'false');
             if (wrap) wrap.dataset.authVisible = '0';
             syncProfileUI();
         }
