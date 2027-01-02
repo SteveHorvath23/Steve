@@ -433,38 +433,6 @@
   </script>
 
   <script>
-    (function suppressEmbedVideoErrors() {
-      const phrases = [
-        "videó nem tölthető be",
-        "nem tölthető be beágyazva",
-        "ezen az eszközön",
-        "ezköztön"
-      ];
-
-      function hideNotices() {
-        document.querySelectorAll("div, section, p, span, aside").forEach((el) => {
-          if (el.closest(".page-shell, .posts-grid, .post-card, header, footer")) return;
-          const text = (el.textContent || "").toLowerCase().replace(/\s+/g, " ").trim();
-          if (!text || text.length > 260) return;
-          if (phrases.some((p) => text.includes(p))) {
-            el.style.setProperty("display", "none", "important");
-            el.style.setProperty("visibility", "hidden", "important");
-          }
-        });
-      }
-
-      hideNotices();
-      document.addEventListener("DOMContentLoaded", hideNotices);
-      window.addEventListener("load", hideNotices);
-      setInterval(hideNotices, 1500);
-      new MutationObserver(hideNotices).observe(document.documentElement, {
-        childList: true,
-        subtree: true
-      });
-    })();
-  </script>
-
-  <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     window.OneSignalDeferred.push(async function (OneSignal) {
       await OneSignal.init({
@@ -577,7 +545,6 @@
 
       function updateNotifyButtonLabel() {
         notifyBtn.style.display = "";
-
         if (!("Notification" in window)) {
           notifyBtn.textContent = "Értesítés nem támogatott";
           notifyBtn.disabled = true;
@@ -602,7 +569,6 @@
 
       notifyBtn.addEventListener("click", async () => {
         if (!("Notification" in window)) return;
-
         if (isNotifyEnabled()) {
           await runOneSignal(async (OneSignal) => {
             await OneSignal.User.PushSubscription.optOut();
@@ -610,7 +576,6 @@
           setNotifyEnabled(false);
           return;
         }
-
         const permissionGranted = await runOneSignal(async (OneSignal) => {
           await OneSignal.User.PushSubscription.optIn();
           if (Notification.permission !== "granted") {
@@ -618,7 +583,6 @@
           }
           return Notification.permission === "granted";
         });
-
         if (permissionGranted) {
           setNotifyEnabled(true);
           await showEnabledNotification();
@@ -631,7 +595,6 @@
         if (!newItems.length) return;
         const newest = newItems[0];
         latestNewPost = newest;
-
         bannerTextEl.textContent =
           newItems.length === 1
             ? `Új bejegyzés érkezett: ${newest.title}`
@@ -735,9 +698,7 @@
 
         if (detectNew && hasInitialLoad) {
           for (const p of filtered) {
-            if (p.id && !seen.has(p.id)) {
-              newlyArrived.push(p);
-            }
+            if (p.id && !seen.has(p.id)) newlyArrived.push(p);
           }
         }
 
@@ -754,9 +715,7 @@
         renderCategories();
         renderLists();
 
-        if (newlyArrived.length > 0) {
-          notifyUserAboutNewPosts(newlyArrived);
-        }
+        if (newlyArrived.length > 0) notifyUserAboutNewPosts(newlyArrived);
       }
 
       async function checkForUpdates() {
