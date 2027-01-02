@@ -1,0 +1,33 @@
+name: Sync Apple Newsroom 18 Categories
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Fetch feeds and send OneSignal push on new items
+        env:
+          ONESIGNAL_APP_ID: "1ecfcaa2-1f8f-4a90-9298-e104ccf9f038"
+          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+          SITE_BASE_URL: "https://stevestore.hu"
+        run: node ./scripts/sync_newsroom.mjs
+      - name: Commit updated bejegyzesek.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bejegyzesek.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: sync 18 Apple Newsroom categories"
+            git push
+          fi
