@@ -66,9 +66,12 @@
 
     html {
       min-height: 100%;
-      overflow-x: clip;
-      overflow-y: auto;
+      overflow-x: clip !important;
+      overflow-y: auto !important;
+      position: static !important;
+      height: auto !important;
       -webkit-overflow-scrolling: touch;
+      touch-action: pan-y pinch-zoom;
     }
 
     body {
@@ -77,7 +80,12 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
-      overflow-x: clip;
+      overflow-x: clip !important;
+      overflow-y: visible !important;
+      position: static !important;
+      height: auto !important;
+      top: auto !important;
+      touch-action: pan-y pinch-zoom;
       display: flex;
       flex-direction: column;
     }
@@ -401,6 +409,38 @@
       </main>
     </div>
   </div>
+
+  <script>
+    (function forcePageScrollable() {
+      function unlockScroll() {
+        const html = document.documentElement;
+        const body = document.body;
+        if (html) {
+          html.style.setProperty("overflow-x", "clip", "important");
+          html.style.setProperty("overflow-y", "auto", "important");
+          html.style.setProperty("position", "static", "important");
+          html.style.setProperty("height", "auto", "important");
+        }
+        if (body) {
+          body.style.setProperty("overflow-x", "clip", "important");
+          body.style.setProperty("overflow-y", "visible", "important");
+          body.style.setProperty("position", "static", "important");
+          body.style.setProperty("height", "auto", "important");
+          body.style.setProperty("top", "auto", "important");
+          body.style.setProperty("touch-action", "pan-y pinch-zoom", "important");
+        }
+      }
+
+      unlockScroll();
+      document.addEventListener("DOMContentLoaded", unlockScroll);
+      window.addEventListener("load", unlockScroll);
+      setInterval(unlockScroll, 1000);
+      new MutationObserver(unlockScroll).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["style", "class"]
+      });
+    })();
+  </script>
 
   <script>
     (function enableFreeSiteNavigation() {
