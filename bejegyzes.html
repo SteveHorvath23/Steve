@@ -211,7 +211,7 @@
 
     <article class="article-card" data-post-body>
       <div class="post-meta">
-        <span class="post-tag" data-post-category>Újdonságok</span>
+        <span class="post-tag" data-post-category>Apple Szolgáltatások</span>
         <span class="post-date" data-post-date></span>
       </div>
 
@@ -234,146 +234,11 @@
   <script>
     (function hydratePostPage() {
       const SELECTED_POST_KEY = "steve_selected_post_v1";
-      const ARCHIVE_STORAGE_KEY = "steve_posts_archive_v1";
-      const TRANSLATION_CACHE_KEY = "steve_hu_translation_cache_v2";
+      const STORAGE_KEY = "steve_apple_hu_posts_v1";
       const FEED_ENDPOINT = "./bejegyzesek.json";
-
-      const CATEGORY_MAP = {
-        "ios": "iOS",
-        "ipados": "iPadOS",
-        "macos": "macOS",
-        "watchos": "watchOS",
-        "visionos": "visionOS",
-        "iphone": "iPhone",
-        "ipad": "iPad",
-        "mac": "Mac",
-        "macbook": "MacBook",
-        "airpods": "AirPods",
-        "apple watch": "Apple Watch",
-        "security": "Biztonság",
-        "privacy": "Adatvédelem",
-        "ai": "AI",
-        "apple intelligence": "AI",
-        "rumors": "Pletykák",
-        "reviews": "Teszt",
-        "guides": "Útmutató",
-        "news": "Hírek",
-        "roundups": "Összefoglaló",
-        "buyers guide": "Vásárlási tanácsadó"
-      };
 
       const params = new URLSearchParams(window.location.search);
       const id = params.get("id");
-
-      let cache = {};
-      try {
-        cache = JSON.parse(localStorage.getItem(TRANSLATION_CACHE_KEY) || "{}");
-      } catch (_) {
-        cache = {};
-      }
-
-      function saveCache() {
-        try {
-          const keys = Object.keys(cache);
-          if (keys.length > 800) {
-            const next = {};
-            for (const k of keys.slice(-500)) next[k] = cache[k];
-            cache = next;
-          }
-          localStorage.setItem(TRANSLATION_CACHE_KEY, JSON.stringify(cache));
-        } catch (_) {}
-      }
-
-      function looksHungarian(text = "") {
-        const t = String(text || "").trim();
-        if (!t) return true;
-        if (/[áéíóöőúüű]/i.test(t)) return true;
-        const huHits = (t.match(/\b(és|hogy|a|az|egy|van|lesz|frissítés|rendszer|biztonság|új|bejegyzés|készülék|alkalmazás|útmutató|teszt|hírek|pletykák|összefoglaló|év|évet)\b/gi) || []).length;
-        const enHits = (t.match(/\b(the|and|for|with|that|this|from|your|will|have|apple|year|new|update|iphone|mac)\b/gi) || []).length;
-        return huHits > 0 && huHits >= enHits;
-      }
-
-      function splitTextForTranslate(text = "", maxLen = 450) {
-        const clean = String(text || "").replace(/\s+/g, " ").trim();
-        if (!clean) return [];
-        const parts = clean.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || [clean];
-        const chunks = [];
-        let cur = "";
-        for (const p of parts) {
-          const s = p.trim();
-          if (!s) continue;
-          if ((cur + " " + s).trim().length <= maxLen) {
-            cur = (cur + " " + s).trim();
-          } else {
-            if (cur) chunks.push(cur);
-            cur = s.slice(0, maxLen);
-          }
-        }
-        if (cur) chunks.push(cur);
-        return chunks;
-      }
-
-      async function fetchGoogleTranslate(chunk, client = "gtx") {
-        const url =
-          `https://translate.googleapis.com/translate_a/single?client=${client}&sl=auto&tl=hu&dt=t&q=` +
-          encodeURIComponent(chunk);
-        const res = await fetch(url);
-        if (!res.ok) return null;
-        const data = await res.json();
-        if (!Array.isArray(data?.[0])) return null;
-        const out = data[0].map((part) => part?.[0] || "").join("").trim();
-        return out || null;
-      }
-
-      async function fetchMyMemory(chunk) {
-        const url =
-          "https://api.mymemory.translated.net/get?langpair=en|hu&q=" +
-          encodeURIComponent(chunk);
-        const res = await fetch(url);
-        if (!res.ok) return null;
-        const data = await res.json();
-        const out = data?.responseData?.translatedText;
-        if (!out || /MYMEMORY WARNING/i.test(out)) return null;
-        return out.replace(/\s+/g, " ").trim();
-      }
-
-      async function translateChunkHu(chunk) {
-        const key = "hu::" + chunk;
-        if (cache[key]) return cache[key];
-
-        const candidates = [
-          () => fetchGoogleTranslate(chunk, "gtx"),
-          () => fetchGoogleTranslate(chunk, "dict-chrome-ex"),
-          () => fetchMyMemory(chunk)
-        ];
-
-        for (const fn of candidates) {
-          try {
-            const translated = await fn();
-            if (translated && translated.toLowerCase() !== chunk.toLowerCase()) {
-              cache[key] = translated;
-              saveCache();
-              return translated;
-            }
-          } catch (_) {}
-        }
-        return chunk;
-      }
-
-      async function translateTextHu(text = "", force = false) {
-        const clean = String(text || "").replace(/\s+/g, " ").trim();
-        if (!clean) return "";
-        const mappedCat = CATEGORY_MAP[clean.toLowerCase()];
-        if (mappedCat) return mappedCat;
-        if (!force && looksHungarian(clean)) return clean;
-
-        const chunks = splitTextForTranslate(clean, 420);
-        const out = [];
-        for (const ch of chunks) {
-          out.push(await translateChunkHu(ch));
-        }
-        return out.join(" ").trim() || clean;
-      }
 
       function renderPost(post) {
         if (!post) return;
@@ -388,7 +253,7 @@
         const readTimeEl = document.getElementById("postReadTime");
 
         if (titleEl) titleEl.textContent = post.title || "Bejegyzés";
-        if (catEl) catEl.textContent = CATEGORY_MAP[(post.category || "").toLowerCase()] || post.category || "Újdonságok";
+        if (catEl) catEl.textContent = post.category || "Apple Szolgáltatások";
         if (dateEl) dateEl.textContent = post.date || "";
         if (readTimeEl) readTimeEl.textContent = post.readTime || "3 perc olvasás";
 
@@ -415,31 +280,14 @@
           const paragraphs = Array.isArray(post.body) && post.body.length
             ? post.body
             : (post.summary ? [post.summary] : ["Nincs megjeleníthető szöveg."]);
-          bodyEl.innerHTML = paragraphs
-            .map((p) => `<p>${String(p).replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`)
-            .join("");
+          const sourceLinkHtml = post.sourceUrl
+            ? `<p><a href="${String(post.sourceUrl).replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:600;">Eredeti cikk megnyitása az Apple Newsroomon →</a></p>`
+            : "";
+          bodyEl.innerHTML =
+            paragraphs
+              .map((p) => `<p>${String(p).replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`)
+              .join("") + sourceLinkHtml;
         }
-      }
-
-      async function translateAndRender(post) {
-        if (!post) return;
-        renderPost(post);
-
-        const title = await translateTextHu(post.title || "", !looksHungarian(post.title || ""));
-        const summary = await translateTextHu(post.summary || "", !looksHungarian(post.summary || ""));
-        const category = await translateTextHu(post.category || "Újdonságok", false);
-        const rawBody = Array.isArray(post.body) && post.body.length ? post.body : (summary ? [summary] : []);
-        const body = [];
-        for (const p of rawBody) {
-          body.push(await translateTextHu(p, !looksHungarian(p)));
-        }
-
-        const translated = { ...post, title, summary, category, body };
-        renderPost(translated);
-        try {
-          sessionStorage.setItem(SELECTED_POST_KEY, JSON.stringify(translated));
-          localStorage.setItem(SELECTED_POST_KEY, JSON.stringify(translated));
-        } catch (_) {}
       }
 
       let found = null;
@@ -453,12 +301,12 @@
 
       if (!found && id) {
         try {
-          const cached = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || "[]");
+          const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
           if (Array.isArray(cached)) found = cached.find((item) => item && item.id === id) || null;
         } catch (_) {}
       }
 
-      if (found) translateAndRender(found);
+      if (found) renderPost(found);
 
       fetch(`${FEED_ENDPOINT}?t=${Date.now()}`, { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
@@ -466,7 +314,7 @@
           const list = Array.isArray(data) ? data : data?.posts;
           if (!Array.isArray(list) || !id) return;
           const match = list.find((item) => item && item.id === id);
-          if (match) translateAndRender(match);
+          if (match) renderPost(match);
         })
         .catch(() => {
           if (!found) {
@@ -501,24 +349,18 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const analytics = getAnalytics(app);
+    getAnalytics(app);
     const auth = getAuth(app);
     const persistenceReady = setPersistence(auth, browserLocalPersistence);
 
     const HOME_PAGE_URL = "./index.html";
     const SESSION_DURATION_MS = 60 * 60 * 1000;
     const WARNING_LEAD_MS = 60 * 1000;
-
     let watcherTimer = null;
     let warningShown = false;
 
-    function sessionKey(uid) {
-      return `steve_session_expires_${uid}`;
-    }
-
-    function agreementKey(uid) {
-      return `steve_agreement_accepted_${uid}`;
-    }
+    const sessionKey = (uid) => `steve_session_expires_${uid}`;
+    const agreementKey = (uid) => `steve_agreement_accepted_${uid}`;
 
     function unlockScroll() {
       const root = document.documentElement;
@@ -540,121 +382,22 @@
     }
 
     function denyAccess() {
-      if (watcherTimer) {
-        clearInterval(watcherTimer);
-        watcherTimer = null;
-      }
+      if (watcherTimer) clearInterval(watcherTimer);
       unlockScroll();
       window.location.replace(HOME_PAGE_URL);
-    }
-
-    function removeWarningModal() {
-      document.getElementById("steveSessionModal")?.remove();
-    }
-
-    function showWarningModal(uid) {
-      if (document.getElementById("steveSessionModal")) return;
-
-      const backdrop = document.createElement("div");
-      backdrop.id = "steveSessionModal";
-      backdrop.style.cssText = [
-        "position:fixed",
-        "inset:0",
-        "z-index:2147483647",
-        "display:flex",
-        "align-items:center",
-        "justify-content:center",
-        "padding:20px",
-        "background:rgba(7,7,13,0.78)",
-        "backdrop-filter:blur(8px)"
-      ].join(";");
-
-      const box = document.createElement("div");
-      box.style.cssText = [
-        "width:100%",
-        "max-width:380px",
-        "padding:24px",
-        "border-radius:18px",
-        "background:#12121d",
-        "color:#f5f5f7",
-        "border:1px solid rgba(255,255,255,0.12)",
-        "text-align:center",
-        "font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif"
-      ].join(";");
-
-      box.innerHTML = `
-        <h3 style="margin:0 0 10px;font-size:20px;">Figyelmeztetés</h3>
-        <p style="margin:0 0 20px;font-size:15px;line-height:1.45;color:#d4d4d8;">
-          Biztonsági okok miatt hamarosan ki lesz jelentkeztetve az oldalról.
-        </p>
-        <button id="steveStayLoggedInBtn" type="button" style="
-          width:100%;
-          padding:12px 16px;
-          border:0;
-          border-radius:12px;
-          background:#f5f5f7;
-          color:#07070d;
-          font-size:15px;
-          font-weight:600;
-          cursor:pointer;
-        ">Maradj bejelentkezve</button>
-      `;
-
-      backdrop.appendChild(box);
-      document.body.appendChild(backdrop);
-
-      document.getElementById("steveStayLoggedInBtn")?.addEventListener("click", () => {
-        localStorage.setItem(sessionKey(uid), String(Date.now() + SESSION_DURATION_MS));
-        warningShown = false;
-        removeWarningModal();
-      });
-    }
-
-    function startGuardWatcher(user) {
-      if (watcherTimer) clearInterval(watcherTimer);
-      warningShown = false;
-
-      watcherTimer = setInterval(async () => {
-        const currentUser = auth.currentUser;
-        if (!currentUser) {
-          denyAccess();
-          return;
-        }
-
-        const expiresAt = Number(localStorage.getItem(sessionKey(currentUser.uid)) || 0);
-        const remaining = expiresAt - Date.now();
-
-        if (remaining <= 0) {
-          localStorage.removeItem(sessionKey(currentUser.uid));
-          await persistenceReady;
-          await signOut(auth);
-          denyAccess();
-          return;
-        }
-
-        if (remaining <= WARNING_LEAD_MS && !warningShown) {
-          warningShown = true;
-          showWarningModal(currentUser.uid);
-        }
-      }, 1000);
     }
 
     if (document.documentElement) {
       document.documentElement.style.visibility = "hidden";
     }
-
-    const fallbackShowTimer = setTimeout(() => {
-      unlockScroll();
-    }, 1800);
+    const fallbackShowTimer = setTimeout(unlockScroll, 1800);
 
     onAuthStateChanged(auth, (user) => {
       clearTimeout(fallbackShowTimer);
-
       if (!user || localStorage.getItem(agreementKey(user.uid)) !== "1") {
         denyAccess();
         return;
       }
-
       window.SteveHeader?.setAuthUser?.(user.email || "");
       window.SteveFooter?.sync?.();
 
@@ -662,11 +405,24 @@
       if (!expiresAt || expiresAt <= Date.now()) {
         localStorage.setItem(sessionKey(user.uid), String(Date.now() + SESSION_DURATION_MS));
       }
-
       unlockScroll();
-      setTimeout(unlockScroll, 300);
 
-      startGuardWatcher(user);
+      if (watcherTimer) clearInterval(watcherTimer);
+      warningShown = false;
+      watcherTimer = setInterval(async () => {
+        const cur = auth.currentUser;
+        if (!cur) return denyAccess();
+        const rem = Number(localStorage.getItem(sessionKey(cur.uid)) || 0) - Date.now();
+        if (rem <= 0) {
+          localStorage.removeItem(sessionKey(cur.uid));
+          await persistenceReady;
+          await signOut(auth);
+          denyAccess();
+        } else if (rem <= WARNING_LEAD_MS && !warningShown) {
+          warningShown = true;
+          alert("Biztonsági okok miatt hamarosan kijelentkezel.");
+        }
+      }, 1000);
     });
   </script>
 </body>
