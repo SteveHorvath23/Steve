@@ -30,6 +30,59 @@
     }
   </script>
 
+  <script>
+    (function setupHomeNavigationBypass() {
+      const BYPASS_KEY = "steve_allow_home_browse_v1";
+      const params = new URLSearchParams(window.location.search);
+
+      if (
+        params.get("stay") === "1" ||
+        params.get("home") === "1" ||
+        document.referrer.includes("tartalmak.bejegyzesek.html") ||
+        document.referrer.includes("bejegyzes.html")
+      ) {
+        try {
+          sessionStorage.setItem(BYPASS_KEY, "1");
+        } catch (_) {}
+      }
+
+      window.SteveHomeNav = {
+        shouldSkipAutoRedirect() {
+          if (params.get("stay") === "1" || params.get("home") === "1") return true;
+          try {
+            return sessionStorage.getItem(BYPASS_KEY) === "1";
+          } catch (_) {
+            return false;
+          }
+        },
+        allowHomeBrowse() {
+          try {
+            sessionStorage.setItem(BYPASS_KEY, "1");
+          } catch (_) {}
+        },
+        clearHomeBrowse() {
+          try {
+            sessionStorage.removeItem(BYPASS_KEY);
+          } catch (_) {}
+        }
+      };
+
+      // Ha a bejelentkezes.js vagy guard replace/assign hívással akarna visszadobni a tagzónába,
+      // de a felhasználó szándékosan az index.html-en maradna, azt itt blokkoljuk.
+      const origReplace = window.location.replace.bind(window.location);
+      window.location.replace = function (url) {
+        if (
+          window.SteveHomeNav.shouldSkipAutoRedirect() &&
+          typeof url === "string" &&
+          (url.includes("tartalmak.bejegyzesek.html") || url.includes("bejegyzes.html"))
+        ) {
+          return;
+        }
+        return origReplace(url);
+      };
+    })();
+  </script>
+
   <script src="/steve.guard.js" defer></script>
   <script src="/steve.splash.js" defer></script>
   <script src="/steve.lock.js?v=20261231-1" defer></script>
