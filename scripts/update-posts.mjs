@@ -201,8 +201,6 @@ async function run() {
     throw new Error("Egyetlen friss Apple Newsroom bejegyzés sem érkezett, a bejegyzesek.json nem lett felülírva.");
   }
 
-  // Csak az aktuális lekérés eredménye marad (régi elemek törlése),
-  // azonos id esetén a legutóbbi kategóriával és tartalommal.
   const byId = new Map();
   for (const post of collected) {
     const { readTime, ...cleanPost } = post;
@@ -213,7 +211,7 @@ async function run() {
   const categories = SOURCES.map((s) => s.category);
 
   fs.writeFileSync(JSON_PATH, JSON.stringify({ categories, posts }, null, 2), "utf8");
-  console.log(`Tiszta frissítés kész. Aktuális Apple HU bejegyzések: ${posts.length}`);
+  console.log(`Frissítés kész. Aktuális Apple HU bejegyzések: ${posts.length}`);
 }
 
 run();
