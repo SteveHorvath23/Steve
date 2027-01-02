@@ -21,6 +21,7 @@
     }
   </script>
 
+  <script src="./steve.agreement.js" defer></script>
   <script src="/steve.guard.js" defer></script>
   <script src="/steve.splash.js" defer></script>
   <script src="/steve.lock.js?v=20261231-1" defer></script>
@@ -453,7 +454,13 @@
       });
       window.SteveHeader?.setBackVisible?.(true);
 
-      if (!user || localStorage.getItem(`steve_agreement_accepted_${user.uid}`) !== "1") {
+      const emailAccepted = window.SteveAgreement?.hasAcceptedEmail?.(user?.email || "") || false;
+      const uidAccepted = user ? localStorage.getItem(`steve_agreement_accepted_${user.uid}`) === "1" : false;
+      if (user && emailAccepted && !uidAccepted) {
+        window.SteveAgreement?.syncUidFromEmail?.(user.email || "", user.uid);
+      }
+
+      if (!user || (!emailAccepted && !uidAccepted)) {
         clearSessionKeys(user?.uid || "");
         window.location.replace(HOME_PAGE_URL);
         return;
