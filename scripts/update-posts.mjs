@@ -5,6 +5,10 @@ const JSON_PATH = path.resolve("./bejegyzesek.json");
 
 const SOURCES = [
   {
+    url: "https://www.apple.com/hu/newsroom/",
+    category: "Apple Szolgáltatások"
+  },
+  {
     url: "https://www.apple.com/hu/newsroom/apple-services/",
     category: "Apple Szolgáltatások"
   },
@@ -38,6 +42,25 @@ function toAbsUrl(href = "", base = "https://www.apple.com") {
   } catch {
     return "";
   }
+}
+
+function canonicalArticleUrl(rawUrl = "") {
+  if (!rawUrl) return "";
+  try {
+    const u = new URL(rawUrl, "https://www.apple.com");
+    u.hash = "";
+    u.search = "";
+    u.hostname = "www.apple.com";
+    u.pathname = u.pathname.replace(/\/+$/, "/") || "/";
+    return u.toString();
+  } catch {
+    return String(rawUrl).trim();
+  }
+}
+
+function makePostId(url) {
+  const canon = canonicalArticleUrl(url);
+  return "apple-" + Buffer.from(canon).toString("base64url").slice(0, 18);
 }
 
 async function fetchHtml(url) {
@@ -161,15 +184,15 @@ function extractArticleMediaAndBody(articleHtml, fallbackImage, fallbackTitle, s
 
 function extractCardsFromHtml(html, sourceUrl, defaultCategory) {
   const items = [];
-  const seenUrls = new Set();
+  const seenCanon = new Set();
 
   const anchorRegex =
     /<a\b[^>]*href=["'](\/hu\/newsroom\/202[0-9]\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let match;
 
   while ((match = anchorRegex.exec(html)) !== null) {
-    const absUrl = toAbsUrl(match[1], "https://www.apple.com");
-    if (!absUrl || seenUrls.has(absUrl)) continue;
+    const absUrl = canonicalArticleUrl(toAbsUrl(match[1], "https://www.apple.com"));
+    if (!absUrl || seenCanon.has(absUrl)) continue;
 
     const inner = match[2] || "";
     const imgMatch =
@@ -195,8 +218,8 @@ function extractCardsFromHtml(html, sourceUrl, defaultCategory) {
       day: "numeric"
     }).format(new Date(ts || Date.now()));
 
-    seenUrls.add(absUrl);
-    const id = "apple-" + Buffer.from(absUrl).toString("base64url").slice(0, 18);
+    seenCanon.add(absUrl);
+    const id = makePostId(absUrl);
 
     items.push({
       id,
@@ -251,55 +274,83 @@ function loadExistingPosts() {
   try {
     const raw = JSON.parse(fs.readFileSync(JSON_PATH, "utf8"));
     const list = Array.isArray(raw) ? raw : raw?.posts;
-    return Array.isArray(list) ? list.filter((p) => p && p.id) : [];
+    return Array.isArray(list) ? list.filter((p) => p && (p.id || p.sourceUrl)) : [];
   } catch {
     return [];
   }
 }
 
+function dedupKey(post) {
+  if (post?.sourceUrl) return canonicalArticleUrl(post.sourceUrl);
+  return String(post?.id || "").trim();
+}
+
 async function run() {
   const existingPosts = loadExistingPosts();
-  const collected = [];
+  const collectedByUrl = new Map();
 
-  for (const src of SOURCES) {
+  // Először a specifikusabb kategóriaoldalak, végül a főoldal, hogy a pontos kategória nyerjen.
+  const orderedSources = [
+    SOURCES[1],
+    SOURCES[2],
+    SOURCES[0]
+  ];
+
+  for (const src of orderedSources) {
     try {
       const html = await fetchHtml(src.url);
       const cards = extractCardsFromHtml(html, src.url, src.category);
       const fullItems = await enrichItems(cards, src.url);
-      collected.push(...fullItems);
+      for (const item of fullItems) {
+        const key = dedupKey(item);
+        if (!key) continue;
+        if (!collectedByUrl.has(key)) {
+          collectedByUrl.set(key, item);
+        }
+      }
     } catch (err) {
       console.warn(`Hiba a lekérésnél (${src.url}):`, err.message);
     }
   }
 
-  const byId = new Map();
+  const byKey = new Map();
 
-  // 1. Régi bejegyzések megőrzése (magyarra fordítva)
+  // 1. Meglévő bejegyzések megőrzése (kanonikus kulcsra dedupplikálva)
   for (const oldPost of existingPosts) {
-    const huPost = await translatePostToHungarian(oldPost);
-    byId.set(huPost.id, huPost);
+    const canonUrl = oldPost.sourceUrl ? canonicalArticleUrl(oldPost.sourceUrl) : "";
+    const key = canonUrl || String(oldPost.id || "").trim();
+    if (!key) continue;
+    const normalizedOld = {
+      ...oldPost,
+      id: canonUrl ? makePostId(canonUrl) : oldPost.id,
+      sourceUrl: canonUrl || oldPost.sourceUrl || ""
+    };
+    const huPost = await translatePostToHungarian(normalizedOld);
+    byKey.set(key, huPost);
   }
 
-  // 2. Új / frissített bejegyzések felvétele a megfelelő kategóriába (magyarra fordítva)
-  for (const freshPost of collected) {
+  // 2. Új / frissített bejegyzések felvétele (csak egyszer, kanonikus kulcs szerint)
+  for (const [key, freshPost] of collectedByUrl.entries()) {
     const huPost = await translatePostToHungarian(freshPost);
-    const prev = byId.get(huPost.id);
-    byId.set(huPost.id, {
+    const prev = byKey.get(key);
+    byKey.set(key, {
       ...(prev || {}),
       ...huPost,
-      category: freshPost.category || prev?.category || "Apple Szolgáltatások"
+      id: makePostId(key),
+      sourceUrl: key,
+      category: prev?.category || freshPost.category || "Apple Szolgáltatások"
     });
   }
 
-  const posts = Array.from(byId.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-  const categories = SOURCES.map((s) => s.category);
+  const posts = Array.from(byKey.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+  const categories = ["Apple Szolgáltatások", "Apple Történetek"];
 
   if (!posts.length) {
     throw new Error("Nincs megjeleníthető bejegyzés, a bejegyzesek.json nem lett felülírva.");
   }
 
   fs.writeFileSync(JSON_PATH, JSON.stringify({ categories, posts }, null, 2), "utf8");
-  console.log(`Frissítés kész. Összes magyar bejegyzés (régi + új): ${posts.length}`);
+  console.log(`Frissítés kész. Egyedi magyar bejegyzések (régi + új): ${posts.length}`);
 }
 
 run();
