@@ -27,7 +27,6 @@
   <script src="/steve.lock.js?v=20261231-1" defer></script>
   <script src="./fejlec.header.js" defer></script>
   <script src="./steve.footer.js" defer></script>
-  <script src="./video.js" defer></script>
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -95,17 +94,17 @@
       width: 100%;
       max-width: 1280px;
       margin: 0 auto;
-      padding: calc(74px + env(safe-area-inset-top)) clamp(14px, 3vw, 28px) 72px;
+      padding: calc(64px + env(safe-area-inset-top)) clamp(14px, 3vw, 28px) 64px;
       order: 1;
     }
 
     .hero-head {
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
     }
 
     .eyebrow {
@@ -114,7 +113,7 @@
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--accent);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .page-title {
@@ -125,10 +124,10 @@
     }
 
     .page-lead {
-      margin-top: 8px;
+      margin-top: 6px;
       max-width: 680px;
       font-size: clamp(14px, 1.5vw, 16px);
-      line-height: 1.55;
+      line-height: 1.5;
       color: var(--muted);
     }
 
@@ -176,7 +175,7 @@
 
     .live-banner {
       display: none;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       padding: 14px 18px;
       border-radius: 18px;
       background: var(--accent-soft);
@@ -206,7 +205,7 @@
     .content-layout {
       display: grid;
       grid-template-columns: 260px minmax(0, 1fr);
-      gap: 28px;
+      gap: 24px;
       align-items: start;
     }
 
@@ -215,7 +214,7 @@
       flex-direction: column;
       gap: 10px;
       position: sticky;
-      top: calc(76px + env(safe-area-inset-top));
+      top: calc(74px + env(safe-area-inset-top));
     }
 
     .filter-chip {
@@ -253,20 +252,20 @@
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--muted);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .posts-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 22px;
+      gap: 20px;
     }
 
     .post-card {
       display: flex;
       flex-direction: column;
-      padding: clamp(16px, 2vw, 24px);
-      border-radius: 28px;
+      padding: clamp(16px, 2vw, 22px);
+      border-radius: 26px;
       background: var(--surface);
       border: 1px solid var(--border);
       box-shadow: var(--shadow);
@@ -283,10 +282,10 @@
     .post-media {
       width: 100%;
       aspect-ratio: 4 / 3;
-      border-radius: 20px;
+      border-radius: 18px;
       overflow: hidden;
       background: var(--surface-2);
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .post-media img,
@@ -309,7 +308,7 @@
       font-size: 13px;
       font-weight: 700;
       letter-spacing: -0.01em;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .post-badge.story {
@@ -317,11 +316,11 @@
     }
 
     .post-title {
-      font-size: clamp(20px, 2.1vw, 26px);
+      font-size: clamp(20px, 2.1vw, 25px);
       line-height: 1.18;
       font-weight: 700;
       letter-spacing: -0.025em;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       display: -webkit-box;
       -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
@@ -336,13 +335,13 @@
     }
 
     .archive-section {
-      margin-top: 40px;
-      padding-top: 26px;
+      margin-top: 36px;
+      padding-top: 24px;
       border-top: 1px solid var(--border);
     }
 
     .empty-state {
-      padding: 40px 24px;
+      padding: 36px 24px;
       text-align: center;
       border-radius: 24px;
       background: var(--surface);
@@ -396,7 +395,7 @@
     @media (max-width: 900px) {
       .content-layout {
         grid-template-columns: 1fr;
-        gap: 20px;
+        gap: 18px;
       }
       .category-stack {
         position: static;
@@ -409,8 +408,12 @@
     }
 
     @media (max-width: 640px) {
+      .page-shell {
+        padding-top: calc(60px + env(safe-area-inset-top));
+      }
       .hero-head {
         align-items: stretch;
+        margin-bottom: 14px;
       }
       .notify-btn {
         width: 100%;
