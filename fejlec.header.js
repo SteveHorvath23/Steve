@@ -468,9 +468,10 @@
             body.theme-dark .popover-action-btn { color: #f5f5f7; }
             .popover-action-btn:hover { background: rgba(0, 113, 227, 0.08); color: #0071e3; }
             body.theme-dark .popover-action-btn:hover { background: rgba(41, 151, 255, 0.14); color: #2997ff; }
-            .popover-delete-btn { width: 100%; border: none; background: transparent; color: #d92d20; font-size: 13.5px; font-weight: 600; padding: 8px 10px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; }
-            body.theme-dark .popover-delete-btn { color: #ff5c4d; }
-            .popover-delete-btn:hover { background: rgba(217, 45, 32, 0.10); }
+            .popover-delete-btn { width: 100%; border: none; background: transparent; color: #1d1d1f; font-size: 13.5px; font-weight: 600; padding: 8px 10px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; }
+            body.theme-dark .popover-delete-btn { color: #f5f5f7; }
+            .popover-delete-btn:hover { background: rgba(0, 113, 227, 0.08); color: #0071e3; }
+            body.theme-dark .popover-delete-btn:hover { background: rgba(41, 151, 255, 0.14); color: #2997ff; }
             .popover-logout-btn { width: 100%; border: none; background: transparent; color: #d92d20; font-size: 13.5px; font-weight: 600; padding: 8px 10px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; }
             .popover-logout-btn:hover { background: rgba(217, 45, 32, 0.08); }
             .popover-logout-btn img { width: 17px; height: 17px; object-fit: contain; filter: brightness(0) saturate(100%) invert(24%) sepia(87%) saturate(3825%) hue-rotate(353deg) brightness(91%) contrast(96%); }
