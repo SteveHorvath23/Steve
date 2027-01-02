@@ -138,6 +138,12 @@
       border-color: var(--accent);
     }
 
+    .notify-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
     .live-banner {
       display: none;
       margin-bottom: 22px;
@@ -341,6 +347,9 @@
     }
 
     @media (max-width: 900px) {
+      .notify-btn {
+        display: none !important;
+      }
       .content-layout {
         grid-template-columns: 1fr;
         gap: 20px;
@@ -433,6 +442,7 @@
       const STORAGE_KEY = "steve_apple_hu_posts_v1";
       const SEEN_IDS_KEY = "steve_seen_post_ids_v1";
       const SELECTED_KEY = "steve_selected_post_v1";
+      const NOTIFY_OPT_KEY = "steve_notify_enabled_v1";
       const FEED_URL = "./bejegyzesek.json";
 
       const CATEGORIES = [
@@ -455,6 +465,26 @@
       let latestNewPost = null;
       let hasInitialLoad = false;
 
+      function isPhoneDevice() {
+        const ua = navigator.userAgent || "";
+        const mobileUa = /Android|iPhone|iPod|IEMobile|Opera Mini/i.test(ua);
+        const narrow = window.matchMedia && window.matchMedia("(max-width: 900px)").matches;
+        return Boolean(mobileUa || narrow);
+      }
+
+      function isNotifyEnabled() {
+        if (isPhoneDevice()) return false;
+        const stored = localStorage.getItem(NOTIFY_OPT_KEY);
+        if (stored === "0") return false;
+        if (stored === "1") return true;
+        return "Notification" in window && Notification.permission === "granted";
+      }
+
+      function setNotifyEnabled(enabled) {
+        localStorage.setItem(NOTIFY_OPT_KEY, enabled ? "1" : "0");
+        updateNotifyButtonLabel();
+      }
+
       function getSeenIds() {
         try {
           const arr = JSON.parse(localStorage.getItem(SEEN_IDS_KEY) || "[]");
@@ -471,28 +501,58 @@
       }
 
       function updateNotifyButtonLabel() {
+        if (isPhoneDevice()) {
+          notifyBtn.style.display = "none";
+          return;
+        }
+        notifyBtn.style.display = "";
+
         if (!("Notification" in window)) {
           notifyBtn.textContent = "Értesítés nem támogatott";
           notifyBtn.disabled = true;
+          notifyBtn.classList.remove("active");
           return;
         }
-        if (Notification.permission === "granted") {
-          notifyBtn.textContent = "Értesítések aktívak";
-        } else if (Notification.permission === "denied") {
+        if (Notification.permission === "denied") {
           notifyBtn.textContent = "Értesítés tiltva a böngészőben";
+          notifyBtn.disabled = true;
+          notifyBtn.classList.remove("active");
+          return;
+        }
+        notifyBtn.disabled = false;
+        if (isNotifyEnabled()) {
+          notifyBtn.textContent = "Értesítések bekapcsolva (Kikapcsolás)";
+          notifyBtn.classList.add("active");
         } else {
           notifyBtn.textContent = "Értesítések bekapcsolása";
+          notifyBtn.classList.remove("active");
         }
       }
 
       notifyBtn.addEventListener("click", async () => {
-        if (!("Notification" in window)) return;
-        const perm = await Notification.requestPermission();
-        updateNotifyButtonLabel();
-        if (perm === "granted") {
+        if (isPhoneDevice() || !("Notification" in window)) return;
+
+        if (isNotifyEnabled()) {
+          setNotifyEnabled(false);
+          return;
+        }
+
+        if (Notification.permission === "granted") {
+          setNotifyEnabled(true);
           new Notification("Steve Tagzóna", {
             body: "A bejegyzés-értesítések bekapcsolva."
           });
+          return;
+        }
+
+        const perm = await Notification.requestPermission();
+        if (perm === "granted") {
+          setNotifyEnabled(true);
+          new Notification("Steve Tagzóna", {
+            body: "A bejegyzés-értesítések bekapcsolva."
+          });
+        } else {
+          setNotifyEnabled(false);
         }
       });
 
@@ -507,7 +567,7 @@
             : `${newItems.length} új bejegyzés érkezett (legújabb: ${newest.title})`;
         bannerEl.classList.add("visible");
 
-        if ("Notification" in window && Notification.permission === "granted") {
+        if (!isPhoneDevice() && isNotifyEnabled() && "Notification" in window && Notification.permission === "granted") {
           try {
             const n = new Notification("Új Steve bejegyzés", {
               body: `${newest.category}: ${newest.title}`,
@@ -648,6 +708,7 @@
         renderLists();
       });
 
+      window.addEventListener("resize", updateNotifyButtonLabel);
       updateNotifyButtonLabel();
 
       try {
